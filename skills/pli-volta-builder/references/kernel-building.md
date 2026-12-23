@@ -2,9 +2,9 @@
 
 When phase 5's time budget names a kernel as the place the time goes, and no upstream kernel already covers the
 shape (phase 1's table), write one. These rules come from the kernel campaigns of the PLI Volta builds; the facts
-they rest on are in `volta-facts.md`. Lines marked KB are from [KernelBench](https://github.com/Infatoshi/kernelbench.com)
-(Elliot Arledge), where AI models write such kernels and every run's audit is public: UPSTREAM, on newer cards, so use its
-failures and ideas and never its speeds. Hand a kernel to a helper with `templates/KERNEL-BRIEF.md`.
+they rest on are in `volta-facts.md`. KB marks evidence from [KernelBench](https://github.com/Infatoshi/kernelbench.com)
+(Elliot Arledge): UPSTREAM, on newer cards, so its failures and ideas count here and its speeds do not. Hand a kernel to a
+helper with `templates/KERNEL-BRIEF.md`.
 
 ## Before writing a line
 
@@ -15,8 +15,8 @@ failures and ideas and never its speeds. Hand a kernel to a helper with `templat
    your build, and to seconds per task with the workload's units (`scripts/timebudget_parse.py rank`). Under about
    0.3 ms per round is not measurable end to end: do not build it alone.
 3. **Find which stage the time is in.** Build the present kernel with one stage removed at a time (weight loads, decoding,
-   activation loads) and time each. It needs no profiler, and it separates "short of bandwidth" from "short of
-   instructions". Print blocks launched and blocks resident per SM as well: too few blocks looks like launch overhead.
+   activation loads) and time each: that separates "short of bandwidth" from "short of instructions" without a profiler.
+   Print blocks launched and resident per SM too; too few blocks looks like launch overhead.
 4. **Order of attack.** Remove work that grows with capacity or context first (on the PLI builds, reducing the
    long-context index over only its live prefix was the largest single kernel win); then cut kernels and the gaps
    between them (a decode round ran about two thousand kernels; bubbles cost milliseconds per stage); then cut bytes.
@@ -64,8 +64,8 @@ failures and ideas and never its speeds. Hand a kernel to a helper with `templat
 
 ## Testing it: the test first
 
-A test that a broken kernel passes is worse than none (KB: when cases were added in which attention carried the output,
-11 of 40 kernels that had passed failed; an all-zeros kernel passed two cases whose tolerance exceeded the output).
+A test that a broken kernel passes is worse than none. KB: 11 of 40 published kernels failed once cases were added in which
+attention carried the output; an all-zeros kernel passed two cases whose tolerance was larger than the output.
 
 1. **Show each case can see the part you changed.** Zero that part in the *reference*: the output must move well past the
    tolerance. Random inputs often hide attention, routing and long-range terms; scale or plant the values so they matter.
@@ -92,10 +92,9 @@ Then the kernel, by this list:
 - **Several cards:** first run a peer-to-peer kernel on cards nothing else uses (one bad address can fault the whole board);
   give every rank different inputs; chain 32 calls with no host sync and one rank delayed; a hang is its own outcome.
 
-An AI-written kernel can game a weak test without meaning to: return early, read the reference's buffer, take the exact
-path at test sizes and a cheap one at timed sizes, or switch on the values of its input. Someone who did not write it reads
-the whole source with the tests beside it and lists every branch on shape or data. A comment that blames the hardware, or a
-threshold that dodges a hang, is an open bug until there is a reproducer.
+Then someone who did not write the kernel reads the whole source with the tests beside it and lists every branch on shape or
+data: written kernels have returned early, read the reference's buffer, or run an exact path at test sizes and a cheap one at
+timed sizes. A comment that blames the hardware, or a threshold that dodges a hang, is an open bug until it has a reproducer.
 
 ## Timing it
 
@@ -105,9 +104,8 @@ threshold that dodges a hang, is an open bug until there is a reproducer.
   (a foreign one makes the run INCONCLUSIVE). Compare with the kernel that serves today, not with a library default.
 - **The window decides:** one boot with the switch off, one with it on, same window; ABBA when the predicted gain is near
   the band; quiet CPU; an untimed warm-up request after each boot. Never drop or keep a kernel on its microbenchmark alone.
-- **Give it hours.** KB's best kernel scored 26.7 in its first half hour and 64.2 after twenty; one that stopped at the first
-  pass ended at 23.5. While measured gains continue, continue; at each stop write how far the kernel is from its ceiling
-  and what stands between.
+- **Give it hours.** KB's best kernel scored 26.7 after half an hour and 64.2 after twenty hours. While measured gains
+  continue, continue; at each stop write how far the kernel is from its ceiling and what stands between.
 
 ## Ideas to size next (untested on sm_70)
 
