@@ -17,7 +17,8 @@ skill and say "build and optimize <model> on my cards" or "find the next optimiz
 6. measures where the time goes for your workload (intervals, not totals) and ranks candidates in seconds per task;
 7. runs the optimization loop: a rule and a prediction written before each window's data, default-off switches,
    CPU tests through the server's real entry point, one change per boot, adopt only what passed alone and together;
-8. writes sm_70 kernels when a kernel is the top item, with a numerics contract and adversarial tests;
+8. writes sm_70 kernels when a kernel is the top item: a brief, a numerics contract, and a test that has first caught
+   kernels broken on purpose;
 9. hands the whole record to an independent reviewer at set points;
 10. researches new levers when the list runs dry;
 11. documents the build as a formal repository and publishes it when you say so, after a data-boundary check.
@@ -80,10 +81,10 @@ Agent: (phase 0) reads nvidia-smi topo, the model's config and pack options; ask
 |---|---|
 | `skills/pli-volta-builder/SKILL.md` | The skill: when to use it, the campaign map, the standing rules, pointers |
 | `skills/pli-volta-builder/references/` | One file per phase (`phases/`), the Volta facts, upstream sources, kernel building, testing method, lessons, decision table, standing rules with their reasons |
-| `skills/pli-volta-builder/scripts/` | Generic templates with self-tests: the automated hill-climb loop, window driver, serving record, identity and closeness judges, speed bands, memory sampler, time-budget parser, log-pattern certifier, data-boundary check |
-| `skills/pli-volta-builder/templates/` | BUILD-STATE, state.json, PLAN with the amendment form, AGENTS, CLAUDE with pinned sections, OPERATIONS, helper and reviewer briefs, CREDITS, the window configuration, a chain and an arm |
+| `skills/pli-volta-builder/scripts/` | Generic templates with self-tests: the automated hill-climb loop, window driver, serving record, identity and closeness judges, a judge of a kernel's raw output, speed bands, memory sampler, time-budget parser, log-pattern certifier, data-boundary check |
+| `skills/pli-volta-builder/templates/` | BUILD-STATE, state.json, PLAN with the amendment form, AGENTS, CLAUDE with pinned sections, OPERATIONS, helper, kernel and reviewer briefs, CREDITS, the window configuration, a chain and an arm |
 | `skills/pli-volta-builder/tests/` | `run_all.sh`: every self-test and the driver's CPU test |
-| `evals/evals.json` | Three realistic requests the skill was read against |
+| `evals/` | Realistic requests the skill was tried on, one of them a kernel brief graded by what it must contain |
 | `.claude-plugin/` | Plugin and marketplace manifests |
 | `install.sh` | One-command install for Claude Code and Codex |
 
@@ -98,7 +99,8 @@ reports. It labels every number MEASURED, UPSTREAM or ESTIMATE and never present
 - [Volta sPLIt](https://github.com/ProprietaryLegal/Volta-sPLIt-DeepSeek-V4.1-Flash-1017-8xV100-SXM2-PP2xTP4): eight V100s, two stages.
 - [Volta Max uPLIft](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4): eight V100s, as much routed work as fits at NVFP4.
 - [Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100): eight V100s, every routed expert at NVFP4, the less-used from host memory.
-- [Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/Volta-12X-AmPLIfy-DeepSeek-V4.1-Flash-1017-NVFP4-12xV100-SXM2-PP3xTP4): twelve V100s, three stages, every routed expert at NVFP4 on the cards.
+- [Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/Volta-12X-AmPLIfy-DeepSeek-V4.1-Flash-1214-NVFP4-12xV100-SXM2-PP3xTP4): twelve V100s, three stages, every routed expert at NVFP4 on the cards.
+- [Volta 8X AmPLIfy](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4): eight V100s, two stages, every routed expert at 2.8 bits (EXL3) on the cards.
 
 Credits: [CREDITS.md](CREDITS.md). Licence: Apache-2.0 ([LICENSE](LICENSE)).
 

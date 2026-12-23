@@ -20,6 +20,8 @@ Credit every source you use by its public handle (`templates/CREDITS.md`).
 | [ggml-org/ggml](https://github.com/ggml-org/ggml) | GGUF and its quantization formats | Formats some packs use |
 | [Peuqui/triton](https://github.com/Peuqui/triton) | Triton fork used by some 1Cat Volta paths | When a Triton kernel will not compile for sm_70 |
 | [gilby/volta-nvfp4](https://github.com/gilby/volta-nvfp4) | NVFP4 on Volta | Another NVFP4 implementation to compare |
+| [Infatoshi/kernelbench.com](https://github.com/Infatoshi/kernelbench.com) (Elliot Arledge; most folders MIT) | AI models writing hard kernels, among them a whole decode step in one launch; every solution, audit and failure published | How kernel tests miss wrong kernels, and ideas to size. Newer cards: no speed carries over |
+| [turboderp-org/exllamav3](https://github.com/turboderp-org/exllamav3) | The EXL3 format | Low-bit packs that fit more on fewer cards |
 | [deepseek-ai/DeepGEMM](https://github.com/deepseek-ai/DeepGEMM), [deepseek-ai/FlashMLA](https://github.com/deepseek-ai/FlashMLA) | Model-author kernels for newer cards | Ideas only; they do not run on sm_70 |
 
 1Cat-vLLM pull requests the PLI builds stood on (states change; re-read with `gh`): #344 (DeepSeek-V4 Flash on two
@@ -44,7 +46,12 @@ the official MXFP4); community packs for small cards. Read each card's quantizat
   eight V100s, as much of the routed work as fits at NVFP4.
 - [Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100): eight V100s,
   every routed expert at NVFP4, the less-used read from host memory.
-- [Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/Volta-12X-AmPLIfy-DeepSeek-V4.1-Flash-1017-NVFP4-12xV100-SXM2-PP3xTP4): twelve V100s, three stages of four, every routed expert at NVFP4 on the cards.
+- [Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/Volta-12X-AmPLIfy-DeepSeek-V4.1-Flash-1214-NVFP4-12xV100-SXM2-PP3xTP4):
+  twelve V100s, three stages of four, DeepSeek-V4.1-Flash-1214 (1017 before December 2026), every routed expert at NVFP4 on
+  the cards. Its `kit/` holds the newest sm_70 kernels, with sources.
+- [Volta 8X AmPLIfy](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4):
+  eight V100s, two stages, 1214 with every routed expert at 2.8 bits (EXL3). Kernels, packer and loader are public; neither
+  1214 build starts from its public files alone.
 - Earlier: [deepseek-v4-flash-v100](https://github.com/ProprietaryLegal/deepseek-v4-flash-v100),
   [deepseek-v4.1-v100](https://github.com/ProprietaryLegal/deepseek-v4.1-v100),
   [swift-1.5-v100](https://github.com/ProprietaryLegal/swift-1.5-v100); mirrors

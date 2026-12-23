@@ -38,7 +38,7 @@ that person's. The failures behind the rules are told in `lessons.md`.
 5a. **The owner's four gates.** Stop and ask before: (1) changing any power, clock or other hardware setting;
    (2) stopping or restarting what other people or other programs use (notice to them; the owner's word unless a
    standing one covers it; a test on the test port or a server only the owner uses needs no ask); (3) publishing anything; (4) spending on a new download or new hardware.
-   *Why:* in all three Volta builds these were the owner's decisions and nobody else's; automation, including
+   *Why:* in every Volta build these were the owner's decisions and nobody else's; automation, including
    `scripts/hill_climb.py` (its `owner_keys`), stops at them with WAITING-OWNER.
 6. **Never edit a script a running job executes.** Install a new file under a new name and point the next chain
    at it; keep the old one as `<file>.before-<commit>`. *Why:* bash reads a script as it runs; an edit in place

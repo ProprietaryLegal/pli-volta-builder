@@ -25,6 +25,8 @@ finding changed the plan; none had been visible from inside.
    Ask also, separately: every lever upstream claims as a win that this build measured as a loss or no gain. Scrutinize
    those hardest: was the port faithful, was the measurement able to see the gain, did a condition differ? "Re-checked,
    the loss stands, no basis to retry" is a valid answer; write it next to the loss in the lever table.
+   For a new kernel, the reviewer reads the whole source beside its tests and answers: which branch depends on a shape or
+   on data, and is each side tested? Which mutant would still pass?
 4. Act: fix judges before the next window; re-check historical results the finding touches (keep those that stand,
    say so); re-rank the candidate list; hold a change until its boundary case is proven.
 

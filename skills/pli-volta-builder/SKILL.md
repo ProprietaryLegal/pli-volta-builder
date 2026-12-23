@@ -1,13 +1,12 @@
 ---
 name: pli-volta-builder
-description: "Build, serve, test and optimize a large language model (especially big mixture-of-experts models such as DeepSeek) on old NVIDIA datacenter cards - Tesla V100 / Volta sm_70 first, also Turing and Pascal - the way PLI Labs built Volta sPLIt, Volta Max uPLIft and Volta 12X AmPLIfy. Runs the whole campaign in order with its gates - intake, upstream-first sweep of 1Cat-vLLM and v100-skinny, layout arithmetic, first light on a proven recipe, a test harness with strict judges, a measured time budget, one-change-per-boot optimization windows with rules written before data, sm_70 kernels, independent review, research for new levers, and publishing. Use it whenever someone wants to run, fit, split across cards, or speed up a model on V100s or other older GPUs, plan pipeline or tensor parallel layouts, write a Volta kernel, judge whether an optimization really helped, resume such a build, or says 'find the next optimization' on an existing old-GPU build, even if they do not name the skill."
+description: "Run, fit, split or speed up a large language model on old NVIDIA cards (Tesla V100 first, also Turing and Pascal) as PLI Labs built its Volta servers: layout, first light, strict tests, measured optimization, sm_70 kernels, publishing. Also for 'find the next optimization' or resuming such a build."
 ---
 
 # PLI Volta Builder
 
-This skill drives the campaign that built three DeepSeek-V4.1-Flash servers on Tesla V100 cards over many days:
-two eight-card builds in two pipeline stages and a twelve-card build in three, each optimized window by window. It
-encodes the order of work and the gates that kept it honest. You are the agent that runs it: you plan, build, test
+This skill drives the campaign that built PLI Labs' DeepSeek-V4.1-Flash servers on Tesla V100 cards: eight-card builds in
+two pipeline stages and a twelve-card build in three, each optimized window by window. It encodes the order of work and the gates that kept it honest. You are the agent that runs it: you plan, build, test
 and record; the person who owns the hardware owns the power, the cables, the serving port and the final word on
 installs and publishing.
 
@@ -42,7 +41,7 @@ Read the phase file before doing a phase; each says what to collect, what to wri
 | 4 Harness | first light | window driver, chains, serving record, strict judges, rehearsal, A/A bands | window/, tools/, tests/, docs/OPERATIONS.md, the accepted capture | serves by the pair rule; every judge and pattern met real data | `references/phases/04-harness.md`, `references/testing-method.md` |
 | 5 Time budget | harness works | profile reads, turns, decode rounds at the workload's shape; intersect intervals; weigh by measured per-task totals | research/TIME-BUDGET.md, ranked candidates | first candidates sized in seconds per task | `references/phases/05-time-budget.md`, `references/workload-weighting.md` |
 | 6 Optimization loop | ranked list | per candidate: amendment before data, default-off switch, CPU tests through the real entry point, rehearsal, one change per boot, adopt; automated by `scripts/hill_climb.py` | amendments, lever table, changelog, the loop's history | repeats; go to 7, 8 or 9 as named in the file | `references/phases/06-optimization-loop.md`, `references/hill-climb-loop.md` |
-| 7 Kernels | a kernel is the top item | upstream kernels first, size, numerics contract, adversarial tests, end-to-end window | kit, tests, lever row, upstream PR | the window of phase 6 decides | `references/phases/07-kernels.md`, `references/kernel-building.md` |
+| 7 Kernels | a kernel is the top item | upstream kernels first, size, numerics contract, a test proven able to fail, end-to-end window | kit, tests, lever row, upstream PR | the window of phase 6 decides | `references/phases/07-kernels.md`, `references/kernel-building.md`, `templates/KERNEL-BRIEF.md` |
 | 8 Independent review | after the budget; every few windows; before release | hand the whole record to a reviewer who did not build it | the review, the amendment acting on it | judge findings fixed and re-run on real receipts | `references/phases/08-review.md`, `templates/REVIEWER-BRIEF.md` |
 | 9 Research | the list runs dry, or "find the next optimization" | upstream since base, the budget again, idle hardware, the workload's structure, other engines, papers, the closed list | new sized candidates | each has a size and enters phase 6 | `references/phases/09-research.md` |
 | 10 Document and publish | worth keeping; publish on the owner's word | the formal repository; the public tree; boundary check and one privacy read | README, docs, CREDITS, public tree | published, link given | `references/phases/10-publish.md` |
@@ -73,8 +72,8 @@ failure taught; read it before designing a harness or a window.
 ## The owner's four gates: STOP and ask, in every phase
 
 The skill automates everything else. These four stay with the person who owns the hardware, and you stop and ask
-before each one, even mid-loop, even when a script could do it, because in every one of the three builds these were
-the owner's decisions and nobody else's:
+before each one, even mid-loop, even when a script could do it, because in every build these were the owner's decisions
+and nobody else's:
 1. **Anything that changes a power limit, a clock cap or another hardware setting** (BIOS, cabling, PCIe or ACS
    settings, card placement): the risk is to hardware and power supplies only the owner can judge.
 2. **Stopping or restarting what other people or other programs are using**: they get notice first, a stop waits
@@ -101,7 +100,8 @@ campaign closes"), with the date and their limits. While one holds, do not stop 
    started. No GPU identifiers in any file.
 5. Upstream first: never answer a capability question from first principles; every plan row cites the overlap table.
 6. A rule is written before its data, with `date -u`; a wrong prediction stays recorded as wrong.
-7. INCONCLUSIVE is not a pass; judges are strict (equal length, full key set, missing cell = INCONCLUSIVE).
+7. INCONCLUSIVE is not a pass; judges are strict (equal length, full key set, missing cell = INCONCLUSIVE), and each has
+   first failed an answer spoiled on purpose.
 8. Fail fast: no retries, no fallbacks, no raised timeouts; nothing is booted twice in a window.
 9. Every pattern a check applies to a log meets a real log of that boot kind first (`scripts/log_patterns.py`).
 10. Label every number MEASURED (hardware, power, runs), UPSTREAM (link, conditions) or ESTIMATE (arithmetic).
@@ -133,6 +133,7 @@ campaign closes"), with the date and their limits. While one holds, do not stop 
 | `scripts/serving_record.py` | the pair rule: write the record after a full check; refuse to serve on a stale one |
 | `scripts/identity_judge.py` | strict token identity of two captures |
 | `scripts/closeness_judge.py` | first divergence, margin and mean dlogprob for changes that move rounding |
+| `scripts/kernel_judge.py` | a kernel's raw output against its reference; no PASS until deliberately broken kernels have failed the same test |
 | `scripts/hill_climb.py` | the automated loop of phase 6: one change per run against a same-run reference, strict gates, adopt together, resumable, losses recorded (`references/hill-climb-loop.md`) |
 | `scripts/speed_band.py` | A/A bands with the 1.8 % adoption cutoff, and ABBA paired deltas |
 | `scripts/mem_sampler.py` | card memory samples during a rehearsal, judged against the memory line |
@@ -146,7 +147,7 @@ uses into its own `tools/` and adapt them there; keep their self-tests.
 ## Templates
 
 `templates/BUILD-STATE.md`, `state.json`, `PLAN.md` (with the amendment form), `AGENTS.md` (section 0 and the
-operating rules), `CLAUDE.md` (the pinned-section pattern), `OPERATIONS.md`, `LANE-BRIEF.md` (a helper's brief),
+operating rules), `CLAUDE.md` (the pinned-section pattern), `OPERATIONS.md`, `LANE-BRIEF.md` (a helper's brief), `KERNEL-BRIEF.md`,
 `REVIEWER-BRIEF.md`, `CREDITS.md`, `window.conf`, `chain.sh`, `arms/` (an `off` arm).
 
 ## When you cannot reach the hardware

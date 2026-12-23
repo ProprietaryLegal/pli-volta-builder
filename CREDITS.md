@@ -11,6 +11,8 @@ agent to start from it.
 | vLLM project | vLLM | https://github.com/vllm-project/vllm | The engine underneath |
 | SGLang project | SGLang | https://github.com/sgl-project/sglang | Ideas for overlap and scheduling |
 | Peuqui | Triton fork used by Volta paths | https://github.com/Peuqui/triton | Toolchain note |
+| Elliot Arledge (Infatoshi) | KernelBench: AI models writing whole-step GPU kernels, with every solution and audit published (MIT in the `mega`, `hard`, `cuda` and `mini` folders) | https://github.com/Infatoshi/kernelbench.com | How a kernel test fails to see a wrong kernel, and what it takes to write one: ideas and cited figures in `references/kernel-building.md`, `scripts/kernel_judge.py` and `templates/KERNEL-BRIEF.md`. No code copied |
+| turboderp; Avifenesh; LibertAIDAI | exllamav3 (the EXL3 format); the EXL3 and NVFP4 packs of DeepSeek-V4.1-Flash-1214 | https://github.com/turboderp-org/exllamav3, https://huggingface.co/Avifenesh, https://huggingface.co/LibertAIDAI | Formats and weights of the December builds |
 | Phil Tompkins (philbert440) | An earlier DeepSeek-V4.1 stack on V100s | https://github.com/philbert440/deepseek-v4.1-v100 | Upstream sweep list |
 | 0rand, Elevatormusic and the TensorFold contributors | TensorFold and DGX Spark recipes | https://github.com/0rand, https://github.com/Elevatormusic/TensorFold | Ideas from other hardware |
 | ggml-org | GGUF and its quantization formats | https://github.com/ggml-org/ggml | Formats |

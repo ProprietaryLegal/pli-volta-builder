@@ -21,8 +21,12 @@ shown). Facts change: re-check a line before a decision rests on it, and add wha
 
 - PUBLISHED ([PTX ISA](https://docs.nvidia.com/cuda/parallel-thread-execution/)): the only `mma.sync` shape is
   `m8n8k4` with FP16 inputs and FP16 or FP32 accumulate (and WMMA 16x16x16 on top of it). No `ldmatrix` (sm_75),
-  no `cp.async` (sm_80), no `m16n8k16`, no BF16, no FP8, FP4 or INT8 MMA, no TMA, no `wgmma`. `dp4a`, `lop3` and
-  warp shuffles exist. Kernels written for Ampere or Hopper need a rewrite, not a port: port ideas, not code.
+  no `cp.async` (sm_80), no `m16n8k16`, no BF16, no FP8, FP4 or INT8 MMA, no TMA, no `wgmma`, no `redux.sync`, no
+  `mbarrier`, no L2 pinning or cache hints (all sm_80). Kernels written for Ampere or Hopper need a rewrite, not a port.
+- What sm_70 does have and plans forget (PUBLISHED, PTX ISA 9.5, read 2026-12-23): `dp4a` and `dp2a` (integer dot products,
+  sm_61), `fma.f16x2` (sm_53), `lop3`, warp shuffles, `ld`/`st` with `.relaxed`, `.acquire`, `.release` and with L1 eviction
+  priority, integer atomics, cooperative launch. A vector load or store (four 4-byte values) is not one indivisible access:
+  when blocks hand data to each other, tag each 8-byte word.
 - So every low-bit format (NVFP4, MXFP4, block FP8, GGUF quants, EXL3) is decoded in software into FP16 `mma.sync`
   operands. On Volta a low-bit format pays by cutting the BYTES read at decode-sized row counts, not by faster math.
   "FP4 cannot help on V100" is wrong: an NVFP4 W4A16 kernel ran at 679.5 GB/s, 77 % of the read ceiling, at one row
@@ -52,8 +56,10 @@ shown). Facts change: re-check a line before a decision rests on it, and add wha
   cleared (MEASURED on the twelve-card build). Check `lspci -vvv` for `ACSCtl` on the bridges above the cards; the
   launcher should refuse to start while a bridge redirects. A reboot can restore redirect unless a kernel
   parameter disables it.
-- Probe every hand-off pair of cards (send and receive at the sizes the engine uses) before the first boot of a
-  layout.
+- **Copies can lose data silently.** MEASURED on the twelve-card host: direct copies between cards behind two PCIe root
+  ports lost about 1 % of the words with no error. `NCCL_P2P_LEVEL=PXB` keeps direct copies inside a switch and avoided it.
+- So before the first boot of a layout, probe every hand-off pair of cards in both directions at the sizes the engine uses,
+  and compare the whole message, not only its arrival.
 - Power: a power cap throttles SM clocks under load and does not lower the HBM clock. MEASURED on twelve V100s,
   150 W to 200 W at a 1,477 MHz clock cap: prompt reading +13.7 %, decode within 2 % (one run). Clock and power are
   the owner's settings.

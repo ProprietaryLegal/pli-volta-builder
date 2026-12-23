@@ -56,6 +56,10 @@ prediction held or wrong (keep the wrong ones), what the window retired from "ne
 
 ## 4. Identity, closeness and what reference to use
 
+**Make each judge fail first.** Before a judge guards a change, give it an answer spoiled on purpose (a token removed, the
+changed part switched off) and require FAIL. One that passes cannot see the change; its PASS is INCONCLUSIVE. A lossy change
+to attention or the cache also needs a planted needle: random or easy text hides the loss.
+
 - **Identity** (`identity_judge.py`): equal length, equal ids, the same prompt digest, the same finish reason
   where both record one, the full key set. Use for every change that claims not to move arithmetic (a scheduler
   change, a cache, a release threshold, a kernel with the same reduction order).
@@ -82,7 +86,8 @@ prediction held or wrong (keep the wrong ones), what the window retired from "ne
   and its decode cells under 0.5 %, so the cutoff usually sets the band there; a cell whose spread exceeds the cutoff
   (its decode at 128K context spread 20 %) decides nothing until its spread is measured smaller.
 - Near a floor, use ABBA order (`speed_band.py abba`): it cancels slow drift over a session.
-- Quiet CPU during arms: no builds, no compiles, no other session's jobs on the serving host.
+- Quiet CPU during arms: no builds, no compiles, no other session's jobs on the serving host. List the processes on every
+  card before and after each arm; a foreign one makes it INCONCLUSIVE. It can flatter a change by slowing the reference.
 - An untimed warm-up request after each boot: the first request compiles or tunes kernels.
 - Same power limit and clock cap for every arm compared; a figure from another power setting is another condition.
 

@@ -1,5 +1,7 @@
 # Brief for helper <NAME>: <one-line task>
 
+<For a kernel use KERNEL-BRIEF.md.>
+
 You are a helper of the owner session <owner> on <build>. Read, in order: the build's AGENTS.md (section 0 in full,
 and section 6), CLAUDE.md, BUILD-STATE.md, PLAN.md section 9's last three amendments, then this brief.
 
@@ -19,6 +21,8 @@ it touches (adopted / partly / not / duplicates).>
 - Tests go through the server's real entry point (name it); expected values from arithmetic, a specification or a
   real observation, never recorded from your own code. Run every log pattern you write on the real logs at <path>.
 - Fail fast; no retries, fallbacks or raised timeouts. A check that cannot decide says INCONCLUSIVE.
+- Done means `<exact check command>` printed PASS and you read its output; your own spot check does not count. If you think the
+  check is wrong, say so with a witness; do not work around it.
 - Keep `<NAME>.progress.md` (resumable; times from `date -u`).
 
 ## Deliver

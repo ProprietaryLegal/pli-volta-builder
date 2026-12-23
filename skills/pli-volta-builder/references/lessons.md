@@ -1,8 +1,8 @@
 # Lessons: what failed, and what each taught
 
-Told generically. Every lesson happened in the campaigns that built three DeepSeek-V4.1-Flash servers on Tesla V100
-cards (Volta sPLIt and Volta Max uPLIft on eight cards in two stages, Volta 12X AmPLIfy on twelve cards in three
-stages). Figures are MEASURED on those servers unless labelled. Read this before you design a harness or a window;
+Told generically. Every lesson happened in the campaigns that built DeepSeek-V4.1-Flash servers on Tesla V100 cards
+(Volta sPLIt, Volta Max uPLIft and Volta 8X AmPLIfy on eight cards in two stages, Volta 12X AmPLIfy on twelve in three),
+unless it says UPSTREAM. Figures are MEASURED on those servers unless labelled. Read this before you design a harness or a window;
 each lesson is already encoded in a rule (`standing-rules.md`) or a script.
 
 ## Checks that had never met a real log
@@ -29,6 +29,9 @@ Five stops of this kind in one campaign. A CPU test with synthetic logs found no
   measured; a mixed-turn aggregate counted turns of unknown prefix status as hits; a repeat check compared text
   digests instead of token ids. Fixed by a full expected key set per variant and "unknown is INCONCLUSIVE".
 - **A speed floor accepted one pass of two.** The floor must say which passes it needs.
+- **A test that could not see the part it judged** (UPSTREAM, [KernelBench](https://github.com/Infatoshi/kernelbench.com)).
+  Attention moved the output of its decode problem by about 0.1 %, so kernels with wrong attention passed. Cases
+  in which attention carries the output failed 11 of 40. `scripts/kernel_judge.py` asks for the broken kernels first.
 
 ## A cache that was wrong only at its edge
 
@@ -92,6 +95,10 @@ ABBA decides; never drop a lever on a microbenchmark alone.
   not elapsed throughput: report both.
 - **A rule mis-scaled to its reference closed a good arm.** A closeness line copied from a two-stage reference onto
   a three-stage arm could not be met by construction. Lines are written against a reference the arm can meet.
+- **A setting that won on one build lost on another.** Releasing cached memory less often gained 10 to 13 % of prompt speed
+  on twelve cards and left a card 65 MiB from its limit on eight. Re-test an adopted lever on each layout.
+- **A sensor log with holes.** On power-limited cards the clock moves during a long read; the first monitor missed up to
+  36 % of one. Check what the monitor misses, and start compared reads from like card temperatures.
 - **A cache release at 512 rows lost**: same memory peak, larger turns' first token twice as slow. Losses are
   recorded with numbers so nobody re-proposes them.
 - **Async scheduling on a two-stage V100 pipeline cost a third of decode speed** (UPSTREAM, 1Cat-vLLM issue #852).
@@ -131,8 +138,11 @@ From the PLI Labs public repositories; each step links to its record.
 6. **Exact precision with host memory** ([Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100)):
    every expert at the higher precision, the less-used read from host memory. Taught: an exact layout that is slow
    is still valuable as the quality reference for the faster ones.
-7. **More cards** ([Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/Volta-12X-AmPLIfy-DeepSeek-V4.1-Flash-1017-NVFP4-12xV100-SXM2-PP3xTP4): twelve V100s in three stages, every expert at the higher precision on the
+7. **More cards** ([Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/Volta-12X-AmPLIfy-DeepSeek-V4.1-Flash-1214-NVFP4-12xV100-SXM2-PP3xTP4): twelve V100s in three stages, every expert at the higher precision on the
    cards). Taught: when the answer to "does not fit" is more memory, a deeper pipeline brings its own correctness
    work (the scheduling lesson above) and its own time budget.
+8. **A new model version, and its engine carried back** ([Volta 8X AmPLIfy](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4)):
+   the twelve-card engine for DeepSeek-V4.1-Flash-1214 on eight cards with a 2.8-bit community pack. Taught: a kernel for the
+   exact row count of a drafted step (six) was the largest gain (+22 % writing), and most of the settings carried over.
 
 Every step was a separate build with its own tree and repository; none was an edit of the one that served.

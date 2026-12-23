@@ -44,5 +44,7 @@ A ranked list whose first items each carry a size in seconds per task from measu
 - Ranking by a benchmark's shape (short prompts, many concurrent requests) when the workload is one long request.
 - Weighting by requests x median answer instead of counted generated tokens (decode was badly under-weighted that
   way).
+- Stopping at "the time is in this kernel". Time it with one stage removed at a time before writing a new one
+  (`../kernel-building.md`).
 - Crediting overlapping host time as idle time (a 16 to 19 % hypothesis became about 9 % by interval analysis, and
   the cards then confirmed about 9.9 %).
