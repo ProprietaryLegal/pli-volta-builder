@@ -123,7 +123,7 @@ campaign closes"), with the date and their limits. While one holds, do not stop 
     the work needs; respect the owner's usage ceiling and report cadence.
 18. State files and amendments so any new session can resume; a hand-off is written, read, checked against the live
     state and acknowledged (`references/standing-rules.md` rule 28).
-19. Publish when the owner asks, after one boundary check and one privacy read.
+19. Publish when the owner asks, the complete package (phase 10), after one boundary check and one privacy read.
 
 ## Scripts (CPU, Python 3 standard library and bash; each has `--self-test` with hand-worked values)
 

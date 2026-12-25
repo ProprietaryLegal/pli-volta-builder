@@ -24,10 +24,17 @@
 2. Leave out: host names, private paths, IP addresses, GPU identifiers, session and agent names, credentials, e-mail
    addresses, user or client text, generated model text, figures about anyone's real traffic, per-expert usage
    counts, logs, weights, captures. Describe hardware generically ("a twelve-V100 server").
-3. Every number labelled; a configuration that was not accepted says its quality is not established; no sentence
+3. **Push the complete package.** Someone with the stated hardware clones the repository, follows its README alone and has a running server. In it, or
+   fetched by its own scripts from a pinned public address with a checksum: the engine's whole source (never only patches or kits over a tree nobody
+   else has), the kernels' source with their build, the download and conversion of the weights, settings, install, start, stop, a smoke test; one command for
+   each step, or one for all. A missing card, driver, file or too little memory gives one plain sentence. A page of things not published may list extras,
+   never something the build needs. How to do it right: write the commands first, then run them in a fresh clone in an empty container with none of your
+   paths, compare the kernels built there with the ones that serve, and start that clone on the cards; what was not run is said in the README. A build whose
+   weights or engine can no longer be had, or that was replaced, says so in one sentence at the top and names its replacement.
+4. Every number labelled; a configuration that was not accepted says its quality is not established; no sentence
    claims a test mirrors anyone's real use.
-4. Third parties by public handle, linked, with what is theirs stated plainly.
-5. `scripts/boundary_check.py <tree> --deny <private deny list>` (the deny list lives outside the tree), plus one
+5. Third parties by public handle, linked, with what is theirs stated plainly.
+6. `scripts/boundary_check.py <tree> --deny <private deny list>` (the deny list lives outside the tree), plus one
    independent privacy read. Then publish and give the owner the link. Fix wording in follow-up commits; do not hold
    the release for review rounds.
 
