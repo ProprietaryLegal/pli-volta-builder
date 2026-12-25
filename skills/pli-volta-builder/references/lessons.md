@@ -127,7 +127,7 @@ From the PLI Labs public repositories; each step links to its record.
    brought it up on the card; host memory can hold what does not fit (lookup tables resident in RAM); old hosts show
    hardware faults under this load (PCIe completion-timeout resets, memory errors that stopped at a lower memory
    speed), so the hardware phase is not optional.
-4. **Moving when upstream moves** ([Volta sPLIt](https://github.com/ProprietaryLegal/Volta-sPLIt-DeepSeek-V4.1-Flash-1017-8xV100-SXM2-PP2xTP4):
+4. **Moving when upstream moves** ([Volta sPLIt](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4/tree/volta-split-1017):
    1Cat-vLLM's own complete package for the model, #1277, ported to two stages; the engine the later builds descend
    from). Taught: when the fork ships a complete package for your model, porting it can be worth more than any
    lever on the engine you were tuning; re-check for that at every research pass.

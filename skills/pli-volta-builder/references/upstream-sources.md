@@ -40,7 +40,7 @@ the official MXFP4); community packs for small cards. Read each card's quantizat
 
 ## The PLI Labs builds (public; their READMEs, docs and credits)
 
-- [Volta sPLIt](https://github.com/ProprietaryLegal/Volta-sPLIt-DeepSeek-V4.1-Flash-1017-8xV100-SXM2-PP2xTP4):
+- [Volta sPLIt](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4/tree/volta-split-1017):
   eight V100s, two stages of four, the 1Cat route with compressed experts.
 - [Volta Max uPLIft](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4):
   eight V100s, as much of the routed work as fits at NVFP4.
