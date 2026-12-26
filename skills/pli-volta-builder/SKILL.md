@@ -1,6 +1,6 @@
 ---
 name: pli-volta-builder
-description: "Run, fit, split, speed up, benchmark or publish a large language model on old NVIDIA cards (Tesla V100 / Volta first, also Turing, Pascal). Use it for every message about such a build, however short: what is done, is it benched, how small a gain counts, more agents on it, idle cards, handover."
+description: "Port one of our kernels to another card. Run, fit, split, speed up, benchmark or publish a large language model on old NVIDIA cards (Tesla V100 / Volta, Turing, Pascal). Use it for every message about such a build, however short, including progress, results, idle cards and handover."
 ---
 
 # PLI Volta Builder
@@ -15,6 +15,7 @@ https://github.com/ProprietaryLegal/volta-v100-research.
 
 | The message | Do |
 |---|---|
+| port one of our kernels to another card, fix a build, wrong result or slowdown there | read the build's `LLM-README.md` and follow `references/porting-a-kernel.md` |
 | a machine and a model, no server yet | "From a box of cards to a server" below, from phase 0 |
 | a server that works and should be faster; "find the next optimization" | "Make it fast" below |
 | a short message during a campaign: what is done, is it benched, how small a gain still counts, go wider, what about the other build, idle cards, hand over, publish | open `references/requests.md` **before you answer, also when the answer looks easy**: a line for each kind says what the answer must hold and what it must not |

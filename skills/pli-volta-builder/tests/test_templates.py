@@ -32,7 +32,7 @@ sys.path.insert(0, str(S))
 from campaign import own_git  # noqa: E402
 
 # Nobody runs these; the repository's tests/test_repository.py looks up every command they name
-READ_BY_PEOPLE = {"AGENTS.md", "BUILD-STATE.md", "CLAUDE.md", "CREDITS.md", "HANDOVER.md", "IDEAS.md", "KERNEL-BRIEF.md", "LANE-BRIEF.md", "LAUNCHES.md", "ORDERS.md",
+READ_BY_PEOPLE = {"AGENTS.md", "BUILD-STATE.md", "CLAUDE.md", "CREDITS.md", "HANDOVER.md", "IDEAS.md", "KERNEL-BRIEF.md", "KERNEL-ENTRY.md", "LANE-BRIEF.md", "LAUNCHES.md", "ORDERS.md",
                   "PLAN.md", "REVIEWER-BRIEF.md", "RULE.md", "state.json"}
 RUN_HERE = {"window.conf", "chain.sh", "arms", "OPERATIONS.md", "campaign.json", "switches.json", "DELIVERY.json", "PRIVACY.md", "README.template.md",
             "MODEL-CARD.template.md", "POST.template.md"}

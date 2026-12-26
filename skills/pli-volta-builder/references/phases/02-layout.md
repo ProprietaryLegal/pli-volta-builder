@@ -16,6 +16,11 @@
    Add per card: the KV cache for the context and slot count you plan, CUDA graphs, the allocator's working memory
    for a prompt chunk, the drafter, communication buffers. Subtract from the physical card size the owner's memory
    line, not the card size.
+   If weights and planned chats do not fit together, take the per-card byte limits, layer split, target speeds and
+   kernel timings to [pli-custom-quant](https://github.com/ProprietaryLegal/pli-custom-quant).
+   Use public or owner-approved local text to measure a mixed pack.
+   Bring back the manifest, peak memory per card and quality report.
+   For missing formats or slow kernels, return to phase 7 and replay the layer before settling the layout.
 3. **Legal stage cuts.** A pipeline stage can only start where the engine allows (shared caches, index sources,
    cross-layer state). Read the model's code and the upstream layout pull requests; list the legal cut points. The
    last stage usually carries the head and the drafter: it holds fewer layers.
