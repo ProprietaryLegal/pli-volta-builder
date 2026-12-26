@@ -137,8 +137,8 @@ fixed before it costs a stop of the serving build. Keep it busy.
 ## 9. Adopting: alone, then together
 
 **In a staged campaign** a switch is proven alone on a card, merged at once, and the whole list is launched together:
-a pair of launches (everything on; only what may move the last bit on) whose greedy answers must be equal word for
-word, then closeness and scores for the moving part, room, restart, server checks. `staged-campaign.md`, stage 5;
+a pair of launches (first only what may move the last bit, then everything) whose greedy answers must be equal word
+for word, then room, closeness and scores for the moving part, restart, server checks. `staged-campaign.md`, stage 5;
 `switches.py halve` finds the culprit when one of these fails.
 
 **In windows** a change is adoptable after it passed every line alone in a window. It is adopted by an `adopt` boot:

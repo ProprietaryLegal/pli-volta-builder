@@ -16,7 +16,8 @@ The staged campaign: many exact improvements, each proven alone on one card by i
 - `references/at-the-cards.md`: the commands of all tools, card errors, times that count, quiet processors.
 - Tools, all tested without a card: `cards.py` (one door to the cards for many programs and several builds; `healthy` compares every card with
   the day of setup), `campaign.py` (one settings file; a worktree and a folder for each builder), `launch_queue.py`, `switches.py` (the list of what is on, its
-  pair of launches, halving to a culprit; `said`: which switches does a server's log not show at work?), `take_delivery.py`, `make_broken.py`, `frozen_test.sh`, `suite.py`, `bench.py`, `chat.py`, `server_checks.py`, `fill_page.py`.
+  pair of launches, halving to a culprit; `dry`: would every launch start, asked without a card; `said`: which switches does a server's log
+  not show at work?), `take_delivery.py`, `make_broken.py`, `frozen_test.sh`, `suite.py`, `bench.py`, `chat.py`, `server_checks.py`, `fill_page.py`.
 - Templates: settings, list of switches, delivery, ideas, common orders, rule, launches, handover, model card, post, privacy list.
 - `examples/walkthrough.py`: a whole campaign with the real tools on a pretended machine, in half a minute.
 - `check.sh`, `tests/`, this changelog, thirteen eval cases with files and the sentences a good answer must fulfil, and how the skill did on

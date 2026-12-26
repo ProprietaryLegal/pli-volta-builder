@@ -12,7 +12,7 @@ who owns the hardware; tell the owner the numbers and wait only where the row sa
 | Your own idea, untested | Can one card show it? Stage 3 of `staged-campaign.md`. Only a server can? Phase 6: amendment, default-off switch, CPU tests through the entry point, one window | Switch it on because a model predicts a gain |
 | Many ideas, most of them kernels or exact changes | The staged campaign: a builder for each, proven alone on a card, one launch with everything on | One launch of the whole model for each idea |
 | Somebody wants a bench while builders still work | Say that it is not benched, give what a launch happened to show with its conditions, and when the bench will be | Measure a build that changes tonight |
-| The launch with everything on fails, or its answers differ | `switches.py halve`: half the suspects off, the same check, again. The culprit goes back to its builder, the rest goes on | Read thirty diffs; switch everything off; launch each switch alone |
+| The launch with everything on fails, or its answers differ | First what lies between it and the last launch that passed: the list, and the two logs side by side. Then `switches.py halve`: half the suspects off, the same check, again. The culprit goes back to its builder, the rest goes on | Read thirty diffs; switch everything off; launch each switch alone |
 | A gain is small, exact, and shown in every lap | It goes in | Refuse it for its size |
 | A gain shows in most laps, or on average | A longer lap, or a whole layer; then leave it out and say what would show it | A third form of the same timing; "it is probably faster" |
 | A change has a half that gains and a half that loses | Deliver the half that gains | Drop both, or keep both because the sum is positive |

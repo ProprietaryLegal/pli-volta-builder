@@ -77,7 +77,8 @@ and that is Xid 31. Let the door do it (`cards.py run` ends a run by freezing al
 take_delivery.py check DELIVERY.json                 # the builder, before reporting
 take_delivery.py take  DELIVERY.json                 # the owner: merge, freeze the libraries, add to the list, or nothing at all
 switches.py check switches.json                      # could everything be launched together now?
-switches.py arms  switches.json arms/                # base.env, all-on.env, all-on-moves.env
+switches.py arms  switches.json arms/                # base.env, all-on-moves.env, all-on.env
+switches.py dry   switches.json arms/ -- bash my_start_check.sh   # would each of them start? no card; can the check refuse at all?
 launch_queue.py launches.txt                         # launches one after another; a launch whose ground failed is skipped, loudly
 switches.py halve switches.json halving.json same    # the pair's answers differ: which switch? names the next launch
 switches.py halve switches.json halving.json FAIL    # its result, and so on until the culprit is named
@@ -137,6 +138,9 @@ it was in our campaign, and the cure (MEASURED on one 24-thread host):
 - waits with `sched_yield` in a loop: 2.5 million context switches a second, 87,000 after the cure;
 - a search from the root of the machine, or through a folder with years of logs. Say where to look, in the common
   orders;
+- a test suite on the threads of two of the server's workers: their cards got launches 3 to 24 ms late, and a trace of
+  the new build looked as if it had gained nothing. Cure: those threads belong to nobody else, whether something is
+  being timed or not;
 - compiles during a timed run. `suite.py --yield state/QUIET` ends itself; tell the compilers too.
 
 A driver that is busy for somebody else answers late. `cards.py` then waits for its answer and does not take silence

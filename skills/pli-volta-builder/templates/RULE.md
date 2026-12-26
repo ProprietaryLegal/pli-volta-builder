@@ -8,7 +8,7 @@ it.
 | What it changes | <function, file, which layers and stages, which row counts> |
 | Answers | `same` (which sums, which order, where values are rounded: unchanged) or `moves` (what moves, and why it should be no worse) |
 | Size | <0.12 ms a round x 2,000 rounds = 0.24 s a task; the arithmetic of the 0.12> |
-| Card memory | <MiB a card as the card shows it after a load, with the switch and without, on every stage where it runs: one that gives back on one board may take on another, and a weight that is replaced stays until nobody holds it> |
+| Card memory | <MiB a card as the card shows it, with the switch and without, after everything that the server loads before it, on every stage where it runs. Measured with one part alone a saving can be a loss in the server, and a weight that is replaced stays until nobody holds it> |
 | Needs / refuses | <other switches> |
 
 ## The test

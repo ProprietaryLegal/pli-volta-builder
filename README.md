@@ -81,7 +81,7 @@ in seconds.
 | 2 Fan out | no more benchmarks; one builder, one idea, one worktree, one switch; every free card works; when one ends the next idea starts |
 | 3 Prove alone | the rule before the data; the same bytes, or an error no larger than today's; kernels broken on purpose are caught; the three checkers; faster in every lap of a whole replayed layer |
 | 4 Merge at once | one list of everything that is on; an independent reader goes over the joined engine; the processors rehearse it |
-| 5 Launch together | everything on, and once more with only the switches that may move the last bit: the answers of the two must be equal. If not, halving finds the culprit in a few launches. Then scores, memory with every place filled, restart |
+| 5 Launch together | first only the switches that may move the last bit, then everything: the answers of the two must be equal. If not, halving finds the culprit in a few launches. Then memory with every place filled, scores, restart |
 | 6 One bench | on a quiet machine, everybody else paused |
 | 7 Publish | code page and weights page, linked both ways, running from a fresh clone |
 | 8 Hand on | the server comes down, all cards go to the next build |
@@ -132,6 +132,9 @@ $ take_delivery.py take builders/gate/DELIVERY.json
   TAKEN: the engine is d86b6e0a1b, 1 switches are on
 
 ==== Stage 5: everything on, launched together
+$ switches.py dry switches.json arms -- python3 engine/serve.py --check
+  PASS     all-on.env                                            <- it would start; found without a card
+  and it refuses KEY_TILES without ROPE_ONCE, as it should ...   <- and the check is able to refuse
 $ identity_judge.py answers/all-on-moves.json answers/all-on.json
   IDENTITY FAIL: identical 0 of 3                                <- one of the exact switches is not
 $ switches.py halve switches.json halving.json same

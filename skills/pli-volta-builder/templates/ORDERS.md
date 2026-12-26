@@ -43,7 +43,8 @@ to build. **Changes, newest first (they hold for work already under way):**
 - Not shown: say so, with what would show it. Do not try a third form of the same timing.
 - Of a change with a faster and a slower half, deliver the faster half.
 - Card memory: <room in MiB> for all together. Say what yours takes **on every board**, read from the card with it and
-  without it; what it replaces must be gone from the card.
+  without it, after everything the server loads before it, in the same order; what it replaces must be gone from the
+  card.
 
 ## What everybody should know (add findings here the hour they are made, with the time and who)
 - The first launch of a program waits until the card is empty: launch everything once before anything waits on the

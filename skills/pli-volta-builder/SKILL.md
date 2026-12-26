@@ -64,8 +64,9 @@ before the first builder starts).
    kernels broken on purpose are caught, checkers clean, faster in every lap in a whole replayed layer.
 4. **Merge at once** into one list (`take_delivery.py`, `switches.py`). No launch for a single switch. Somebody who
    built none of it reads the joined engine; rehearse on a frozen copy.
-5. **Launch everything together.** A pair of launches shows that the exact switches change no answer;
-   `switches.py halve` finds a culprit; then scores, room, server checks, restart.
+5. **Launch everything together,** each list tried without a card before. First only what moves the last bit, then
+   everything: equal answers show that the exact switches keep their promise; `switches.py halve` finds a culprit. Then
+   every place filled, scores, server checks, restart.
 6. **One formal bench** on a quiet machine, everybody else paused.
 7. **Publish** when the owner says so: complete, and running from a fresh clone.
 8. **Server down,** all cards to the next build.

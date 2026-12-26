@@ -118,8 +118,10 @@ In this order; each step is cheap and catches what would spoil the next.
    "What a layer does to a kernel").
 8. **The off path** is unchanged, and the switch says in the server's log, at its first real work, that it ran
    (`FAST_GATE ran: 6 rows`). A switch that does nothing passes every test for the same answers.
-9. **Card memory,** read from the card after a load, with and without the switch, on every board: what it replaces
-   must really be gone. All the tests above pass while a replaced weight stays on the card.
+9. **Card memory,** read from the card with and without the switch, on every board, **after everything that the server
+   loads before it, in the same order.** A saving measured with one part alone on the card was a loss in the server
+   (launch 4 at the end of this page). What the switch replaces must really be gone: all the tests above pass while a
+   replaced weight stays on the card.
 
 **What goes in**
 
@@ -151,10 +153,16 @@ The builder does not merge.
   served profile has another? Which switch is on and never reached? Does the start refuse, and after how many minutes?
   In the campaign this page comes from, that reader found that the launch with everything on would have refused its
   own start, and a switch that does nothing until the second start (it prepares itself from what the first run saw).
+- **Try every launch file without a card** (`switches.py dry`): the engine's own start check runs on each of them,
+  also on one with a needed switch left out, which it must refuse; and every kernel library is opened the way a worker
+  opens it. What a switch needs comes from the engine's own refusals, a line for each (over seventy in our campaign,
+  15 to 50 seconds a file). It would have saved us the second launch.
 - **Rehearse without cards:** the whole CPU suite on the frozen copy against the failures the untouched engine has too
   (`suite.py --base`), and the server's real start path with the *served profile's real values*, as far as it goes
   without a card. The checking tools too, with the new form of everything they read: our first launch with everything
   on loaded, warmed up, and was then stopped by a tool that knew only the old layout of the weights.
+- The tests of a dozen builders fill every processor there is. The owner session clears the line for those that decide
+  the next merge.
 - Meanwhile write `LAUNCHES.md`.
 
 ## Stage 5: launch everything together
@@ -165,27 +173,39 @@ the cards the launch needs.
 
 0. **Start from a frozen copy** of the engine and the list, so that merging goes on while a launch runs. Put a newer
    copy in place only between two launches: a line `end` in the queue's list holds it.
-1. **Everything on** (`all-on.env` from `switches.py arms`). It starts; every switch shows in the log that it did some
-   work (`switches.py said`); a short answer and a long read are sensible; `server_checks.py` passes. A switch that is
-   on and never reached harms nothing, so no test of answers finds it. In our launch with 200 switches on, 53 showed a
-   launch of theirs, 55 said nothing at all, and most of the others said only that they were set: for all of those the
-   log could not tell.
-2. **The pair:** the same with only the `moves` switches on (`all-on-moves.env`). Greedy answers of the two must be
-   equal word for word. This one comparison proves that every `same` switch keeps its promise, together with all
-   others and in the real server.
-3. **The `moves` group as a whole:** closeness to the original arithmetic at fixed positions, and scores on public
+1. **Only the `moves` switches** (`all-on-moves.env` from `switches.py arms`). A short answer and a long read are
+   sensible, `server_checks.py` passes, and its greedy answers to the fixed questions are kept: they are the measure.
+   It is the way back too. When the next launch fails, the difference is the exact switches alone, in our campaign
+   about thirty of two hundred.
+2. **Everything on** (`all-on.env`). Its greedy answers must equal those of launch 1 word for word. This one
+   comparison proves that every `same` switch keeps its promise, together with all others and in the real server. In
+   the same launch `server_checks.py` again: several chats that write at once go where a lone one never comes, and one
+   of our switches ended the server there, at the twelfth launch. Every switch shows in the log that it did some work
+   (`switches.py said`). One that is on and never reached harms nothing, so no test of answers finds it: in our launch
+   with 200 switches on, 53 showed a launch of theirs, 55 said nothing at all, and most of the others said only that
+   they were set; for all of those the log could not tell.
+3. **Room, early and not last:** lay the memory lines of the log beside those of the last launch that passed, then
+   fill every place to its longest chat, with memory and heat watched on every card. The line is the owner's. Two
+   things make a shortage show at once and not months later with every chat full:
+   - the server's log says at fixed places (after the dense weights, after the experts, after the warm-up, after every
+     long text) three figures a card: what the allocator has given out, what it has taken, what the card has free;
+   - the allocator has a limit that counts every chat as full from the first minute, and the log says how near it
+     came.
+4. **A launch that fails.** First look at what differs from the last one that passed: the list of switches, and the
+   two logs line by line. That took five minutes when our card memory ran out. Differing answers are halved:
+   `switches.py halve` names the next launch from the results so far. 32 switches need five or six launches for one
+   culprit, and it also finds two that fail only together. The culprit goes out of the list (off, not deleted) and
+   back to its builder with what was seen: which questions differ, from which token on, in which launch. The rest goes
+   on; what has been cleared stays on in every later launch, so that nothing runs without a switch it needs. The door
+   to the other cards stays open meanwhile.
+5. **The `moves` group as a whole:** closeness to the original arithmetic at fixed positions, and scores on public
    question sets against the original model with the same settings. Name the sets, the number of questions and the
    spread between two runs of one model.
-4. **A launch that fails** is halved: `switches.py halve` names the next launch from the results so far. 32 switches
-   need five or six launches for one culprit, and it also finds two that fail only together. The culprit goes out of
-   the list (off, not deleted) and back to its builder with what was seen: which questions differ, from which token
-   on, in which launch. The rest goes on; what has been cleared stays on in every later launch, so that nothing runs
-   without a switch it needs. The door to the other cards stays open meanwhile.
-5. **Room:** every place filled to its longest chat, memory watched on every card, heat too. The line is the owner's.
 6. **Restart:** stop as the launcher stops it, see every card empty and no process left, start again, go on in an old
    chat. A stored conversation written by other arithmetic must not be read back as if it were the same.
-7. A first look at speed, to see that the sum is about what the parts promised. If it is far less, find which part is
-   not reached before benching.
+7. **Before anything is timed,** one text and one turn of every size a user can send: the first launch of a program
+   waits until the card is empty, and that time must not stand in a figure. Then a first look at speed, to see that
+   the sum is about what the parts promised. If it is far less, find which part is not reached before benching.
 
 A finished switch that arrives now waits for the next pair, unless it only touches what has not been judged yet.
 
@@ -221,7 +241,7 @@ then prove the switch in laps first: the launch cannot show 1 %.
 
 MEASURED on eight V100-SXM2-32GB cards (two boards, December 2026). In the last round about fifteen builders delivered
 some forty new switches in less than five hours, on top of about 160 from earlier rounds. Then the whole model was
-launched. These are the first ten launches with everything on, all within two hours (one more in between only read
+launched. These are the first twelve launches of it, all within two and a half hours (one more in between only read
 scores for a switch that was still off):
 
 | Launch | On | What happened |
@@ -229,17 +249,22 @@ scores for a switch that was still off):
 | 1 | only what may move the last bit | loaded, warmed up, then stopped by a checking tool of ours that knew only the old layout of the weights |
 | 2 | the same | refused by the engine before loading: this list lacked a switch that another one on it needs |
 | 3 | the same | passed: ready after four minutes, seven long answers kept as the measure |
-| 4 | everything, with each exact switch's own check | the short answers equal to launch 3's; then one board ran out of card memory in a long read. One switch, whose test had shown 30 MiB on the other board, took 122 MiB there |
+| 4 | everything, with each exact switch's own check | the short answers equal to launch 3's; then the first board ran out of card memory in the second long text. A switch that lays all expert weights of a card in one piece had given 28 to 78 MiB a card back in its own test, with the experts alone on the card. In the server the dense weights come first and leave holes. The experts' small pieces had filled them, one large piece cannot: 84 MiB more on that board |
 | 5 | everything but that switch | passed: the seven long answers equal to launch 3's to the last bit, four more chats read back with the same words |
 | 6 | the same, turns of many lengths in long chats | out of card memory on that board, in a turn of 3,675 tokens |
 | 7 | the same, every place filled | the same. A switch from an earlier round never gave back the matrices it had replaced; it showed when the start logs of three launches were laid side by side, and was repaired within a quarter of an hour |
 | 8 | the same, repaired | 117 to 131 MiB a card lighter. Ended by our heat watcher before the first answer: another build was pinning host memory, and for six seconds the driver told nobody how warm the cards were |
 | 9 | the same, every place filled | three of the four longest chats read to the end and the fourth begun, no shortage. Then the same watcher again: 3.4 seconds without a word from the driver, at 66 C |
 | 10 | the same, with everything added since launch 5 | passed: the seven long answers equal to those of launches 3 and 5 to the last bit |
+| 11 | the same, with a recorder of every launch on the cards | the server was well. The recorder stopped: it did not know the new name of a program |
+| 12 | the same, turns of many lengths, two chats side by side | the server ended by itself: the first real fault of a switch, in its Python and not in a kernel. A lone chat never comes to that place, nor do several that only read, so every launch before had passed it; and its stand-in on processors had given the last board something that the real one does not have. One line |
 
-No halving was needed. None of the seven stops was a kernel: they were tools of ours three times, a list once and card
-memory three times, and nothing of that shows when a switch is tested alone for its answers and its time. **Add up the
-card memory before the first launch, from the card and not from the reports** (stage 3). What came after:
+No halving was needed: when launch 4 failed, 29 switches lay between it and launch 3, and the two logs side by side
+named the one. None of the nine stops was a kernel: they were tools of ours four times, card memory three times, a
+list once, and once a switch that had never met two chats writing. Nothing of that shows when a switch is tested alone
+for its answers and its time. Launches 3 and 4 told in less than half an hour what forty deliveries had not. Launches
+1 and 2 could have been spared: the tools rehearsed with the new form, every list tried without a card. And the fault
+of launch 12 would have shown in launch 4, had two chats been writing there. What came after:
 
 {{TONIGHT: the launches after these (every place filled to the end, restart), then the formal bench against the sum of what the parts promised, reading and writing, with date, cards and power}}
 
