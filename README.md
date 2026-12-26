@@ -49,8 +49,8 @@ As a Claude Code plugin instead:
 Any other agent: point it at `skills/pli-volta-builder/SKILL.md`. Everything else is Markdown that it opens when it
 needs it, and scripts. The scripts need Linux, Python 3.10 or later and bash. Four things need git too, and say so where
 it is missing: the builders' places (`campaign.py builder`), `take_delivery.py`, `frozen_test.sh` and the walk-through.
-`suite.py` needs pytest (tried with 6.2, 7.4 and 9), and git only to go on after a suite that was ended. Nothing runs on
-a card until you or your agent start it there.
+`suite.py` needs pytest (tried with 6.2, 7.4 and 9), and git only to go on after a suite that was ended. The template of a
+test window asks the server for its health with `curl`. Nothing runs on a card until you or your agent start it there.
 
 ## What to say
 
@@ -211,9 +211,10 @@ start while something is being timed.
 | serving and pages | `window_driver.sh`, `serving_record.py`, `log_patterns.py`, `mem_sampler.py`, `fill_page.py`, `boundary_check.py` |
 
 `templates/` has the pages a build and a campaign need (state, plan, orders for all builders, briefs, rule, delivery,
-launches, handover, the code's page, model card, post, privacy list), `tests/` the tests of the tools, `agents/openai.yaml` the words
-Codex shows. In the repository: `examples/` the walk-through, `evals/` requests the skill was tried on, `install.sh`,
-`check.sh`, [CHANGELOG.md](CHANGELOG.md), [CREDITS.md](CREDITS.md), [NOTICE](NOTICE).
+launches, handover, the code's page, model card, post, privacy list), `tests/` the tests of the tools and of the
+templates, `agents/openai.yaml` the words Codex shows. In the repository: `examples/` the walk-through, `evals/`
+requests the skill was tried on, `install.sh`, `check.sh`, [CHANGELOG.md](CHANGELOG.md), [CREDITS.md](CREDITS.md),
+[NOTICE](NOTICE).
 
 The research behind it, the architecture of the card and every optimization of the builds with its fate:
 **https://github.com/ProprietaryLegal/volta-v100-research**.
@@ -243,7 +244,7 @@ on after a program's own mistake on healthy cards. It writes no password, card i
 
 ```bash
 ./check.sh quick          # a minute: every tool's own test, the installer, links, open marks, private names
-./check.sh                # about four minutes: also the door with several builds at once, the bench, the walk-through
+./check.sh                # about four minutes: also the door with several builds at once, a test window, the bench, the walk-through
 ```
 
 [`evals/`](evals/README.md) holds realistic requests with what a good answer must contain, and how the skill did on

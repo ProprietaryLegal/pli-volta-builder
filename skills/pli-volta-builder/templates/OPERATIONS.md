@@ -10,16 +10,18 @@ Every command that starts, stops, moves, tests or installs anything, and who may
 | Read logs, plan, CPU tests, analysis | anyone | on copies, off the serving host while a window measures |
 
 ## 2. The state at a glance
-`BUILD-STATE.md`; on the host: `run/state/SERVING` (which window's arm serves), `run/state/SERVE-CHECKED` (the serving
-record).
+`BUILD-STATE.md`; on the host: `logs/window/<TAG>/phases.log` (what each window did, one line a phase),
+`run/state/SERVE-CHECKED.json` (the serving record).
 
 ## 3. Ports
 `<serve port>` serves users; `<test port>` is for arms. A server on the public port is never one still being checked.
 
-## 4. Start, stop, move
-    bash window/window_driver.sh window.conf TAG stoparm S        # stop what serves
-    bash window/chain_start.sh NEWTAG                              # start from nothing by the pair rule
-    bash window/chain_move.sh NEWTAG FROM                          # move the serving arm to a new boot
+## 4. Start, stop, a window
+From the build's folder. TAG is a new name for each stop, start or window; its lines lie under `logs/window/TAG/`:
+
+    bash window/window_driver.sh window.conf TAG stop              # stop what serves
+    bash window/window_driver.sh window.conf TAG servedefault      # start from nothing by the pair rule
+    bash window/chain.sh TAG                                       # a window: stop what serves, the arms, the way back
 
 ## 5. The full check and when it is owed
 What the full check runs; the record it writes; what makes the record stale (any change of kit, profile, switches,

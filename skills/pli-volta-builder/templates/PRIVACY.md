@@ -11,7 +11,7 @@ private repository names, card identifiers.
 ## 2. The machine's check
 ```bash
 python3 boundary_check.py <tree> --deny <path>/deny.txt                    # exit 0
-mkdir <path>/words && git log --format='%an <%ae>%n%B' <range> > <path>/words/commits.txt
+mkdir -p <path>/words && git log --format='%an <%ae>%n%B' <range> > <path>/words/commits.txt
 python3 boundary_check.py <path>/words --deny <path>/deny.txt              # exit 0: names hide in commit messages. 3: the range names no commit
 git log --format='%an <%ae>%n%(trailers)' <range> | sort | uniq -c         # the publishing account, and no other name
 ```

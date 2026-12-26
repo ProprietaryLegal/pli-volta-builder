@@ -137,18 +137,19 @@ def self_test() -> int:
         good = word == want and part in text
         bad += not good
         print(f"{'ok  ' if good else 'FAIL'} {text}")
-    # A run that broke off and wrote nan is no figure: it is under no band, and neither faster nor slower.
-    got = main(["band", "--ref", "100,102", "--arm", "nan"])
-    bad += got != 2
-    print(f"{'ok  ' if got == 2 else 'FAIL'} an arm that is no number: exit {got}, want 2")
+    # A run that broke off and wrote nan or 0 is no figure: it is under no band, and neither faster nor slower.
+    for words, argv in (("an arm that is no number", ["band", "--ref", "100,102", "--arm", "nan"]), ("figures of nothing", ["abba", "--pairs", "0,1,1,0"])):
+        got = main(argv)
+        bad += got != 2
+        print(f"{'ok  ' if got == 2 else 'FAIL'} {words}: exit {got}, want 2")
     print("speed_band self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 
 
 def floats(s: str) -> list[float]:
     got = [float(x) for x in s.split(",") if x.strip()]
-    if not all(map(math.isfinite, got)):
-        raise ValueError(f"{s} holds something that is no number")
+    if not all(math.isfinite(x) and x > 0 for x in got):
+        raise ValueError(f"{s} holds something that is no time and no speed")
     return got
 
 

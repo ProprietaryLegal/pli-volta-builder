@@ -43,6 +43,11 @@ Five stops of this kind in one campaign. A CPU test with synthetic logs found no
   acceptance line, a memory check of a single look at the cards, a count of card errors in a log that the user may not
   read. Now such a tool says INCONCLUSIVE and ends with 3, and says how much it has looked at; its own test asks it
   about nothing. Do the same with every check you write: hand it an empty file first.
+- **A template that nobody has filled in and run is a guess.** Every tool here had passed its tests, and a test window
+  made from the templates, as first published, still found no healthy server: it asked the wrong port. The operations
+  page named scripts that did not exist, and the privacy page's commands looked at yesterday's commit messages when
+  they were given a second time, and said clean. `tests/test_templates.py` now fills in every template that a program
+  reads and runs it. Do that with each page of commands you hand on: as its reader would, from another folder, twice.
 - **A test that could not see the part it judged** (UPSTREAM,
   [KernelBench](https://github.com/Infatoshi/kernelbench.com)). Attention moved the output of its decode problem by
   about 0.1 %, so kernels with wrong attention passed. Cases in which attention carries the output failed 11 of 40.

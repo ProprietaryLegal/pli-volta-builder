@@ -26,10 +26,13 @@ optimization window after this uses it.
 
 ## Do
 
-1. Fill `window.conf` for this server: start and stop commands for an arm on the test port and for serving, the health
-   command, the command that counts Xid lines and the check that the cards are empty (both must fail where there is
-   nothing to read, as the template's do: a plain `grep -c` says 0 to a user who may not see the kernel's log), timeouts
-   measured from real boots (a timeout is a failure, not a value to raise).
+1. Copy `window_driver.sh` and `serving_record.py` together into the build's `window/`, `chain.sh` and `arms/` beside
+   them, and the judges into `tools/`, where the arms' lines look for them. Fill `window.conf` for this server: start
+   and stop commands for an arm on the test port and for serving, the health command, the command that counts Xid
+   lines and the check that the cards are empty (both must fail where there is nothing to read, as the template's do: a
+   plain `grep -c` says 0 to a user who may not see the kernel's log), timeouts measured from real boots (a timeout is
+   a failure, not a value to raise). Then try the whole window with a stand-in server that only answers the health
+   command, before a real one is stopped for it; `tests/test_templates.py` does so with the templates as they are.
 2. Write the boot checks and certify every pattern on the real boot logs of phase 3 (`log_patterns.py certify`).
 3. Write the capture tool and take the ACCEPTED CAPTURE of the standing configuration: long public prompts at several
    sizes, greedy, whole answers with finish reasons. Take it twice in one boot and check the two are identical (if
@@ -39,8 +42,8 @@ optimization window after this uses it.
 5. Run the A/A: two boots (or two passes) of the unchanged build in one window; their spread is each speed metric's
    band: what a launch cannot show. On a small test machine, also check whether two boots of the same bytes give the
    same answers.
-6. Run the full check once on the test port, write the serving record, and move serving to the public port with
-   `servedefault`. From now on a test window ends by the pair rule.
+6. Run the full check once on the test port and write the serving record; stop that arm and start the build on the
+   public port with `servedefault`. From now on a test window ends by the pair rule.
 7. CPU-test every judge and the driver (`tests/run_all.sh` shows the pattern: hand-worked expected values, never
    values recorded from the code itself) and run every judge once on the REAL receipts of step 3.
 

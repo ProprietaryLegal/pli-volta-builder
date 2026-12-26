@@ -5,7 +5,37 @@ installed.
 
 ## 0.3.1 (2026-12-26)
 
-Repairs of 0.3.0. Whoever uses `suite.py` or `boundary_check.py`, or has a `window.conf` made from the template, should take this one.
+Repairs of 0.3.0. **A test window made from its templates never found a healthy server:** `window_driver.sh` did not tell the health command
+its port, so that it asked port 80. Every arm ended with "no health", and at the end the chain said that nothing serves while the build was up.
+Whoever made a window with them should take this version, and so should whoever uses `suite.py`, `boundary_check.py` or `hill_climb.py`.
+
+**If you copied files of 0.3.0 into your build**
+
+| Your copy of | What to do |
+|---|---|
+| `window_driver.sh`, `serving_record.py`, the judges | replace them; nothing of yours is in them |
+| `chain.sh` | take the new one, and put your folder and your arms in again |
+| `window.conf` | copy the new lines `XID_COUNT_CMD`, `CARDS_EMPTY_CMD` and `HEALTH_CMD` |
+| `arms/*.lines` | in place of `&&` before a judge, write what stands in the new `arms/off.lines` |
+| `OPERATIONS.md`, `PRIVACY.md` | take section 4 of the one and the four commands of the other again |
+
+**The templates, filled in and run for the first time**
+- `window_driver.sh`: the health command and the boot checks get the port, and `stop` gets the public one. Nothing is booted where something
+  answers already; it would have been judged in the arm's place. `check` wants all that the way back needs, and the files of the arms it is
+  given, before anything is stopped. A card error between two phases counts now, and one while the build starts to serve.
+- `chain.sh` called a card error a failed stop or a failed boot when it came while an arm stopped or the build started to serve, and it said
+  NOTHING SERVES where a server may still run. It works from any folder now.
+- `OPERATIONS.md`: its command to stop what serves did not stop it, and two scripts that it named do not exist.
+- `PRIVACY.md`: given a second time, its commands looked at the commit messages of the first time and said clean.
+- `arms/off.lines`: a capture that broke off was a FAIL of the arm; it is INCONCLUSIVE now. `window.conf`: a server that takes the call and
+  says nothing is not waited for without end, and no proxy is asked.
+- `tests/test_templates.py` fills in every template that a program reads, and runs it.
+
+**Wrong verdicts**
+- `hill_climb.py`: an `adopt` that ended INCONCLUSIVE, because of somebody else's traffic for example, threw away the changes that had passed
+  alone. They stay for the next `adopt` now. And a measure command that ended with an error was a failed boot whenever its output held the word
+  "boot"; now only its JSON line can say that.
+- `speed_band.py` ended with a traceback for figures of 0, and called a `nan` within the band. It takes neither for a figure now.
 
 **A judge that has seen nothing is no longer a pass**
 - `suite.py` ran no test and ended with 0, as if all had passed, when pytest's settings (`PYTEST_ADDOPTS`, the engine's `addopts`) held a `-q` or
@@ -16,9 +46,10 @@ Repairs of 0.3.0. Whoever uses `suite.py` or `boundary_check.py`, or has a `wind
 - `suite.py --rest` goes on only at the same commit, with nothing changed and no file that git does not know. A run from which it will not be
   able to go on says so, and needs no git.
 - `boundary_check.py` called a folder that is not there clean, and a list of private names without a name checked. Both are INCONCLUSIVE now,
-  exit 3, and CLEAN says how many files it read. New: it finds links that lead out of the tree.
+  exit 3, and CLEAN says how many files it read. A text in UTF-16, in which it can find no name, is a hit and no longer clean. New: it looks at the
+  names of files for card identifiers, e-mail addresses and tokens too, and it finds links that lead out of the tree.
 - `templates/window.conf`: two commands gave the good answer when they saw nothing: no card error for a user who may not read the kernel's log,
-  and empty cards when `nvidia-smi` names none. **Copy the two new lines (`XID_COUNT_CMD`, `CARDS_EMPTY_CMD`) into your own file.**
+  and empty cards when `nvidia-smi` names none.
 - `window_driver.sh` said that every line passed when there was no line, when one had no command, when the last one had no end, and when a command
   that reads its input (`ssh` does) had swallowed the lines below it. The first two are INCONCLUSIVE now, the others are judged. Without one boot
   check nothing is booted.
@@ -28,8 +59,8 @@ Repairs of 0.3.0. Whoever uses `suite.py` or `boundary_check.py`, or has a `wind
   nothing (it summed the whole trace) or the trace holds no work of a card; `launch_queue.py` and `switches.py` with an empty list, and
   `switches.py said` when nothing was on; `bench.py` without a figure. A file that a judge cannot read is 3 too; it was 1, as if the thing had
   failed.
-- `make_broken.py` without a fault and `hill_climb.py` without a metric refuse to work, `server_checks.py --callers` asks for two or more,
-  `speed_band.py` takes no `nan` for a figure, and `cards.py` knows journalctl's `-- No entries --` for what it is.
+- `make_broken.py` without a fault and `hill_climb.py` without a metric refuse to work, `server_checks.py --callers` asks for two or more, and
+  `cards.py` knows journalctl's `-- No entries --` for what it is.
 
 **The tools' own tests keep away from what belongs to whoever runs them**
 - `./install.sh --test` and `check.sh` failed for somebody whose git signs every commit or has hooks, or who has options of their own for pytest;

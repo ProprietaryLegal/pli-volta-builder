@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs every tool's own test and the longer tests beside this file. No card, no server, nothing outside a temporary folder. Needs bash and
-# Python 3.10 or later. Four of the tests need git, and suite.py's needs pytest too: without them they are skipped, loudly. About three
-# minutes; `quick` leaves out the longer ones (about 40 seconds).
+# Python 3.10 or later. Five of the tests need git, suite.py's needs pytest too, and the window's needs curl: without them they are
+# skipped, loudly. About three minutes; `quick` leaves out the longer ones (about 40 seconds).
 #   run_all.sh [quick]
 set -u
 unset CDPATH ${!GIT_*}   # a git hook that starts this hands on where its repository lies
@@ -17,7 +17,7 @@ skip() { # what is missing, the tests that need it ...
   local what=$1; shift
   echo "SKIPPED $*: no $what here"; skipped=$((skipped + $#))
 }
-git=1; command -v git >/dev/null || { git=0; skip git campaign take_delivery frozen_test suite; }
+git=1; command -v git >/dev/null || { git=0; skip git campaign take_delivery frozen_test suite template_files; }
 # Every test runs with somebody else's settings: a git that signs each commit and cannot, as from a hook of a repository of theirs, and
 # pytest and Python with habits of their own. A test or a tool that such a setting reaches fails here, not on a stranger's machine.
 printf '[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /bin/false\n' >"$T/gitconfig"
@@ -31,6 +31,7 @@ if [ $git = 1 ]; then
   run take_delivery python3 "$S/take_delivery.py" --self-test
   run frozen_test bash "$S/frozen_test.sh" --self-test
   if python3 -c 'import pytest' 2>/dev/null; then run suite python3 "$S/suite.py" --self-test; else skip pytest suite; fi
+  run template_files python3 "$HERE/test_templates.py" Files
   run "nothing was written into the repository they were started from" test "$(git for-each-ref 2>&1; echo "exit $?")" = "exit 0"
 fi
 run pages python3 "$HERE/test_pages.py"
@@ -40,6 +41,7 @@ if [ "${1:-}" != quick ]; then
   run bench python3 "$HERE/test_bench.py"
   run server_checks python3 "$HERE/test_server_checks.py"
   run window_driver bash "$HERE/test_window_driver.sh"
+  if command -v curl >/dev/null; then run template_window python3 "$HERE/test_templates.py" Window; else skip curl template_window; fi
   run cards_door python3 "$HERE/test_cards.py"
 fi
 [ $fails = 0 ] && echo "ALL PASS$([ $skipped = 0 ] || echo ", $skipped skipped")" || echo "$fails FAILED"

@@ -35,7 +35,8 @@ THE GATES (what an automatic hill-climb lacks for a serving build, and the PLI c
      `cutoff_pct` (percent of the reference).
   5. Every metric the config names must be present in every arm; a missing one, or one that is no number, is INCONCLUSIVE.
      A config that names no metric is refused.
-  6. Adopt only what passed alone AND passed again together (`adopt`), with no metric worse beyond its band.
+  6. Adopt only what passed alone AND passed again together (`adopt`), with no metric worse beyond its band. An
+     `adopt` that ends INCONCLUSIVE decided nothing: the set stays, run it again.
   7. Losses are recorded with their numbers; a tried (base, change) pair is never run again unless the config
      marks the condition as changed (`retry_reason`).
   8. Owner's gates: a candidate touching a key in `owner_keys` (power, clocks, hardware, downloads, stopping a
@@ -61,12 +62,14 @@ and every setting as a variable. It boots the arm on the TEST port, runs the cel
 accepted capture, stops the arm, and prints ONE JSON line:
   {"boot": "ok" | "fail", "quality": "PASS" | "FAIL" | "INCONCLUSIVE", "contended": false,
    "metrics": {"decode_ms": 25.1, "read_ms_per_ktok": 0.30}}
-A non-zero exit, unparseable output, "contended": true (another user's traffic during the arm) are INCONCLUSIVE.
+A non-zero exit, unparseable output, "contended": true (another user's traffic during the arm) are INCONCLUSIVE; with a
+non-zero exit only "boot": "fail" in that line still counts, as the loss it is.
 """
 import json
 import math
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -112,13 +115,15 @@ def run_measure_cmd(cmd, arm, settings):
     env = dict(os.environ, CLIMB_ARM=arm, CLIMB_SETTINGS=json.dumps(settings))
     env.update({k: str(v) for k, v in settings.items()})
     r = subprocess.run(shlex.split(cmd), capture_output=True, text=True, env=env)
-    if r.returncode != 0:
-        return {"boot": "fail" if "boot" in r.stdout.lower() else "unknown", "quality": "INCONCLUSIVE",
-                "error": f"exit {r.returncode}"}
     try:
-        return json.loads(r.stdout.strip().splitlines()[-1])
+        said = json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
-        return {"quality": "INCONCLUSIVE", "error": "output is not one JSON line"}
+        said = None
+    if not isinstance(said, dict):                         # a number is JSON too, and says nothing
+        said = {"quality": "INCONCLUSIVE", "error": "output is not one JSON line"}
+    if r.returncode != 0:                                  # it broke off; only a boot that it says failed is a result
+        return {"boot": said.get("boot"), "quality": "INCONCLUSIVE", "error": f"exit {r.returncode}"}
+    return said
 
 
 class Climb:
@@ -290,7 +295,8 @@ class Climb:
         if word == "ADOPTED":
             self.state["base"] = together
             self.state["adoptions"] += 1
-        self.state["passed"] = []
+        if word != "ADOPT-INCONCLUSIVE":                   # nothing was decided: the winners wait for the next `adopt`
+            self.state["passed"] = []
         self.save()
         return f"{word}: {[p['id'] for p in passed]} {json.dumps(detail, sort_keys=True)[:300]}"
 
@@ -388,6 +394,18 @@ def self_test():
         ok = out.split(":")[0] == "INCONCLUSIVE" and "names no metric" in none
         bad += not ok
         print(("ok   " if ok else "FAIL ") + f"L (no number): {out[:60]}; no metric: {none[-60:]}")
+        # the measure command itself: a word about booting in its output is no failed boot, only the JSON line says that
+        good = '{"boot": "ok", "quality": "PASS", "metrics": {"t_ms": 20.1}}'
+        for words, says, code, want_word in (("booted and measured, then could not be stopped", "booted in 95 s\n" + good, 1, "INCONCLUSIVE"), ("it says that the boot failed", '{"boot": "fail"}', 1, "BOOT-FAIL"),
+                                             ("no record, only a number", "17", 0, "INCONCLUSIVE")):
+            dm = tempfile.mkdtemp(dir=d)
+            with open(os.path.join(dm, "arm.sh"), "w") as f:
+                f.write(f"[ \"$CLIMB_ARM\" != ref ] || {{ echo '{good}'; exit 0; }}\necho '{says}'; exit {code}\n")
+            json.dump(dict(cfg, measure_cmd=shlex.join(["bash", os.path.join(dm, "arm.sh")]), candidates=[{"id": "M", "key": "v", "value": "1"}]), open(os.path.join(dm, "climb.json"), "w"))
+            cl = Climb(dm); cl.rule(); out = cl.step()
+            ok = out.split(":")[0] == want_word
+            bad += not ok
+            print(("ok   " if ok else "FAIL ") + f"{words}: {out[:80]}")
         # an owner's floor: with cutoff_pct 6 the band is 1.2 ms of the reference 20, so B's 1 ms gain is WITHIN BAND
         cfg6 = dict(cfg, cutoff_pct=6, candidates=[{"id": "J", "key": "y", "value": "1", "predict": {"t_ms": -1}}])
         d6 = os.path.join(d, "cutoff6"); os.mkdir(d6)
@@ -402,6 +420,14 @@ def self_test():
         ok = passed == {"A", "B"}
         bad += not ok
         print(("ok   " if ok else "FAIL ") + f"passed set keeps the better value per key: {sorted(passed)}")
+        # somebody else's traffic during `adopt` decides nothing: the winners stay for the next one. A loss together empties the set
+        for words, more, word, left in (("a contended adopt keeps the set", {"contended": True}, "ADOPT-INCONCLUSIVE", {"A", "B"}), ("one that fails empties it", {"quality": "FAIL"}, "ADOPT-FAIL", set())):
+            da = os.path.join(d, word); shutil.copytree(d, da, ignore=lambda folder, names: [n for n in names if n not in ("climb.json", "state.json")])
+            out = Climb(da, lambda arm, s: {**measure(arm, s), **(more if arm != "ref" else {})}).adopt()
+            now = {p["id"] for p in json.load(open(os.path.join(da, "state.json")))["passed"]}
+            ok = out.split(":")[0] == word and now == left
+            bad += not ok
+            print(("ok   " if ok else "FAIL ") + f"{words}: {out.split(':')[0]}, {sorted(now)}")
         out = Climb(d, measure).adopt()
         st = json.load(open(os.path.join(d, "state.json")))
         t_final = 10 + (int(st["base"]["x"]) - 3) ** 2 + (int(st["base"]["y"]) - 1) ** 2

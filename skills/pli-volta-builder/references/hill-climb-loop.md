@@ -63,8 +63,9 @@ prompt text.
    logs first. Expensive boots: use `"order": "AB"` with both passes inside one boot and `bands` from phase 4's A/A
    run, rather than booting the reference twice.
 3. `hill_climb.py init DIR climb.json`, then loop: `rule DIR` (the amendment, before data), `step DIR` (one run),
-   until EXHAUSTED or WAITING-OWNER; then `adopt DIR`. Exit codes: 0 progress, 1 a loss, 3 inconclusive, 5 the owner's
-   decision is needed, 9 refused.
+   until EXHAUSTED or WAITING-OWNER; then `adopt DIR`. If that ends INCONCLUSIVE (somebody else's traffic, an arm that
+   would not stop), the winners stay in the set: run it again. Exit codes: 0 progress, 1 a loss, 3 inconclusive, 5 the
+   owner's decision is needed, 9 refused.
 4. After ADOPTED: the standing configuration changed. Update the serving record by the full check on the test port,
    and the build's documents (phase 6 step 7). The loop does not touch what serves; serving moves only by the pair
    rule.

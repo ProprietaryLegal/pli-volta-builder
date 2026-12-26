@@ -2,7 +2,7 @@
 """boundary_check.py TREE [--deny DENY.txt] [--max-bytes 1048576] : the data-boundary check before a commit or a
 publish. One run of this plus one human (or independent) privacy read is the check; then publish.
 
-Flags, per file and line:
+Flags, per file and line (gpu-id, email, secret and deny in the names of files and folders too):
   size       a file over --max-bytes (weights, captures and logs do not belong in a repository; reference them by
              path and sha256)
   extension  weight, archive, array and capture formats (.safetensors .gguf .bin .pt .pth .npz .npy .pkl .tar .gz
@@ -16,7 +16,8 @@ Flags, per file and line:
   deny       any regex from DENY.txt (one per line, case-insensitive; # comments): YOUR host names, people's and
              clients' names, private repository names, private paths, session and agent names. KEEP DENY.txt OUT
              OF THE REPOSITORY: it is itself private.
-A line that contains the marker "boundary: allow" is skipped (use it sparingly, in documentation of the rule only).
+A line that contains the marker "boundary: allow" is skipped (use it sparingly, in documentation of the rule only). A file that is no
+text in UTF-8 is a hit: nobody has looked into it.
 
 Exit 0 CLEAN (it says how many files it read), 1 HITS (every hit printed), 2 usage, 3 INCONCLUSIVE: TREE is no folder, there
 is nothing to read in it or a folder that cannot be read, or DENY.txt cannot be read or holds no pattern. Never a pass.
@@ -44,7 +45,7 @@ ALLOW = "boundary: allow"
 
 
 def scan(tree, deny, max_bytes):
-    """(hits, how many files with something in them were read, the folders that could not be)"""
+    """(hits, how many files with something in them were read, the places that could not be)"""
     hits, seen, unread = [], 0, []
     inside = os.path.join(os.path.realpath(tree), "")
     for root, dirs, files in os.walk(tree, onerror=lambda e: unread.append(f"{e.filename}: {e.strerror}")):
@@ -53,6 +54,8 @@ def scan(tree, deny, max_bytes):
         for name in files + links:
             path = os.path.join(root, name)
             rel = os.path.relpath(path, tree)
+            # a name has no place for the marker: a version of four numbers or a folder called home is left alone
+            hits += [f"{rel}: {rule} (in the path)" for rule, rx in RULES if rule in ("gpu-id", "email", "secret") and rx.search(rel)]
             for rx in deny:
                 if rx.search(rel):
                     hits.append(f"{rel}: deny (in the path) {rx.pattern}")
@@ -61,14 +64,21 @@ def scan(tree, deny, max_bytes):
                 continue
             if name in links:
                 continue   # a folder of this tree, looked at where it lies
-            if os.path.getsize(path) > max_bytes:
-                hits.append(f"{rel}: size {os.path.getsize(path)} bytes")
+            try:
+                size = os.path.getsize(path)
+            except OSError as e:   # a folder that can be listed and not entered
+                unread.append(f"{path}: {e.strerror}")
+                continue
+            if size > max_bytes:
+                hits.append(f"{rel}: size {size} bytes")
             if os.path.splitext(name)[1].lower() in EXT:
                 hits.append(f"{rel}: extension")
             try:
                 with open(path, encoding="utf-8") as f:
                     lines = f.readlines()
             except (UnicodeDecodeError, OSError):
+                lines = ["\0"]
+            if any("\0" in line for line in lines):   # a text in UTF-16 can pass for UTF-8, with a zero beside each letter: no name is found in it
                 hits.append(f"{rel}: not readable as text (binary?)")
                 continue
             seen += bool(lines)
@@ -112,9 +122,14 @@ def self_test():
     }
     want = {"a.md:1: gpu-id", "b.md:1: ip", "c.md:1: email", "d.md:1: home-path", "e.md:1: secret",
             "f.md:1: deny bigbox", "w.safetensors: extension"}
+    card = "GPU-1a2b3c4d-1111-2222-3333-444455556666.csv"  # boundary: allow (a planted test value)
+    want |= {f"{card}: gpu-id (in the path)", "u.txt: not readable as text (binary?)"}
     with tempfile.TemporaryDirectory() as d:
-        for k, v in planted.items():
+        nobodys = "lib-1.2.3.4/home/parts"   # neither an address nor somebody's home  # boundary: allow (a planted test value)
+        os.makedirs(os.path.join(d, nobodys))
+        for k, v in {**planted, card: "watts\n", nobodys + "/ok.md": "nothing private here\n"}.items():
             open(os.path.join(d, k), "w").write(v)
+        open(os.path.join(d, "u.txt"), "wb").write("served from bigbox\n".encode("utf-16-le"))
         open(os.path.join(d, "big.txt"), "w").write("x" * 2000)
         for name, to in (("out.md", ".."), ("gone.md", "gone"), ("whole.md", os.path.join(d, "ok.md")), ("fine.md", "ok.md")):
             os.symlink(to, os.path.join(d, name))
@@ -151,11 +166,17 @@ def without_a_pass(d):
     if os.geteuid():   # root may read everything
         os.mkdir(os.path.join(d, "shut"), 0)
         asked.append(("a folder that cannot be read is not clean", [d], 3, "shut: "))
+        os.mkdir(half := os.path.join(d, "half"))
+        open(os.path.join(half, "a.md"), "w").close()
+        os.chmod(half, 0o444)
+        asked.append(("nor one that can be listed and not entered", [half], 3, "a.md: "))
     got = []
     for words, argv, code, part in asked:
         with contextlib.redirect_stdout(io.StringIO()) as said:
             end = main(argv)
         got.append((words, end == code and part in said.getvalue(), (end, said.getvalue())))
+    if os.geteuid():
+        os.chmod(half, 0o700)   # or it could not be removed
     return got
 
 
@@ -181,7 +202,7 @@ def main(argv):
         print(f"BOUNDARY HITS: {len(hits)}; fix each before any commit or publish")
         return 1
     if unread or not seen:
-        why = f"{len(unread)} folder{'s' * (len(unread) != 1)} could not be read" if unread else f"there is nothing to read in {a.tree}"
+        why = f"{len(unread)} place{'s' * (len(unread) != 1)} could not be read" if unread else f"there is nothing to read in {a.tree}"
         print(f"BOUNDARY INCONCLUSIVE: {why}; this is not a pass")
         return 3
     print(f"BOUNDARY CLEAN: {seen} file{'s' * (seen != 1)} read" + ("" if a.deny else " (no deny list given: your private names were NOT checked)"))
