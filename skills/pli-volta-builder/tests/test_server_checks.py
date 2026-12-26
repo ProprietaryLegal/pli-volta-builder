@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """server_checks.py against a pretended server that behaves, and against one with each fault it must find."""
+import re
 import subprocess
 import sys
 import unittest
@@ -21,7 +22,7 @@ class ServerChecks(unittest.TestCase):
     def test_a_good_server(self) -> None:
         code, text = self.run_it()
         self.assertEqual(code, 0, text)
-        self.assertEqual(text.count("PASS"), 7, text)
+        self.assertEqual(text.count("PASS"), 8, text)
         self.assertIn("in an answer and in a read", text)
 
     def test_every_fault_is_found(self) -> None:
@@ -30,6 +31,29 @@ class ServerChecks(unittest.TestCase):
                 code, text = self.run_it("--only", check, **{fault: True})
                 self.assertEqual(code, 1, text)
                 self.assertIn(f"FAIL         {check}", text)
+
+    def test_the_lengths_at_which_it_answers_wrong_are_named(self) -> None:
+        code, text = self.run_it("--only", "sizes", wrong_rows=(128, 257))
+        self.assertEqual(code, 1, text)
+        found = re.search(r"FAIL +sizes: .* at (\d+) to (\d+) tokens", text)
+        self.assertIsNotNone(found, text)
+        first, last = int(found[1]), int(found[2])
+        self.assertTrue(128 <= first <= 133 and 251 <= last <= 256, text)   # every fourth length is asked, met to a token or two
+        self.assertIn("1234-NOBODY", text)
+
+    def test_a_model_that_declines_is_quoted(self) -> None:
+        code, text = self.run_it("--only", "sizes", declines=True)
+        self.assertEqual(code, 1, text)
+        self.assertIn("I can't provide that name.", text)
+
+    def test_an_answer_that_was_cut_off_is_no_verdict(self) -> None:
+        code, text = self.run_it("--only", "sizes", "--sizes", "100,200", thinks_aloud=True)
+        self.assertEqual(code, 3, text)
+
+    def test_lengths_of_ones_own(self) -> None:
+        code, text = self.run_it("--only", "sizes", "--sizes", "500,600-620:10", wrong_rows=(128, 257))
+        self.assertEqual(code, 0, text)
+        self.assertIn("6 lengths", text)   # these four and the two by which it learns how long its words are
 
     def test_two_errors_are_not_the_same_answer(self) -> None:
         code, text = self.run_it(dead=True)

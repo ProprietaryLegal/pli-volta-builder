@@ -21,8 +21,9 @@ to build. **Changes, newest first (they hold for work already under way):**
 - **After a card error ("new Xid line"):** do not run that program again. Find the fault on the processors with
   buffers of exact size, then say what it was.
 - On the processors: `nice -n 10`, a few threads, `OMP_NUM_THREADS=1` in tests, no waiting loop that spins, no search
-  from the root of the machine. Tests see no card there (`CUDA_VISIBLE_DEVICES=`; `suite.py` and `frozen_test.sh` do it
-  for you). Compiles stop when `<state>/QUIET` exists.
+  from the root of the machine. Threads <8-15> launch the server's kernels and belong to nobody else, timed run or
+  not. Tests see no card there (`CUDA_VISIBLE_DEVICES=`; `suite.py` and `frozen_test.sh` do it for you). Compiles stop
+  when `<state>/QUIET` exists.
 
 ## The order of work
 1. `RULE.md` before any data: what, `same` or `moves`, the size, the test, what PASS means, the prediction, what would
@@ -34,8 +35,8 @@ to build. **Changes, newest first (they hold for work already under way):**
    the processors.
 6. racecheck and synccheck once if blocks wait for each other.
 7. Time: old and new in turn in one process, three laps or more, in a whole replayed layer.
-8. The switch: off by default, off path unchanged, and one line in the server's log **at its first real work**, its own
-   name and then `ran`: `FAST_GATE ran: 6 rows`. A line that only says that it is set shows nothing.
+8. The switch: off by default, off path unchanged, and one line in the server's log **at its first real work**, its
+   own name and then `ran`: `FAST_GATE ran: 6 rows`. A line that only says that it is set shows nothing.
 
 ## What goes in
 - `same`, and faster in every lap by more than the old form's own spread: in, however small. No percentage.

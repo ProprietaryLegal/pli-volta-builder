@@ -62,7 +62,9 @@ the official MXFP4); community packs for small cards. Read each card's quantizat
   twelve V100s, three stages of four, DeepSeek-V4.1-Flash-1214 (1017 before December 2026), every routed expert at
   NVFP4 on the cards. Its `kit/` holds the newest sm_70 kernels, with sources.
 - [Volta 8X AmPLIfy](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4):
-  eight V100s, two stages, 1214 with every routed expert at 2.8 bits (EXL3).
+  eight V100s, two stages, 1214 with all routed experts on the cards: nearly half in the model's own 4-bit form, the
+  others in EXL3 at 2.4 bits a weight on average. The build of the staged campaign; its sm_70 kernels, with sources,
+  are in `kernels/`.
 - What a clone of each starts by itself, and what it needs besides, is said in its README and RUNNING page.
 - [v100-memory-clock](https://github.com/ProprietaryLegal/v100-memory-clock): the raised memory clock, with tests and
   the card that failed.

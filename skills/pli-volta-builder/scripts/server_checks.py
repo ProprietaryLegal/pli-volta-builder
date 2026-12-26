@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """server_checks.py : does the server behave, apart from being right and fast? Before a build serves, on the test port.
 
-  server_checks.py --url http://127.0.0.1:8001 [--model NAME] [--callers 4] [--long 60000] [--only NAME,NAME] [--moves]
+  server_checks.py --url http://127.0.0.1:8001 [--model NAME] [--callers 4] [--long 60000] [--sizes LIST] [--only NAME,NAME] [--moves]
 
   alone      the same greedy question twice gives the same words
   whole      the streamed answer and the answer in one piece are the same words
@@ -12,6 +12,10 @@
   hang-up    a caller who hangs up in the middle of an answer, and one in the middle of a long read: the next caller is served as
              before, and the server counts nobody as still running
   limits     a stop at max_tokens is reported as such, and one token is one token
+  sizes      a made-up name from the first sentence comes back at the end of prompts of many lengths: every fourth from the shortest to
+             300 tokens, every fortieth to 1,400. A kernel for few rows and one for many meet at some length, and a fault there shows at
+             no other: put a few lengths around each limit of yours on the list (--sizes 20-300:4,340-1400:40,2040-2056:2). What was said
+             instead is shown. Read it before you look for a fault: a model may decline to repeat what looks to it like a secret
 
 Each is PASS, FAIL or INCONCLUSIVE (it could not be seen; never a pass). A refused request, an error in the stream or a silence is a FAIL
 with the server's own words, never an answer to compare: a test that only ever saw errors would call two errors "the same".
@@ -22,7 +26,9 @@ chat. Exit: 0 all pass, 1 a FAIL, 3 INCONCLUSIVE, 2 usage.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
+import random
 import sys
 import threading
 import time
@@ -36,6 +42,10 @@ QUESTIONS = ["Name five rivers in Europe and one fact about each.", "Write a sho
              "Explain in four sentences what a promissory note is.", "What is 17 times 23? Show the steps.",
              "Describe a harbour at dawn in one paragraph.", "List the planets with their number of moons.",
              "Give three reasons to write tests before code.", "Summarize how a steam engine works."]
+NAMES = "HERON MAPLE COBALT WILLOW GRANITE OTTER JUNIPER FALCON CEDAR PEWTER MARLIN ASPEN COPPER RAVEN".split()
+FILLER = ("they said that this mill will turn when rain came down from high land some days four boys come here with corn then walk back home "
+          "with full bags next week that same road must hold much more snow than last year each door kept open till late noon when cold wind "
+          "blew over hill").split()   # common words of four letters are one token each in most vocabularies: a length is met to a token or two
 FORM = {"type": "object", "properties": {"title": {"type": "string"}, "year": {"type": "integer"}}, "required": ["title", "year"], "additionalProperties": False}
 
 
@@ -58,6 +68,16 @@ def same(a: str, b: str, words: str) -> str:
 
 def user(text: str) -> list[dict]:
     return [{"role": "user", "content": text}]
+
+
+def lengths(text: str) -> list[int]:
+    """`20-300:4,512` is 20, 24, 28 ... 300 and 512."""
+    got: set[int] = set()
+    for part in text.split(","):
+        span, _, step = part.partition(":")
+        low, _, high = span.partition("-")
+        got |= set(range(int(low), int(high or low) + 1, int(step or 1)))
+    return sorted(got)
 
 
 class Checks:
@@ -165,6 +185,30 @@ class Checks:
             raise Failed(f"asked for 7 and 1 tokens, got {r.answer_tokens} ({r.finish}) and {one.answer_tokens}")
         return "7 tokens and 1 token, reported as cut off"
 
+    def sizes(self) -> str:
+        def ask(words: int) -> tuple[int, str, Answer]:
+            name, at = f"{random.randrange(1000, 10000)}-{random.choice(NAMES)}", random.randrange(len(FILLER))   # new every time: nothing is in a cache
+            text = " ".join(itertools.islice(itertools.cycle(FILLER), at, at + words))
+            r = self.s.ask(user(f"My boat is called {name}. {text}\n\nWhat is my boat called? Answer with its name only."), 200)
+            return r.prompt_tokens, name, r
+
+        shortest, longer = ask(0), ask(400)   # how many tokens has a word?
+        if longer[0] <= shortest[0]:
+            raise Unseen(f"400 words more, and the server counts {longer[0]} tokens in place of {shortest[0]}")
+        a_word = (longer[0] - shortest[0]) / 400
+        asked = sorted([shortest, longer, *(ask(round((n - shortest[0]) / a_word)) for n in self.a.sizes if n > shortest[0])], key=lambda x: x[0])
+        missing = [name not in r.text for _, name, r in asked]
+        if not any(missing):
+            return f"{len(asked)} lengths from {asked[0][0]:,} to {asked[-1][0]:,} tokens, and the name came back every time"
+        spans = [[asked[i][0] for i in group] for gone, group in itertools.groupby(range(len(asked)), key=lambda i: missing[i]) if gone]
+        where = ", ".join(f"{s[0]}" + (f" to {s[-1]}" if len(s) > 1 else "") for s in spans)
+        wrong = [x for x, gone in zip(asked, missing) if gone]
+        said = "; ".join(f"at {n} it was {name} and the answer {r.text[:100]!r}" for n, name, r in wrong[:3])
+        words = f"no name at {where} tokens, {len(wrong)} of {len(asked)} lengths: {said}"
+        if all(r.finish == "length" for _, _, r in wrong):
+            raise Unseen(f"{words} (every one cut off after 200 tokens)")
+        raise Failed(words)
+
 
 def main(argv: list[str]) -> int:
     if not argv:
@@ -175,6 +219,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--model", default="")
     p.add_argument("--callers", type=int, default=4)
     p.add_argument("--long", type=int, default=60000, help="tokens of the long read")
+    p.add_argument("--sizes", type=lengths, default="20-300:4,340-1400:40", help="lengths of a prompt in tokens, FROM-TO:STEP or single ones")
     p.add_argument("--silent", type=float, default=60, help="nothing for so many seconds is standing still")
     p.add_argument("--moves", action="store_true")
     p.add_argument("--only", default="")
@@ -184,7 +229,7 @@ def main(argv: list[str]) -> int:
     except (ServerError, OSError, ValueError, KeyError) as e:
         print(f"no server at {a.url}: {e}")
         return 2
-    all_checks = {"alone": c.alone, "whole": c.whole, "form": c.form, "callers": c.callers, "beside": c.beside, "hang-up": c.hang_up, "limits": c.limits}
+    all_checks = {"alone": c.alone, "whole": c.whole, "form": c.form, "callers": c.callers, "beside": c.beside, "hang-up": c.hang_up, "limits": c.limits, "sizes": c.sizes}
     names = a.only.split(",") if a.only else list(all_checks)
     if unknown := set(names) - set(all_checks):
         print(f"no check is called {min(unknown)}; there are {', '.join(all_checks)}")

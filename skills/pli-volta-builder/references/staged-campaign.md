@@ -26,7 +26,7 @@ everything · 6 The formal bench · 7 Publish · 8 The next build · How small i
 | 2 Fan out | no idea waits while a card is idle | `templates/LANE-BRIEF.md`, `KERNEL-BRIEF.md`; `cards.py watch` |
 | 3 Prove alone | each switch is delivered, or closed with its numbers | `templates/RULE.md`, `DELIVERY.json`; `make_broken.py`, `kernel_judge.py`, `speed_band.py laps` |
 | 4 Merge | one list of everything that is on; read by somebody who built none of it; rehearsed without cards | `take_delivery.py`, `switches.py`, `frozen_test.sh`, `suite.py` |
-| 5 Launch everything | the pair, the scores, the memory, the server's behaviour have passed | `templates/LAUNCHES.md`; `launch_queue.py`, `switches.py halve`, `server_checks.py` |
+| 5 Launch everything | the pair, the scores, the memory, the server's behaviour have passed, and the package starts as a stranger starts it | `templates/LAUNCHES.md`; `launch_queue.py`, `switches.py halve`, `server_checks.py` |
 | 6 Formal bench | each figure has been measured twice on a quiet machine | `cards.py quiet`, `bench.py` |
 | 7 Publish | a stranger can run it from a fresh clone | phase 10, `fill_page.py`, `templates/README.template.md`, `MODEL-CARD.template.md`, `POST.template.md` |
 | 8 Next build | the server is down, the cards belong to the next one | `many-builds.md`, `templates/HANDOVER.md` |
@@ -202,6 +202,13 @@ the drive is free before a launch that saves to it.
    check of ours had asked `/v1/messages`, which our own program speaks, with tools and in a chat that grows, so two
    switches had never run in any check; `said` showed it. A check of your own for that is an hour's work: two chats
    side by side over six turns, every turn asked three times, the second and the third answer equal.
+
+   **And at every length.** A kernel for few rows and one for many meet at some length, and no check of ours had ever
+   asked a prompt of 128 to 256 tokens. `server_checks.py` now asks for a made-up name back at every fourth length up
+   to 300 tokens and every fortieth up to 1,400; put a few lengths around each limit of your kernels on its list.
+   Where the name does not come back, read what was said before you look for a fault: the two wrong answers that led
+   us here came from a model that had declined to repeat a locker code. Two builds searched forty minutes for a fault
+   that was not there.
 3. **Room, early and not last:** lay the memory lines of the log beside those of the last launch that passed, then
    fill every place to its longest chat, with memory and heat watched on every card. The line is the owner's. Two
    things make a shortage show at once and not months later with every chat full:
@@ -246,11 +253,12 @@ opposite order, with power, clock, heat and memory of the same seconds. `quiet o
 is measured while others work is published. If somebody asks for numbers earlier: say that it has not been benched,
 give what a launch happened to show, with its conditions.
 
-**A quiet block** has four steps: say it ten minutes ahead; stop everything of your own; look, until no other program
-takes more than a fifth of a hardware thread; then time. Copies that other machines make from this one's drives need
-the word too: we had forgotten two, 8 to 31 MB a second beside the first cells (cells before and after agreed, so
-nothing was repeated, and it is written down). Every cell is planned twice, and when the two agree the block is over:
-ours gave 28 minutes back.
+**A quiet block** has four steps: say it ten minutes ahead, with its latest end; stop everything of your own; look,
+until no other program takes more than a fifth of a hardware thread; then time. Copies that other machines make from
+this one's drives need the word too: we had forgotten two, 8 to 31 MB a second beside the first cells. A disturbed
+cell is judged by its repeat: every cell is planned twice, ours agreed within 1 to 3 %, so nothing was measured again,
+and it is written down. When the last cell is in, the cards are handed on in the same minute: ours were 28 minutes
+before the end that had been named.
 
 ## Stage 7: publish
 

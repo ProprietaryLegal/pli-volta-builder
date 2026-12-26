@@ -101,6 +101,18 @@ make_broken.py FAULTS.json broken/                                              
 kernel_judge.py CASES.json --bitwise                                                           # no PASS until the broken ones have failed
 ```
 
+What a suite of some seven thousand tests on two machines taught us:
+
+- **A test without a recorded time is not a quick one.** Ours were the ones that had never come to their end: they
+  stand in for four cards with four busy threads, and got one processor thread each. Such a test needs four; run fewer
+  parts beside it. `suite.py` puts tests without a time first.
+- **What has passed stays passed** at the same commit: `suite.py --rest` goes on where an ended suite stopped.
+- **One list for all:** each process takes the next whole file when it is free. `suite.py` does it on one machine; two
+  machines share a list when each claims a piece by renaming its file.
+- **A test that fails on another machine only** runs once more on the one that serves, before anybody looks for a
+  fault. Over there a job may see no card driver, and a network drive may lack a way of reading that the local one
+  has. Seven pieces of our suite failed there and passed at home.
+
 ## The bench
 
 ```bash
@@ -127,6 +139,10 @@ only with `--enable-prompt-tokens-details`: start the server with it. Choose len
   shared. For kernels: laps beside others are fine, the old form's spread shows whether they were. For times of links,
   launches or a whole step: `--timed`, or at least an empty neighbour board. A checker on a board behind the same PCIe
   switch made another board's transfers two to eight times slower (MEASURED).
+- A timed turn lets the chat grow. A server need not keep an earlier place of a chat: ours read 433 tokens for the
+  first question at a place, and for the second one there all 21,265 (MEASURED).
+- Two repeats that differ: read the server's own lines of those seconds before you blame heat. The same long read took
+  11.3 seconds alone and 13.4 beside three very long chats, because the second board helps only while it has room.
 - At the power limit a kernel for long reads is judged by energy as well: fewer joules a layer is a higher clock for
   everything after it.
 
@@ -143,8 +159,9 @@ it was in our campaign, and the cure (MEASURED on one 24-thread host):
 - a search from the root of the machine, or through a folder with years of logs. Say where to look, in the common
   orders;
 - a test suite on the threads of two of the server's workers: their cards got launches 3 to 24 ms late, and a trace of
-  the new build looked as if it had gained nothing. Cure: those threads belong to nobody else, whether something is
-  being timed or not;
+  the new build looked as if it had gained nothing: the cards' own work in a round had fallen by a quarter, the round
+  had not. So read the cards' own time and the wait before each launch apart. Cure: those threads belong to nobody
+  else, whether something is being timed or not, and their numbers stand in the common orders;
 - compiles during a timed run. `suite.py --yield state/QUIET` ends itself; tell the compilers too.
 
 A driver that is busy for somebody else answers late. `cards.py` then waits for its answer and does not take silence
@@ -167,6 +184,9 @@ Look at `vmstat 1` once an hour: the first column (runnable) should stay under t
   ```bash
   top -b -n 2 -d 5 | awk '/^top/ {n++} n == 2 && $1 ~ /^[0-9]+$/ && $9 > 20'
   ```
+- a script of your own that says QUIET knows this build's helpers by name, and one that reads another's last line is
+  tried once against its real output. Ours took our own tool for a stranger, and then read the line behind the
+  verdict.
 
 ## One card, or twelve
 

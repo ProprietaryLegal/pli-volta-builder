@@ -1,6 +1,7 @@
 """A pretended server for the tests: reads and writes at known speeds, so that the right figures are known beforehand. It also keeps its own
 times of every answer, and how late the machine woke it: on a busy machine a pause of 4 ms can take 100."""
 import json
+import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -84,6 +85,13 @@ class Handler(BaseHTTPRequestHandler):
         words = [f"w{((sum(last.encode()) + s.faults.get('shift', 0)) * (i + 1)) % 997} " for i in range(d["max_tokens"])]
         if "response_format" in d:
             words = ['{"title": "a', ' b", "year', '": 1999}'] if not s.faults.get("bad_json") else ['{"title": ']
+        if boat := re.search(r"My boat is called (\S+)\. ", prompt):   # server_checks.py asks this name back
+            low, high = s.faults.get("wrong_rows", (0, 0))
+            words = [boat[1]] if not low <= tokens < high else ["1234-", "NOBODY"]
+            if s.faults.get("declines"):
+                words = ["I can't ", "provide ", "that ", "name."]
+            if s.faults.get("thinks_aloud"):
+                words = ["hm "] * d["max_tokens"]
         if s.faults.get("mixes_chats") and s.running > 1:
             words = ["x"] + words[1:]
         usage = {"prompt_tokens": tokens, "completion_tokens": len(words)}

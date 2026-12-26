@@ -126,7 +126,8 @@ faster goes in", "tests may go on after a program's own card error"), and do not
 11. Every change has a switch, off by default, and says in the log that it is on.
 12. Rank by seconds saved in the users' task, not by a benchmark. No idle card while an idea is open.
 13. A failed test is the next question. Fix causes; do not pile up checks. What is decided is not measured again.
-14. As many helpers as the owner allows and the work needs; the strongest model only where the work is hard.
+14. As many helpers as the owner allows and the work needs; the strongest model only where the work is hard. One that
+    has been silent for twelve minutes is looked at.
 15. The state files are good enough that a new session can go on from them alone.
 
 ## Tools (`scripts/`)

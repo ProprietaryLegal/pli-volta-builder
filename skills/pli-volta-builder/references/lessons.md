@@ -86,6 +86,9 @@ What went wrong in the first staged campaign, and what `staged-campaign.md` and 
 | A nightly job and another build locked two thirds of the machine's memory, and the weights' files fell out of it | a launch with 177 of 183 GB to read from the drive, given up after nine minutes | the files are read ahead before the launch; a list of what starts by itself at night is made in the evening |
 | The build's own rule said no to it, by one long text | two more launches, half an hour, and a decision past the rule | the distance between two builds with the same weights is measured first, on many long texts, before the rule is written; past a no only openly |
 | A helper stood for three and a half hours at one command, and its status said that it worked | the release of that work, which waited for nothing else | the time of the last line in the transcript counts; after twelve silent minutes it is stopped and woken with its state |
+| Two short chats of a server came back without the code they had been asked for, and no check had ever asked a prompt of 128 to 256 tokens | forty minutes in which two builds looked for a fault in their kernels, until somebody read the answer: the model had declined to repeat a *locker code* | what was said is read first; the check asks for the name of a boat, at every fourth length (`server_checks.py`, `sizes`) |
+| Tests without a recorded time were taken for quick ones and dealt out together. They stand in for four cards with four busy threads, and got one thread each | the suite was ended, and half of its 7,300 tests went into another run | a test without a time counts as the slowest and goes first; what has passed stays (`suite.py --rest`) |
+| A comparison of two settings asked at the same place of a chat again and again. The server does not keep every earlier place of a chat, and read all of it each time | the first half of that comparison | a timed turn lets the chat grow |
 | A finished test lay unread for nearly fifteen hours. It said "go" to the largest step for the answers that was left | the step waits for the next version | whoever starts a long test writes down who reads it, and when |
 | The rule for small gains changed in the middle of the day | finished gains had been put aside as too small | one page of common orders, changes at its top, and what the old rule threw out is looked at again |
 | A checker ran on a board while a trace of another board was taken; both hang on one PCIe switch | a trace in which the links took two to eight times as long, and a search for a broken link | timed runs keep the neighbour board empty |
@@ -209,8 +212,13 @@ From the PLI Labs public repositories; each step links to its record.
    own time budget.
 8. **A new model version, and its engine carried back**
    ([Volta 8X AmPLIfy](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4)):
-   the twelve-card engine for DeepSeek-V4.1-Flash-1214 on eight cards with a 2.8-bit community pack. Taught: a kernel
-   for the exact row count of a drafted step (six) was the largest gain (+22 % writing), and most of the settings
-   carried over.
+   the twelve-card engine for DeepSeek-V4.1-Flash-1214 on eight cards, at first with a 2.8-bit community pack of the
+   experts. Taught: a kernel for the exact row count of a drafted step (six) was the largest gain (+22 % writing), and
+   most of the settings carried over.
 
-Every step was a separate build with its own tree and repository; none was an edit of the one that served.
+9. **The same eight cards, by a staged campaign** (the same repository since 2026-12-26): some two hundred switches,
+   and a mix of our own of the experts, nearly half of them in the model's own 4-bit form and the others at 2.4 bits a
+   weight on average. Taught: `staged-campaign.md`; and that a card's room goes to the experts where it takes away the
+   most error: how often one is asked for, times what the smaller form loses.
+
+Every step was a separate build with its own tree; none was an edit of the one that served.

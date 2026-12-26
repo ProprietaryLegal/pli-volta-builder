@@ -20,7 +20,7 @@ optimization window after this uses it.
 | Memory rehearsal | One grown chat per slot at the workload's long-tail context, its turns, cards sampled throughout | `scripts/mem_sampler.py` + a request script you write |
 | Memory lines in the server's log | After each part of loading, after the warm-up and after each long text: what the allocator has given out, what it has taken, what the card has free. Two logs side by side then show what a change took. Beside it a limit on the allocator that counts every chat as full from the first minute, so that a shortage shows in a short test | a few lines in the engine's workers, write them once |
 | Speed cells | Cold reads at the workload's sizes, turns on a grown chat, writing by kind of text, several chats at once; ms per round beside tok/s | `scripts/bench.py` (any server with the OpenAI chat API); judge with `scripts/speed_band.py` |
-| Does it behave | Answers alone and beside others, streamed and whole, forced form, a caller that hangs up, limits refused | `scripts/server_checks.py` |
+| Does it behave | Answers alone and beside others, streamed and whole, forced form, a caller that hangs up, limits kept, every length of a short prompt | `scripts/server_checks.py` |
 | Pattern certification | Every regex a boot check or witness applies, run on real logs first | `scripts/log_patterns.py` |
 | Data boundary | Before every commit | `scripts/boundary_check.py` |
 

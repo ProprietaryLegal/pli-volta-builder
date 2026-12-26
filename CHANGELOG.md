@@ -17,7 +17,8 @@ The staged campaign: many exact improvements, each proven alone on one card by i
 - Tools, all tested without a card: `cards.py` (one door to the cards for many programs and several builds; `healthy` compares every card with
   the day of setup), `campaign.py` (one settings file; a worktree and a folder for each builder), `launch_queue.py`, `switches.py` (the list of what is on, its
   pair of launches, halving to a culprit; `dry`: would every launch start, asked without a card; `said`: which switches does a server's log
-  not show at work?), `take_delivery.py`, `make_broken.py`, `frozen_test.sh`, `suite.py`, `bench.py`, `chat.py`, `server_checks.py`, `fill_page.py`.
+  not show at work?), `take_delivery.py`, `make_broken.py`, `frozen_test.sh`, `suite.py` (a large suite in parallel; goes on
+  where it was ended), `bench.py`, `chat.py`, `server_checks.py` (does a server behave, at every length of a short prompt too), `fill_page.py`.
 - Templates: settings, list of switches, delivery, ideas, common orders, rule, launches, handover, the code's page, model card, post, privacy
   list.
 - What the campaign behind these pages gave, told to its end in `references/staged-campaign.md`: thirty launches with what stopped each, the
