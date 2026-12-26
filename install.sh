@@ -1,88 +1,106 @@
 #!/bin/bash
-# install.sh [--claude] [--codex] [--both] [--force] [--dry-run] [--test]
+# install.sh [--claude] [--codex] [--both] [--update] [--check] [--force] [--dry-run] [--test]
 #
-# Installs the skill folder skills/pli-volta-builder as a personal skill:
-#   Claude Code  ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/pli-volta-builder/
-#   Codex CLI    ${CODEX_HOME:-$HOME/.codex}/skills/pli-volta-builder/
-# Both agents read the same layout: a folder named after the skill holding SKILL.md (YAML frontmatter `name` and
-# `description`) and the files it loads on demand. Codex also reads agents/openai.yaml (its UI name and short
-# description); Claude Code ignores that folder. So one source serves both, copied as is.
+#   --claude   Claude Code   ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/pli-volta-builder/
+#   --codex    Codex CLI     ${CODEX_HOME:-$HOME/.codex}/skills/pli-volta-builder/        --both: these two
+#   --update   bring every copy that stands in these two places to this version; never makes a new one
+#   --check    changes nothing: is each copy the same as this clone? Prints its fingerprint, so that several machines can be compared
+#   --force    replace also what this script did not write, or what was changed by hand since (the old folder is kept, see below)
+#   --dry-run  say what would be written        --test  run the skill's own tests from the installed copy (no card needed)
 #
-# Idempotent: an identical installed copy is left alone; an older copy of THIS skill (it carries the marker file
-# .pli-volta-builder-install written by this script) is replaced; anything else at the destination (another skill of
-# the same name, a symlink, a folder without the marker) is refused unless --force is given.
-# --dry-run prints what it would do and writes nothing. --test runs the skill's CPU self-tests from the installed copy.
+# Both agents read the same layout: a folder named after the skill holding SKILL.md (YAML front matter `name` and `description`) and the files
+# it loads on demand. Codex also reads agents/openai.yaml; Claude Code ignores that folder. So one source serves both, copied as it is.
+# A copy of the same content is left alone. The copy carries a mark (.pli-volta-builder-install) with version and fingerprint: the sha256 over
+# the names and contents of all its files. A folder without the mark, a symlink, or a copy edited by hand is refused unless --force is given;
+# then the old one goes to ${XDG_STATE_HOME:-$HOME/.local/state}/pli-volta-builder/, never lost and never loaded as a second skill.
+# Exit: 0 done, or everything the same; 1 something was refused, differs or is missing; 2 usage; 9 not run from a clone.
 set -euo pipefail
 
 NAME=pli-volta-builder
+MARK=.pli-volta-builder-install
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SRC="$HERE/skills/$NAME"
 [ -f "$SRC/SKILL.md" ] || { echo "REFUSED: $SRC/SKILL.md not found (run this from a clone of the repository)"; exit 9; }
 
-want_claude=0; want_codex=0; force=0; dry=0; test=0
-[ $# -gt 0 ] || { sed -n '2,15p' "$0"; exit 2; }
+usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+want_claude=0; want_codex=0; update=0; check=0; force=0; dry=0; test=0
+[ $# -gt 0 ] || usage
 for a in "$@"; do
   case "$a" in
     --claude) want_claude=1 ;;
     --codex) want_codex=1 ;;
     --both) want_claude=1; want_codex=1 ;;
+    --update) update=1 ;;
+    --check) check=1 ;;
     --force) force=1 ;;
     --dry-run) dry=1 ;;
     --test) test=1 ;;
-    *) echo "unknown option $a"; sed -n '2,15p' "$0"; exit 2 ;;
+    *) echo "unknown option $a"; usage ;;
   esac
 done
-[ $((want_claude + want_codex)) -gt 0 ] || { echo "say --claude, --codex or --both"; exit 2; }
+[ $((want_claude + want_codex + update + check)) -gt 0 ] || { echo "say --claude, --codex, --both, --update or --check"; exit 2; }
+named=$((want_claude + want_codex))
+if [ $named = 0 ]; then want_claude=1; want_codex=1; fi      # --update and --check alone look at both places
 
-VERSION=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo "no-git")
-MARK=.pli-volta-builder-install
+sha() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+print_of() { # the fingerprint of a skill folder: names and contents, without the mark and Python's caches
+  (cd "$1" && find . -type f ! -name "$MARK" ! -name '*.pyc' ! -path '*/__pycache__/*' -print | LC_ALL=C sort | while IFS= read -r f; do sha "$f"; done | sha | cut -c1-16)
+}
+marked() { sed -n "s/^$1 //p" "$2/$MARK" 2>/dev/null | head -1; }
 
-same_tree() {  # same_tree A B: equal files, ignoring the marker and Python caches
-  diff -rq -x "$MARK" -x __pycache__ -x '*.pyc' "$1" "$2" >/dev/null 2>&1
+VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$HERE/.claude-plugin/plugin.json" | head -1)
+COMMIT=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo "no git")
+[ -z "$(git -C "$HERE" status --porcelain -- "skills/$NAME" 2>/dev/null)" ] || COMMIT="$COMMIT with changes"
+MINE=$(print_of "$SRC")
+
+look() { # look AGENT DEST: one line; 0 the same, 1 not the same, 2 not there
+  local agent=$1 dest=$2 its
+  if [ ! -f "$dest/SKILL.md" ]; then echo "NOT THERE ($agent): $dest"; return 2; fi
+  its=$(print_of "$dest")
+  if [ "$its" = "$MINE" ]; then echo "SAME $its ($agent): $dest"; return 0; fi
+  if [ ! -f "$dest/$MARK" ]; then echo "DIFFERENT $its ($agent): $dest was not written by this script"
+  elif [ -n "$(marked fingerprint "$dest")" ] && [ "$(marked fingerprint "$dest")" != "$its" ]; then echo "CHANGED BY HAND $its ($agent): $dest, installed as $(marked version "$dest")"
+  else echo "ANOTHER VERSION $its ($agent): $dest holds $(marked version "$dest" | grep . || echo "a version from before 0.3.0")"; fi
+  return 1
 }
 
-install_to() {  # install_to AGENT DEST
-  local agent=$1 dest=$2 parent
-  parent=$(dirname "$dest")
-  if [ -L "$dest" ]; then
-    [ $force = 1 ] || { echo "REFUSED ($agent): $dest is a symlink to $(readlink "$dest"); use --force to replace it"; return 1; }
+put() { # put AGENT DEST
+  local agent=$1 dest=$2 parent old="" tmp
+  if [ $update = 1 ] && [ $named = 0 ] && [ ! -e "$dest" ] && [ ! -L "$dest" ]; then echo "NOT THERE ($agent): nothing to update"; return 0; fi
+  if [ -L "$dest" ]; then old="a symlink to $(readlink "$dest")"
   elif [ -d "$dest" ]; then
-    if same_tree "$SRC" "$dest"; then
-      echo "UNCHANGED ($agent): $dest already holds this version"
-      return 0
-    fi
-    if [ ! -f "$dest/$MARK" ] && [ $force = 0 ]; then
-      echo "REFUSED ($agent): $dest exists and was not installed by this script (another skill of the same name?); use --force to replace it"
-      return 1
-    fi
-  elif [ -e "$dest" ]; then
-    [ $force = 1 ] || { echo "REFUSED ($agent): $dest exists and is not a folder; use --force"; return 1; }
-  fi
-  if [ $dry = 1 ]; then
-    echo "WOULD WRITE ($agent): $dest ($(find "$SRC" -type f -not -path '*/__pycache__/*' | wc -l) files, version $VERSION)"
-    return 0
-  fi
-  mkdir -p "$parent"
-  local tmp="$parent/.$NAME.new.$$"
-  rm -rf "$tmp"
+    if [ "$(print_of "$dest")" = "$MINE" ] && [ -f "$dest/$MARK" ]; then echo "UNCHANGED $MINE ($agent): $dest"; return 0; fi
+    if [ ! -f "$dest/$MARK" ]; then [ "$(print_of "$dest")" = "$MINE" ] || old="a folder this script did not write (copied by hand, or another skill of this name)"
+    elif [ -n "$(marked fingerprint "$dest")" ] && [ "$(marked fingerprint "$dest")" != "$(print_of "$dest")" ]; then old="a copy that was changed by hand"; fi
+  elif [ -e "$dest" ]; then old="not a folder"; fi
+  if [ -n "$old" ] && [ $force = 0 ]; then echo "REFUSED ($agent): $dest is $old; --force replaces it and keeps the old one"; return 1; fi
+  if [ $dry = 1 ]; then echo "WOULD WRITE $MINE ($agent): $dest, version $VERSION ($COMMIT)${old:+, in place of $old}"; return 0; fi
+  parent=$(dirname "$dest"); mkdir -p "$parent"
+  tmp="$parent/.$NAME.new.$$"; rm -rf "$tmp"
   cp -R "$SRC" "$tmp"
   find "$tmp" -name __pycache__ -type d -prune -exec rm -rf {} +
-  printf 'installed %s from %s version %s by install.sh\n' "$(date -u +%FT%TZ)" "$HERE" "$VERSION" >"$tmp/$MARK"
-  rm -rf "$dest"
+  printf 'version %s (%s)\nfingerprint %s\ninstalled %s by install.sh\n' "$VERSION" "$COMMIT" "$MINE" "$(date -u +%FT%TZ)" >"$tmp/$MARK"
+  if [ -n "$old" ]; then
+    local keep="${XDG_STATE_HOME:-$HOME/.local/state}/$NAME/$(basename "$(dirname "$parent")")-$(date -u +%Y%m%dT%H%M%SZ)"
+    mkdir -p "$(dirname "$keep")"; mv "$dest" "$keep"; echo "KEPT ($agent): what was there is in $keep"
+  else rm -rf "$dest"; fi
   mv "$tmp" "$dest"
-  echo "WROTE ($agent): $dest"
-  (cd "$dest" && find . -type f | sort | sed 's|^\./|    |')
-  if [ $test = 1 ]; then
-    bash "$dest/tests/run_all.sh" | tail -1
-  fi
+  [ "$(print_of "$dest")" = "$MINE" ] || { echo "FAILED ($agent): $dest does not hold what was copied"; return 1; }
+  echo "WROTE $MINE ($agent): $dest, version $VERSION ($COMMIT)"
+  if [ $test = 1 ]; then bash "$dest/tests/run_all.sh" | tail -1; fi
 }
 
-rc=0
-if [ $want_claude = 1 ]; then
-  install_to "Claude Code" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/$NAME" || rc=1
-fi
-if [ $want_codex = 1 ]; then
-  install_to "Codex" "${CODEX_HOME:-$HOME/.codex}/skills/$NAME" || rc=1
-fi
-[ $rc = 0 ] && [ $dry = 0 ] && echo "Done. Start a new Claude Code or Codex session to load the skill (Codex: invoke it as \$$NAME or let it trigger)."
+rc=0; seen=0
+place() { # place AGENT DEST: does what was asked with one of the two places
+  local r=0
+  if [ $check = 0 ]; then put "$@" || rc=1; return 0; fi
+  look "$@" || r=$?
+  [ $r = 2 ] || seen=1
+  if [ $r = 1 ] || { [ $r = 2 ] && [ $named -gt 0 ]; }; then rc=1; fi
+}
+[ $check = 0 ] || echo "this clone: version $VERSION ($COMMIT), fingerprint $MINE"
+[ $want_claude = 0 ] || place "Claude Code" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/$NAME"
+[ $want_codex = 0 ] || place "Codex" "${CODEX_HOME:-$HOME/.codex}/skills/$NAME"
+if [ $check = 1 ]; then [ $seen = 1 ] || { echo "no copy is installed for this user"; rc=1; }
+elif [ $rc = 0 ] && [ $dry = 0 ]; then echo "Done. Start a new Claude Code or Codex session to load the skill (Codex: \$$NAME, or let it trigger)."; fi
 exit $rc

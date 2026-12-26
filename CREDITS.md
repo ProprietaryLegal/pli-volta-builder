@@ -6,8 +6,15 @@ agent to start from it.
 
 | Whose | Work | Link | Role in the skill |
 |---|---|---|---|
-| 1CatAI and contributors | 1Cat-vLLM, the vLLM fork for Volta and Turing (SM70 kernels, DeepSeek-V4/V4.1, pull requests by many authors, among them yangzhuxinyzx, Peuqui, kezboard233, rivetphilbot and squibloads) | https://github.com/1CatAI/1Cat-vLLM | The engine family; phase 1 reads its pull requests first |
+| 1CatAI and contributors | 1Cat-vLLM, the vLLM fork for Volta and Turing (SM70 kernels, DeepSeek-V4/V4.1, pull requests by many authors, among them yangzhuxinyzx, Peuqui, kezboard233, rivetphilbot and squibloads); since December 2026 the project 1CatRT, with another licence | https://github.com/1CatAI/1Cat-vLLM | The engine family; phase 1 reads its pull requests first. From 1CatRT: read and credited, nothing copied |
 | Dennis Vertzyas (dnv2003) | v100-skinny: QPN2 (NVFP4 W4A16) and QPN8 (FP8 W8A16) Volta kernels, measured read ceilings, serving traps | https://github.com/dnv2003/v100-skinny | Kernel design and Volta facts (`references/volta-facts.md`) |
+| kklouzal | TensorFold for V100 (branch `python-0.6`, Apache-2.0) with a page of everything tried on DeepSeek-V4.1-Flash, failures included | https://github.com/kklouzal/TensorFold | Ideas and measured figures; how large weights are read past the card's cache (`references/kernel-building.md`, `references/lessons.md`) |
+| Leonccaa; potatoesndbacon; danexpo | ReVolta (Apache-2.0); maya-volta-deepseek (MIT); project-maya (MIT): engines and kernels for Volta | https://github.com/Leonccaa/ReVolta, https://github.com/potatoesndbacon/maya-volta-deepseek, https://github.com/danexpo/project-maya | Upstream sweep list; ideas for fused steps |
+| Neroued; s-bed | ninfer (Apache-2.0) and its Volta patch (no licence file) | https://github.com/Neroued/ninfer, https://github.com/s-bed/ninfer-volta-patch | Upstream sweep list; ideas only |
+| ai-bond; zhinianqin | flash-attention-v100 (BSD-3-Clause); marlin_v100 (no licence file) | https://github.com/ai-bond/flash-attention-v100, https://github.com/zhinianqin/marlin_v100 | Upstream sweep list |
+| Niko1221; haohervchb | Strata (MIT); sglang-V100 (its own terms) | https://github.com/Niko1221/Strata, https://github.com/haohervchb/sglang-V100 | Upstream sweep list; ideas only, from the second nothing copied |
+| FBR-ROM | FBR-RAM-Downloader, the tool that sets a V100's memory clock | https://github.com/FBR-ROM/FBR-RAM-Downloader | The memory clock in `references/phases/00b-hardware.md`, by way of https://github.com/ProprietaryLegal/v100-memory-clock |
+| antirez | ds4 | https://github.com/antirez/ds4 | Upstream sweep list |
 | vLLM project | vLLM | https://github.com/vllm-project/vllm | The engine underneath |
 | SGLang project | SGLang | https://github.com/sgl-project/sglang | Ideas for overlap and scheduling |
 | Peuqui | Triton fork used by Volta paths | https://github.com/Peuqui/triton | Toolchain note |
