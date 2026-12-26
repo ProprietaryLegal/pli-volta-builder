@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """CPU test of scripts/cards.py with a pretended machine: six cards on two boards, an nvidia-smi and a kernel log made of files.
-Every expectation is what the head of cards.py promises, checked from outside: exit codes, the ledger, who ran beside whom."""
+Every expectation is what the head of cards.py promises, checked from outside: exit codes, the ledger, who ran beside whom.
+The tests wait for events and not for seconds: on a full machine a program can need seconds to start."""
 import json
 import os
 import signal
@@ -32,14 +33,15 @@ only = sys.argv[sys.argv.index("-i") + 1].split(",") if "-i" in sys.argv else ma
 for i in map(int, only):
     pids = [p for p in read("pids", i, "").split() if Path(f"/proc/{p}").exists() and Path(f"/proc/{p}/stat").read_text().split(")")[1].split()[0] != "Z"]
     say = {"index": i, "pci.bus_id": f"00000000:{16 + i:02X}:00.0", "memory.used": 900 if pids else read("used", i, "0"), "temperature.gpu": read("heat", i, "40"),
-           "retired_pages.double_bit.count": read("retired", i, "0"), "retired_pages.pending": "No", "pcie.link.width.current": read("width", i, "16")}
+           "retired_pages.double_bit.count": read("retired", i, "0"), "retired_pages.pending": "No", "pcie.link.width.current": read("width", i, "16"), "ecc.errors.uncorrected.volatile.device_memory": read("ecc", i, "0")}
     print(", ".join(str(say.get(name, 0)) for name in q[1].split(",")))
 '''
-# A pretended test: says it is on its cards, notes when it began and ended, may leave a child behind or write an Xid line.
+# A pretended test: says it is on its cards, notes when it began and ended, may leave a child behind or write an Xid line. It runs for so many
+# seconds, or until a file of the given name is there.
 PROGRAM = r'''#!/usr/bin/env python3
 import os, subprocess, sys, time
 from pathlib import Path
-F, name, seconds = Path(sys.argv[1]), sys.argv[2], float(sys.argv[3])
+F, name, until = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 how = sys.argv[4] if len(sys.argv) > 4 else ""
 cards = [c for c in os.environ["CARDS"].split(",") if c]
 for c in cards:
@@ -47,14 +49,17 @@ for c in cards:
 note = lambda what: open(F / "story", "a").write(f"{time.time():.3f} {what} {name} {','.join(cards)}\n")
 note("begins")
 print("visible", os.environ["CUDA_VISIBLE_DEVICES"], os.environ["CUDA_DEVICE_ORDER"], flush=True)
-if how == "leaves":
-    child = subprocess.Popen(["sleep", "60"], start_new_session=True)
+if how in ("leaves", "orphans"):     # an orphan's own parent, a shell, is gone at once
+    child = subprocess.Popen(["sleep", "300"], start_new_session=True).pid if how == "leaves" else int(subprocess.check_output(["sh", "-c", "setsid sleep 300 > /dev/null 2>&1 & echo $!"]))
     for c in cards:
-        with (F / f"pids-{c}").open("a") as f: f.write(f"{child.pid} ")
+        with (F / f"pids-{c}").open("a") as f: f.write(f"{child} ")
 if how == "hot": (F / f"heat-{cards[0]}").write_text("83")
 if how.startswith("xid"):
     with (F / "kernel.log").open("a") as f: f.write(f"2030-01-01T00:00:{time.time() % 60:09.6f} host kernel: NVRM: Xid (PCI:0000:{16 + int(cards[0]):02x}:00): {how[3:]}, pid={os.getpid()}, name=python\n")
-time.sleep(seconds)
+if until.replace(".", "", 1).isdigit(): time.sleep(float(until))
+else:
+    last = time.time() + 240
+    while not (F / until).exists() and time.time() < last: time.sleep(0.02)
 note("ends")
 sys.exit(7 if how == "fails" else 0)
 '''
@@ -74,7 +79,7 @@ class Door(unittest.TestCase):
         self.env = {**os.environ, "VOLTA_CAMPAIGN": str(self.f / "campaign.json"), "USER": "tester", "LOGNAME": "tester"}
         r = self.do("setup", str(self.f / "campaign.json"), "--state", str(self.f / "state"), "--nvidia-smi", str(self.f / "nvidia-smi"), "--kernel-log", f"cat {self.f / 'kernel.log'}")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.change(builds=["main", "second"], longest_s={"main": 60, "second": 60}, fast=[4, 5], drain_s=0.2)
+        self.change(builds=["main", "second"], longest_s={"main": 290, "second": 290}, fast=[4, 5], drain_s=0.2)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -85,7 +90,7 @@ class Door(unittest.TestCase):
         (self.f / "campaign.json").write_text(json.dumps(d))
 
     def do(self, *args, **more):
-        return subprocess.run([sys.executable, str(CARDS), *args], capture_output=True, text=True, env=self.env, timeout=90, **more)
+        return subprocess.run([sys.executable, str(CARDS), *args], capture_output=True, text=True, env=self.env, timeout=400, **more)
 
     def words(self, name, seconds, how="", cards="any", who="a", build="main", extra=()):
         return ["run", "--cards", cards, "--who", who, "--build", build, "--tag", name, *extra, "--", str(self.f / "program.py"), str(self.f), name, str(seconds), *([how] if how else [])]
@@ -102,12 +107,34 @@ class Door(unittest.TestCase):
             out[name] = (float(at), ended, cards[0]) if what == "begins" else (began, float(at), on)
         return out
 
-    def wait_for(self, name, seconds=15):
-        for _ in range(int(seconds * 20)):
-            if name in self.story():
-                return
+    def until(self, what, so, seconds=240):
+        end = time.time() + seconds
+        while not so():
+            self.assertLess(time.time(), end, f"{what}: not so after {seconds} s; {self.do('status').stdout}")
             time.sleep(0.05)
-        self.fail(f"{name} did not begin; {self.do('status').stdout}")
+
+    def wait_for(self, name):
+        self.until(f"{name} has begun", lambda: name in self.story())
+
+    def lives(self, pid):
+        try:
+            return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+        except OSError:
+            return False
+
+    def in_line(self, me):
+        self.until(f"{me} stands in line", lambda: f"waits    {me} " in self.do("status").stdout)
+
+    def go(self, file="go"):
+        (self.f / file).touch()
+
+    def end(self, *some):
+        for p in some:
+            p.communicate(timeout=400)
+
+    def order(self):
+        """The tags in the order in which they were given their cards."""
+        return [line.split("\t")[4].split(",")[0] for line in (self.f / "state/ledger.tsv").read_text().splitlines() if "\tUSING\t" in line]
 
     def test_setup_finds_the_boards(self):
         d = json.loads((self.f / "campaign.json").read_text())
@@ -128,19 +155,20 @@ class Door(unittest.TestCase):
 
     def test_two_never_meet_on_one_card(self):
         many = [self.start(f"t{i}", 0.6, cards="4", who=f"w{i}") for i in range(3)]
-        for p in many:
-            p.communicate(timeout=60)
-            self.assertEqual(p.returncode, 0)
+        self.end(*many)
+        self.assertEqual([p.returncode for p in many], [0, 0, 0])
         spans = sorted(v[:2] for v in self.story().values())
         for (_, end), (begin, _) in zip(spans, spans[1:]):
             self.assertLessEqual(end, begin)
 
     def test_a_builder_has_three_seats(self):
-        many = [self.start(f"s{i}", 2.5) for i in range(4)]
-        for p in many:
-            p.communicate(timeout=60)
-        s = sorted(self.story().values())
-        self.assertGreaterEqual(s[3][0], min(x[1] for x in s[:3]))   # the fourth waited for one of the first three though six cards were free
+        many = [self.start(f"s{i}", "go") for i in range(4)]
+        self.until("three of them run", lambda: len(self.story()) == 3)
+        self.in_line("main/a")
+        self.assertEqual(len(self.story()), 3)       # the fourth waits though three cards are free
+        self.go()
+        self.end(*many)
+        self.assertEqual(len(self.story()), 4)
 
     def test_a_full_card_is_left_alone(self):
         (self.f / "used-0").write_text("5000")
@@ -148,18 +176,42 @@ class Door(unittest.TestCase):
         self.assertEqual(self.story()["there"][2], "1")
 
     def test_time_over_ends_it_with_everything_it_started(self):
-        r = self.do(*self.words("long", 60, "leaves", cards="1", extra=("--seconds", "2")))
-        self.assertEqual(r.returncode, 124, r.stdout)
-        for pid in (self.f / "pids-1").read_text().split():
-            self.assertFalse(Path(f"/proc/{pid}").exists() and "Z" not in Path(f"/proc/{pid}/stat").read_text().split(")")[1][:3], "a process is left")
+        for kind, card in (("leaves", "1"), ("orphans", "2")):
+            own = self.f / f"pids-{card}"
+            for limit in (2, 8, 32, 128):       # its time can be over before a full machine has started it and its child
+                own.write_text("")
+                r = self.do(*self.words("long", "never", kind, cards=card, extra=("--seconds", str(limit), "--no-wait")))
+                self.assertEqual(r.returncode, 124, r.stdout + r.stderr)
+                if len(own.read_text().split()) == 2:
+                    break
+            self.assertEqual(len(own.read_text().split()), 2, "the program and its child were on the card")
+            self.assertEqual([pid for pid in own.read_text().split() if self.lives(pid)], [], f"{kind}: a process is left; {r.stdout}")
+            self.assertNotIn("until somebody has looked", r.stdout, kind)
 
     def test_what_a_run_leaves_on_the_card_is_ended(self):
-        r = self.do(*self.words("left", 2.5, "leaves", cards="1"))
-        self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertIn("left 1 process(es) on the cards, ended now", r.stdout)
+        for kind, card in (("leaves", "1"), ("orphans", "2")):
+            r = self.do(*self.words("left", 0.1, kind, cards=card, extra=("--no-wait",)))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("left 1 process(es) on the cards, ended now", r.stdout, kind)
+            self.assertEqual([pid for pid in (self.f / f"pids-{card}").read_text().split() if self.lives(pid)], [], kind)
+
+    def test_what_others_have_on_the_card_is_left_alone_and_the_card_goes_out(self):
+        stranger = subprocess.Popen(["sleep", "300"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(stranger.wait)
+        self.addCleanup(stranger.kill)
+        beside = self.start("beside", "go", cards="1")
+        self.wait_for("beside")
+        with (self.f / "pids-1").open("a") as f:
+            f.write(f"{stranger.pid} ")
+        self.go()
+        words = beside.communicate(timeout=400)[0]
+        self.assertEqual(beside.returncode, 0, words)
+        self.assertIn("out of the line until somebody has looked", words)
+        self.assertTrue(self.lives(stranger.pid))
+        self.assertIn(f"on it now: [{stranger.pid}]", self.do("status").stdout)
 
     def test_heat_stops_it(self):
-        r = self.do(*self.words("hot", 30, "hot", cards="3"))
+        r = self.do(*self.words("hot", "never", "hot", cards="3"))
         self.assertEqual(r.returncode, 125, r.stdout)
         self.assertIn("card 3 at 83 C", r.stdout)
 
@@ -210,6 +262,11 @@ class Door(unittest.TestCase):
         old, = (self.f / "state").glob("baseline-until-*.json")
         self.assertEqual(json.loads(old.read_text())[2]["errors"], [0, 0, 0])
 
+    def test_an_error_that_only_the_memorys_own_count_tells(self):
+        (self.f / "ecc-4").write_text("1")
+        r = self.do("healthy")
+        self.assertEqual((r.returncode, r.stdout), (9, "card 4: uncorrected memory errors 0 -> 1\n"))
+
     def test_healthy_writes_the_first_record_when_there_is_none(self):
         (self.f / "state/baseline.json").unlink()
         r = self.do(*self.words("early", 0.1))
@@ -221,12 +278,13 @@ class Door(unittest.TestCase):
         self.assertEqual(self.do(*self.words("then", 0.1)).returncode, 0)
 
     def test_a_board_gathers_beside_the_tests_for_one(self):
-        stop = time.time() + 60     # about 12 s on a quiet machine; ends as soon as the four cards are there
+        stop = time.time() + 240    # about 12 s on a quiet machine; ends as soon as the four cards are there
         ones = []
         board = None
         n = 0
         while time.time() < stop and "four" not in self.story():
-            ones = [p for p in ones if p.poll() is None]
+            self.end(*(p for p in ones if p.poll() is not None))
+            ones = [p for p in ones if p.returncode is None]
             while len(ones) < 7:
                 ones.append(self.start(f"o{n}", 1.0, who=f"w{n}"))
                 n += 1
@@ -234,19 +292,19 @@ class Door(unittest.TestCase):
             time.sleep(0.1)
         self.assertIn("four", self.story(), "a request for four never got its cards")
         self.assertEqual(self.story()["four"][2], "0,1,2,3")
-        for p in [*ones, board]:
-            p.communicate(timeout=60)
+        self.end(*ones, board)
 
     def test_a_later_build_stands_behind_the_first(self):
-        busy = [self.start(f"b{i}", 3, cards=str(i), who=f"w{i}") for i in range(6)]
+        busy = [self.start(f"b{i}", "go", cards=str(i), who=f"w{i}") for i in range(6)]
         for i in range(6):
             self.wait_for(f"b{i}")
-        guest = self.start("guest", 0.2, build="second")
-        time.sleep(1)
-        mine = self.start("mine", 2.5, who="late")
-        for p in [*busy, guest, mine]:
-            p.communicate(timeout=60)
-        self.assertLess(self.story()["mine"][0], self.story()["guest"][0])
+        guest = self.start("guest", 0.1, build="second", who="early")
+        self.in_line("second/early")
+        mine = self.start("mine", 0.1, who="late")
+        self.in_line("main/late")
+        self.go()
+        self.end(*busy, guest, mine)
+        self.assertEqual(self.order()[6:], ["mine", "guest"])
 
     def test_quiet_holds_the_others_and_lets_the_timed_run_through(self):
         self.assertEqual(self.do("quiet", "on", "--build", "main", "--why", "the bench").returncode, 0)
@@ -257,13 +315,16 @@ class Door(unittest.TestCase):
         self.assertEqual(self.do(*self.words("yes", 0.1, build="second")).returncode, 0)
 
     def test_a_timed_run_waits_for_the_others_and_keeps_them_out(self):
-        before = self.start("before", 2, cards="5", who="b")
+        before = self.start("before", "go", cards="5", who="b")
         self.wait_for("before")
-        timed = self.start("timed", 2, cards="0", extra=("--timed",))
-        time.sleep(1)
+        timed = self.start("timed", "enough", cards="0", extra=("--timed",))
+        self.until("the timed run holds what is free", lambda: self.do("status").stdout.count("held for somebody who gathers") == 5)
         after = self.start("after", 0.1, cards="4", who="c")
-        for p in (before, timed, after):
-            p.communicate(timeout=60)
+        self.in_line("main/c")
+        self.go()
+        self.wait_for("timed")
+        self.go("enough")
+        self.end(before, timed, after)
         s = self.story()
         self.assertLessEqual(s["before"][1], s["timed"][0])
         self.assertLessEqual(s["timed"][1], s["after"][0])
@@ -277,13 +338,17 @@ class Door(unittest.TestCase):
         self.assertEqual(self.do(*self.words("asked", 0.1, who="b", cards="0")).returncode, 9)
 
     def test_the_test_goes_on_when_the_shell_is_cut_off(self):
-        p = self.start("alone", 3, cards="2")
+        p = self.start("alone", "go", cards="2")
         self.wait_for("alone")
         p.send_signal(signal.SIGKILL)
         p.wait()
         p.stdout.close()
         self.assertEqual(self.do(*self.words("behind", 0.1, cards="2", who="b", extra=("--no-wait",))).returncode, 75)
-        self.assertEqual(self.do(*self.words("then", 0.1, cards="2", who="b")).returncode, 0)
+        then = self.start("then", 0.1, cards="2", who="b")
+        self.in_line("main/b")
+        self.go()
+        self.end(then)
+        self.assertEqual(then.returncode, 0)
         s = self.story()
         self.assertIsNotNone(s["alone"][1])
         self.assertLessEqual(s["alone"][1], s["then"][0])

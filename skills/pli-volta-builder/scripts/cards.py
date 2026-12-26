@@ -27,7 +27,8 @@ four cards are never free together beside the tests for one). Runs of later buil
 
 HOW A RUN ENDS. By itself; or when its time is over, a card reaches heat_stop_c, or the door is told to stop: then every process
 of it is frozen, the cards finish what they hold, and only then it is ended. (Ending one rank while the others still read its
-memory is itself a card fault, Xid 31.) What it leaves on the cards is ended by exact number, and only if it was seen to be its own.
+memory is itself a card fault, Xid 31.) What it leaves on the cards is ended by exact number, and only what the run itself began, also
+what it had sent into the background. Anything else on a card is left alone, and the card is out of the line until somebody has looked.
 The run is watched by a process of its own: if your shell or your agent's tool is cut off, the test goes on to its end or its limit.
 
 FAULTS. The kernel's log is compared before and after. A new Xid line on its cards shuts this PROGRAM out until its fault is found.
@@ -42,6 +43,7 @@ from __future__ import annotations
 import argparse
 import collections
 import contextlib
+import ctypes
 import fcntl
 import getpass
 import json
@@ -62,7 +64,8 @@ GATHER_AFTER_S = 10.0
 GRACE_S = 2.0                  # a later build looks once more after this long: somebody of an earlier one may just have come
 LOOK_S = 2.0
 FIELDS = ("index", "pci.bus_id", "memory.used", "temperature.gpu", "ecc.errors.uncorrected.volatile.total",
-          "retired_pages.single_bit_ecc.count", "retired_pages.double_bit.count", "retired_pages.pending", "pcie.link.width.current")
+          "retired_pages.single_bit_ecc.count", "retired_pages.double_bit.count", "retired_pages.pending", "pcie.link.width.current",
+          "ecc.errors.uncorrected.volatile.device_memory")   # the total alone has said 0 on a card with an error behind it
 
 
 class Refused(Exception):
@@ -103,7 +106,7 @@ def read_cards(c: Campaign, only: tuple[int, ...] | None = None) -> dict[int, Ca
         if len(w) != len(FIELDS) or not w[2].isdigit():
             raise Refused(f"nvidia-smi said something else than was asked: {line[:120]}")
         n = [int(x) if x.isdigit() else 0 for x in w]
-        got[n[0]] = Card(n[0], place_of(w[1]), n[2], n[3] if w[3].isdigit() else None, (n[4], n[5], n[6]), w[7].lower() == "yes", n[8])
+        got[n[0]] = Card(n[0], place_of(w[1]), n[2], n[3] if w[3].isdigit() else None, (max(n[4], n[9]), n[5], n[6]), w[7].lower() == "yes", n[8])
     if missing := sorted(set(only or ()) - set(got)):
         raise Refused(f"card {missing[0]} does not answer nvidia-smi")
     return got
@@ -420,9 +423,15 @@ def born(pid: int) -> str:
         return ""
 
 
-def family(root: int) -> dict[int, str]:
-    """root and everything that descends from it now."""
-    found, todo = {}, [root]
+def adopt() -> None:
+    """From now on a process whose parent is gone falls to this one and not to the machine's first, so that family() never loses it."""
+    if ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0):   # PR_SET_CHILD_SUBREAPER
+        raise OSError(ctypes.get_errno(), "prctl(PR_SET_CHILD_SUBREAPER)")
+
+
+def family() -> dict[int, str]:
+    """Everything that descends from this process now: number -> when it began."""
+    found, todo = {}, [os.getpid()]
     while todo:
         pid = todo.pop()
         if pid in found or not (since := born(pid)):
@@ -431,6 +440,7 @@ def family(root: int) -> dict[int, str]:
         for p in Path(f"/proc/{pid}/task").glob("*/children"):
             with contextlib.suppress(OSError):
                 todo += map(int, p.read_text().split())
+    del found[os.getpid()]
     return found
 
 
@@ -456,6 +466,7 @@ def follow(c: Campaign, r: Run, cards: tuple[int, ...], run_id: str) -> dict:
     signal.signal(signal.SIGTERM, lambda *_: told.append(1))
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    adopt()
     names = ",".join(map(str, cards))
     facts = read_cards(c, cards) if cards else {}
     places = {f.place for f in facts.values()}
@@ -475,32 +486,27 @@ def follow(c: Campaign, r: Run, cards: tuple[int, ...], run_id: str) -> dict:
         except OSError as e:
             words.write(f"{command[0]}: {e.strerror}\n".encode())
             child = None
-        ours: dict[int, str] = {}
         look = 0.0
         while child and child.poll() is None and not why:
-            if time.monotonic() >= look:
+            if cards and time.monotonic() >= look:
                 look = time.monotonic() + LOOK_S
-                ours |= family(child.pid)
-                if cards:
-                    try:
-                        for f in read_cards(c, cards).values():
-                            hottest = max(hottest, f.heat_c or 0)
-                            if (f.heat_c or 0) >= c.cards.heat_stop_c:
-                                why = f"heat: card {f.index} at {f.heat_c} C"
-                    except Refused as e:
-                        why = f"health: {e}"
+                try:
+                    for f in read_cards(c, cards).values():
+                        hottest = max(hottest, f.heat_c or 0)
+                        if (f.heat_c or 0) >= c.cards.heat_stop_c:
+                            why = f"heat: card {f.index} at {f.heat_c} C"
+                except Refused as e:
+                    why = f"health: {e}"
             if time.monotonic() - began > r.seconds:
                 why = f"time: its {r.seconds} s were over"
             elif told:
                 why = "told to stop"
             time.sleep(0.05)
         if child and why and child.poll() is None:
-            ours |= family(child.pid)
-            send(ours, signal.SIGSTOP)
-            ours |= family(child.pid)
-            send(ours, signal.SIGSTOP)
+            send(family(), signal.SIGSTOP)
+            send(family(), signal.SIGSTOP)   # and what came into being meanwhile
             time.sleep(c.cards.drain_s if cards else 0)
-            send(ours, signal.SIGKILL)
+            send(family(), signal.SIGKILL)
         if child:
             code = child.wait()
     took = time.monotonic() - began
@@ -508,12 +514,11 @@ def follow(c: Campaign, r: Run, cards: tuple[int, ...], run_id: str) -> dict:
     for turn in range(20):
         if not cards or all(f.used_mib <= c.cards.empty_mib for f in read_cards(c, cards).values()):
             break
-        if turn == 8:   # it had its time to go by itself
-            there = {p: ours[p] for p in on_cards(c, places) if p in ours}
-            left = f"left {len(there)} process(es) on the cards, ended now"
-            send(there, signal.SIGTERM)
-        elif turn == 14:
-            send({p: ours[p] for p in on_cards(c, places) if p in ours}, signal.SIGKILL)
+        if turn in (8, 14):   # it had its time to go by itself
+            ours = family()
+            if there := {p: ours[p] for p in on_cards(c, places) if p in ours}:
+                left = f"left {len(there)} process(es) on the cards, ended now"
+                send(there, signal.SIGTERM if turn == 8 else signal.SIGKILL)
         time.sleep(0.5)
     else:
         for i in cards:
@@ -717,7 +722,7 @@ def setup(file: Path, state: str, smi: str, log: str) -> int:
     file.write_text(json.dumps(settings, indent=2) + "\n")
     c = load(file)
     c.state.mkdir(parents=True, exist_ok=True)
-    print(f"wrote {file}: " + "; ".join(f"board {n}: {', '.join(map(str, b))}" for n, b in boards.items()) + ". Read it, name the fast cards and the builds, then try: cards.py run -- nvidia-smi -L")
+    print(f"wrote {file}: " + "; ".join(f"board {n}: {', '.join(map(str, b))}" for n, b in boards.items()) + ". Read it, name the fast cards and the builds, then try: cards.py run -- bash -c 'echo my card: $CARDS'")
     note_health(c)
     xid_lines(c)
     return 0
@@ -756,6 +761,9 @@ def program_of(command: list[str]) -> str:
 def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
+    if not argv:
+        print(__doc__)
+        return 2
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--campaign", help="the settings file (default $VOLTA_CAMPAIGN or ./campaign.json)")
     sub = p.add_subparsers(dest="do", required=True)
