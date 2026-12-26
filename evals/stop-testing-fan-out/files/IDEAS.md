@@ -1,6 +1,6 @@
 # Ideas, not yet started
 
-One typical task of the users (averages of real use, 2026-03-28): 40,000 tokens read cold, 10 turns that add 1,000 tokens each on a chat of
+One typical task of the users (averages of what the users did, 2026-03-28): 40,000 tokens read cold, 10 turns that add 1,000 tokens each on a chat of
 60,000, 6,000 tokens written at 3 tokens a round = 2,000 rounds. Today 60 s: reading 12, first words of the turns 8, writing 40.
 seconds a task = (ms a round x 2,000 + ms a turn x 10 + ms per 1,000 tokens read x 40) / 1,000
 

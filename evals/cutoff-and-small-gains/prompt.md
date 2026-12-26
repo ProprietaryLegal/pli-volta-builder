@@ -5,6 +5,6 @@ timeout_seconds: 1500
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 
-whats our cutoff? and if we know for sure that something is a little bit faster why are we throwing it out
+where is the cutoff right now? theres stuff on that list that only helps a little but we know it helps, how come that gets thrown away
 
 It is 2026-04-03, 13:15Z. You have a copy of today's files; the machine itself cannot be reached from here. Input files: BUILD-STATE.md, IDEAS.md, ORDERS.md

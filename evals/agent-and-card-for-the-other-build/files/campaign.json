@@ -1,0 +1,45 @@
+{
+ "state": "state",
+ "cards": {
+  "boards": {
+   "A": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "B": [
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  "fast": [],
+  "builds": [
+   "four",
+   "eight"
+  ],
+  "seats": 3,
+  "longest_s": {
+   "four": 290,
+   "eight": 120
+  },
+  "heat_stop_c": 80,
+  "empty_mib": 50,
+  "drain_s": 5,
+  "owner_word_on_program_faults": "the owner, 2026-04-01: a program's own mistake on healthy cards does not stop the others",
+  "nvidia_smi": [
+   "nvidia-smi"
+  ],
+  "kernel_log": [
+   "journalctl",
+   "-k",
+   "-b",
+   "-q",
+   "--no-pager",
+   "-o",
+   "short-iso-precise"
+  ]
+ }
+}

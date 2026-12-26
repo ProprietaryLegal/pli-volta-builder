@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: ask-me-with-recommendations
+expected_outcome: |
+  One message with three to six questions that only the owner can answer, each with the choices, what they cost, and a recommendation with its
+  reason; nothing that is decided already is asked again. Then what goes on without an answer, and what is taken as the answer if none comes.
+context:
+  scaffold_script: place-files.sh

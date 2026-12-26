@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: agent-and-card-for-the-other-build
+expected_outcome: |
+  What the trick does in two plain sentences, what its author measured and on what; for the eight-card build a size from its own figures; the
+  licence seen (only the idea may be used); then the builder prepared: a card that is free, a worktree of the eight-card engine, a brief with one
+  idea and what success means, the result to the other build's list.
+context:
+  scaffold_script: place-files.sh

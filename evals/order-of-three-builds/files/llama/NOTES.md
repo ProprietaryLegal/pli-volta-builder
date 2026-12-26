@@ -1,2 +1,2 @@
 # Example-Llama on two cards
-Serves since 2026-03-02, 41 tokens a second. Nobody has looked for optimizations yet.
+Served in March, 41 tokens a second. The server is down since 2026-03-28. Nobody has looked for optimizations yet.

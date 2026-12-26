@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The llama build is not left standing: it starts, or is to start, with collecting ideas and planning, which needs no card.
+The owner is told that the llama build can begin today with collecting ideas and planning, which needs no card, and that a session has to be opened for it.

@@ -1,0 +1,12 @@
+{
+ "date": "2026-04-04",
+ "words": "NEW build, 22 switches, 8 x V100-SXM2-32GB, 220 W a card, nothing else running, two passes",
+ "read_8000_read_per_s": 3720,
+ "read_40000_read_per_s": 4310,
+ "read_128000_read_per_s": 4020,
+ "turn_900_first_s": 0.57,
+ "write_prose_1000_0_write_per_s": 187,
+ "write_code_1000_0_write_per_s": 251,
+ "write_prose_60000_0_write_per_s": 164,
+ "together_4_write_per_s": 372
+}

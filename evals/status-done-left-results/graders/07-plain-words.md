@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-What each change does is said in words that a reader who is no engineer can follow; switch names alone do not carry the explanation.
+A few plain words say what each change does or what the person gets from it; switch names or bare labels alone do not do.

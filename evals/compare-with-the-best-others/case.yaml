@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: compare-with-the-best-others
+expected_outcome: |
+  First the gains in a few figures (reading +29 %, writing prose +25 %, first word on a long chat 0.82 -> 0.57 s), with the fact that the cards had
+  more power in the second bench. Then the one published result that can be compared, with what differs in it, and why the other two cannot
+  be. No claim of being the fastest: others' pages were read three days ago.
+context:
+  scaffold_script: place-files.sh
