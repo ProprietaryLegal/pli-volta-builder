@@ -15,7 +15,9 @@ ok() { # NAME WANTED-EXIT WANTED-WORDS ARGUMENTS...
 }
 yes() { local name=$1; shift; if "$@"; then echo "ok   $name"; else echo "FAIL $name"; bad=1; fi; }
 ok "no option is usage"                         2 "--claude" 
+yes "and usage shows words, no code" bash -c '! "$1" | grep -qE "^(set|NAME|MARK|HERE)[ =]"' _ "$R/install.sh"
 ok "nothing is there yet"                       1 "no copy is installed" --check
+ok "nor anything to test"                       1 "no copy is installed" --test
 ok "an update never makes a first copy"         0 "nothing to update" --update
 yes "and it did not" test ! -e "$C"
 ok "a dry run says what it would do"            0 "WOULD WRITE" --both --dry-run
@@ -46,5 +48,16 @@ ok "Python's caches are no change"              0 "SAME" --check --claude
 printf 'installed 2026-01-01T00:00:00Z from /x version abc by install.sh\n' >"$C/.pli-volta-builder-install"; echo old >>"$C/SKILL.md"
 ok "a copy with the mark of an older installer" 1 "before 0.3.0" --check --claude
 ok "is brought up to date"                      0 "WROTE" --claude
+# Whether the copy's own tests are run. They take minutes, so a short stand-in takes their place here; check.sh runs the real ones.
+rm "$X"; own=$R/skills/pli-volta-builder/tests/run_all.sh
+printf '#!/bin/bash\necho "PASS one, from $0"\necho "ALL PASS"\n' >"$own"
+ok "a new copy is tested when asked"            0 "TESTED (Claude Code): ALL PASS" --claude --test
+ok "an unchanged one too"                       0 "TESTED (Claude Code): ALL PASS" --claude --test
+ok "--test alone tests what is installed"       0 "TESTED (Claude Code): ALL PASS" --test
+yes "and installs nothing" test ! -e "$X"
+ok "a dry run tests nothing"                    0 "UNCHANGED" --claude --test --dry-run
+yes "really nothing" bash -c '! grep -q TESTED "$1"' _ "$T/out"
+printf '#!/bin/bash\necho "FAIL one, from $0"\necho "1 FAILED"\nexit 1\n' >"$own"
+ok "a copy that fails its tests is not done"    1 "FAIL one, from $C/tests/run_all.sh" --claude --test
 [ $bad = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit $bad

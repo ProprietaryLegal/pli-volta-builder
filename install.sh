@@ -6,14 +6,16 @@
 #   --update   bring every copy that stands in these two places to this version; never makes a new one
 #   --check    changes nothing: is each copy the same as this clone? Prints its fingerprint, so that several machines can be compared
 #   --force    replace also what this script did not write, or what was changed by hand since (the old folder is kept, see below)
-#   --dry-run  say what would be written        --test  run the skill's own tests from the installed copy (no card needed)
+#   --dry-run  say what would be written
+#   --test     run the skill's own tests from the installed copy (no card needed, about three minutes): after an installation when given with
+#              --claude, --codex, --both or --update, else of every copy that stands there; alone it writes nothing
 #
 # Both agents read the same layout: a folder named after the skill holding SKILL.md (YAML front matter `name` and `description`) and the files
 # it loads on demand. Codex also reads agents/openai.yaml; Claude Code ignores that folder. So one source serves both, copied as it is.
 # A copy of the same content is left alone. The copy carries a mark (.pli-volta-builder-install) with version and fingerprint: the sha256 over
 # the names and contents of all its files. A folder without the mark, a symlink, or a copy edited by hand is refused unless --force is given;
 # then the old one goes to ${XDG_STATE_HOME:-$HOME/.local/state}/pli-volta-builder/, never lost and never loaded as a second skill.
-# Exit: 0 done, or everything the same; 1 something was refused, differs or is missing; 2 usage; 9 not run from a clone.
+# Exit: 0 done, or everything the same; 1 something was refused, differs, is missing or failed its tests; 2 usage; 9 not run from a clone.
 set -euo pipefail
 
 NAME=pli-volta-builder
@@ -22,7 +24,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SRC="$HERE/skills/$NAME"
 [ -f "$SRC/SKILL.md" ] || { echo "REFUSED: $SRC/SKILL.md not found (run this from a clone of the repository)"; exit 9; }
 
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 2; }
 want_claude=0; want_codex=0; update=0; check=0; force=0; dry=0; test=0
 [ $# -gt 0 ] || usage
 for a in "$@"; do
@@ -38,9 +40,10 @@ for a in "$@"; do
     *) echo "unknown option $a"; usage ;;
   esac
 done
-[ $((want_claude + want_codex + update + check)) -gt 0 ] || { echo "say --claude, --codex, --both, --update or --check"; exit 2; }
+[ $((want_claude + want_codex + update + check + test)) -gt 0 ] || { echo "say --claude, --codex, --both, --update, --check or --test"; exit 2; }
 named=$((want_claude + want_codex))
-if [ $named = 0 ]; then want_claude=1; want_codex=1; fi      # --update and --check alone look at both places
+if [ $named = 0 ]; then want_claude=1; want_codex=1; fi      # --update, --check and --test alone look at both places
+writes=1; if [ $check = 1 ] || [ $((named + update)) = 0 ]; then writes=0; fi
 
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 print_of() { # the fingerprint of a skill folder: names and contents, without the mark and Python's caches
@@ -87,20 +90,29 @@ put() { # put AGENT DEST
   mv "$tmp" "$dest"
   [ "$(print_of "$dest")" = "$MINE" ] || { echo "FAILED ($agent): $dest does not hold what was copied"; return 1; }
   echo "WROTE $MINE ($agent): $dest, version $VERSION ($COMMIT)"
-  if [ $test = 1 ]; then bash "$dest/tests/run_all.sh" | tail -1; fi
+}
+
+try() { # try AGENT DEST: the tests of the copy that stands there; all their words when one fails
+  local agent=$1 dest=$2 words
+  [ -f "$dest/tests/run_all.sh" ] || { echo "NOT TESTED ($agent): $dest has no tests"; return 1; }
+  if words=$(bash "$dest/tests/run_all.sh" 2>&1); then echo "TESTED ($agent): $(tail -1 <<<"$words")"
+  else echo "$words"; echo "ITS TESTS FAILED ($agent): $dest"; return 1; fi
 }
 
 rc=0; seen=0
 place() { # place AGENT DEST: does what was asked with one of the two places
   local r=0
-  if [ $check = 0 ]; then put "$@" || rc=1; return 0; fi
-  look "$@" || r=$?
-  [ $r = 2 ] || seen=1
-  if [ $r = 1 ] || { [ $r = 2 ] && [ $named -gt 0 ]; }; then rc=1; fi
+  if [ $writes = 1 ]; then put "$@" || { rc=1; return 0; }
+  else
+    if [ $check = 1 ]; then look "$@" || r=$?; elif [ ! -f "$2/SKILL.md" ]; then r=2; fi
+    [ $r = 2 ] || seen=1
+    if [ $r = 1 ] || { [ $r = 2 ] && [ $named -gt 0 ]; }; then rc=1; fi
+  fi
+  if [ $test = 1 ] && [ $dry = 0 ] && [ -f "$2/SKILL.md" ]; then try "$@" || rc=1; fi
 }
 [ $check = 0 ] || echo "this clone: version $VERSION ($COMMIT), fingerprint $MINE"
 [ $want_claude = 0 ] || place "Claude Code" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/$NAME"
 [ $want_codex = 0 ] || place "Codex" "${CODEX_HOME:-$HOME/.codex}/skills/$NAME"
-if [ $check = 1 ]; then [ $seen = 1 ] || { echo "no copy is installed for this user"; rc=1; }
+if [ $writes = 0 ]; then [ $seen = 1 ] || { echo "no copy is installed for this user"; rc=1; }
 elif [ $rc = 0 ] && [ $dry = 0 ]; then echo "Done. Start a new Claude Code or Codex session to load the skill (Codex: \$$NAME, or let it trigger)."; fi
 exit $rc

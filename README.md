@@ -32,7 +32,7 @@ git clone https://github.com/ProprietaryLegal/pli-volta-builder && cd pli-volta-
 | bring every installed copy up to date | `git pull && ./install.sh --update` |
 | is what I have installed the same as this clone? on several machines? | `./install.sh --check` prints a fingerprint; equal fingerprints are equal copies |
 | see what would be written | `./install.sh --both --dry-run` |
-| test the installed copy (no card needed) | `./install.sh --both --test` |
+| test what is installed (no card needed, about three minutes) | `./install.sh --test` |
 | remove it | delete `~/.claude/skills/pli-volta-builder` and `~/.codex/skills/pli-volta-builder` |
 
 A copy that you changed by hand, or a folder of the same name that this script did not write, is never overwritten
