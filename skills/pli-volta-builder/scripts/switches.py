@@ -4,6 +4,7 @@
   switches.py check  switches.json              is the list whole? names, needs, conflicts, libraries, card memory; sums what was promised
   switches.py arms   switches.json OUTDIR       writes the settings of the launches: base.env, all-on.env, all-on-moves.env
   switches.py table  switches.json              the list as a table for a report or a page
+  switches.py said   switches.json ARM.env SERVER.log    after a launch: which switches that were on did the log not see at work?
   switches.py halve  switches.json STATE.json [all|same|moves]      a launch with everything on failed: begin, with these as suspects
   switches.py halve  switches.json STATE.json PASS|FAIL             the result of the launch it named; it names the next one
   switches.py --self-test
@@ -22,6 +23,10 @@ THE TWO GROUPS are what lets one pair of launches prove a whole list:
 all-on.env has both, all-on-moves.env only `moves`. Greedy answers of the two must be equal word for word: that one pair shows
 that every `same` switch keeps its promise, also together. `moves` switches are judged by closeness and by scores, all at once.
 
+SAID. A switch that is on and never reached gives nothing and harms nothing, so no test of answers finds it. Rule for builders: one
+line in the server's log at the first real work, the switch's own name and then the word ran: "FAST_GATE ran: 6 rows". `said` puts
+every switch of the launch into one of three: ran; named, but never at work; silent.
+
 HALVING. Suspects: `same` when the pair's answers differ, `moves` when closeness or scores fail, `all` when the launch does not
 start or stops. It launches half of the suspects, then half of the half that fails; so 32 switches take five launches, and a sixth
 shows that everything else passes together. When it does not, there is a second culprit and the search goes on; what was blamed
@@ -33,6 +38,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -139,6 +145,19 @@ def env(s: Switches, on: frozenset[str], words: str) -> str:
     rows += [f"{k}={v}" for k, v in s.base.items()]
     rows += [f"{x.name}={x.on if x.name in on else x.off}" for x in s.all]
     return "\n".join(rows) + "\n"
+
+
+def said(s: Switches, arm: str, log: str) -> dict[str, list[str]]:
+    """The switches that were on in this launch, by what its log shows of them."""
+    set_to = dict(line.split("=", 1) for line in arm.splitlines() if "=" in line and not line.startswith("#"))
+    out: dict[str, list[str]] = {"ran": [], "named, never at work": [], "silent": []}
+    for x in s.all:
+        if x.name not in set_to:
+            raise ListError(f"{x.name} is not in the launch's settings: they belong to another list")
+        if set_to[x.name] == x.on:
+            name = re.escape(x.name)
+            out["ran" if re.search(rf"\b{name} ran\b", log) else "named, never at work" if re.search(rf"\b{name}\b", log) else "silent"].append(x.name)
+    return out
 
 
 class NextLaunch(Exception):
@@ -266,6 +285,12 @@ def self_test() -> int:
             e = example(folder)
             change(e["switches"])
             same("a fault is named", any(w.startswith(want) for w in check(parse(e, folder / "switches.json"))), True)
+        log = "A ran: 6 rows\nB=1\nC ran: 6 rows\nB_WIDE ran: 9 rows\nthe server ran; nothing of D_OLD\nF was here, G ran away"
+        same("what a log shows", said(s, env(s, frozenset("ABCDFG"), "x"), log), {"ran": ["A", "C", "G"], "named, never at work": ["B", "F"], "silent": ["D"]})
+        try:
+            said(s, "A=1\n", log)
+        except ListError as e:
+            same("another list's settings", str(e)[:6], "B is n")
         # Halving against culprits known beforehand. A launch fails when it holds every switch of one of the sets.
         names = tuple(x.name for x in s.all)
         for faults, out, most in (([{"F"}], {"F"}, 4), ([{"D"}], {"D"}, 4), ([{"B", "G"}], {"G"}, 7), ([{"B"}, {"G"}], {"B", "G"}, 9)):
@@ -298,7 +323,7 @@ def self_test() -> int:
 def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
-    if len(argv) < 2 or argv[0] not in ("check", "arms", "table", "halve") or (argv[0] in ("arms", "halve") and len(argv) < 3):
+    if len(argv) < {"check": 2, "table": 2, "arms": 3, "halve": 3, "said": 4}.get(argv[0] if argv else "", 99):
         print(__doc__)
         return 2
     try:
@@ -309,6 +334,19 @@ def main(argv: list[str]) -> int:
     if argv[0] == "table":
         print(table(s))
         return 0
+    if argv[0] == "said":
+        try:
+            got = said(s, Path(argv[2]).read_text(), Path(argv[3]).read_text(errors="replace"))
+        except (ListError, OSError) as e:
+            print(f"NOT USABLE: {e}")
+            return 2
+        print(f"{sum(map(len, got.values()))} switches were on: " + ", ".join(f"{len(v)} {k}" for k, v in got.items()))
+        for kind in ("named, never at work", "silent"):
+            if got[kind]:
+                print(f"{kind}: {', '.join(got[kind])}")
+        if quiet := got["silent"] + got["named, never at work"]:
+            print("For these the log cannot show that they do anything: ask their builders for the line, or find out why they are not reached")
+        return 1 if quiet else 0
     if argv[0] == "halve":
         if len(argv) > 3 and argv[3] not in ("PASS", "FAIL", "all", "same", "moves"):
             print("a result is PASS or FAIL. A launch that could not decide is made again; it is neither")

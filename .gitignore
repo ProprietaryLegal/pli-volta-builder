@@ -3,3 +3,4 @@ __pycache__/
 *-workspace/
 deny.txt
 *.deny
+evals/results/

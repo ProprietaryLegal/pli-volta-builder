@@ -11,6 +11,7 @@
       --timed            a time that counts: every other card stands still and no processor work starts meanwhile
       --no-wait          leave with 75 when the cards are not free now
   cards.py status                    who is on which card, who waits, what is out
+  cards.py healthy [--take]          is every card as well as at setup? (9 when not)   --take: a card was changed or looked at: today is the new measure
   cards.py give CARD BUILD/WHO       a card of its own for one builder;   cards.py share CARD   back to everybody
   cards.py quiet on [--build B] [--why WORDS]      a bench: nothing starts but that build's --timed runs; tells what still runs;   cards.py quiet off
   cards.py back program NAME | back card N | open WORDS      after somebody has looked (see FAULTS)
@@ -112,13 +113,13 @@ def baseline(c: Campaign) -> dict[int, Card]:
     try:
         rows = json.loads((c.state / "baseline.json").read_text())
     except FileNotFoundError:
-        raise Refused(f"no {c.state / 'baseline.json'}: run `cards.py setup` or `cards.py healthy` once while the cards are well") from None
+        raise Refused(f"no {c.state / 'baseline.json'}: run `cards.py healthy` once while the cards are well; its first run writes down how they are") from None
     return {r["index"]: Card(r["index"], r["place"], 0, None, tuple(r["errors"]), False, r["width"]) for r in rows}
 
 
 def unwell(card: Card, before: Card | None) -> str:
     if before is None or before.place != card.place:
-        return f"card {card.index} is not where it was at setup: run `cards.py healthy` after a change of the machine"
+        return f"card {card.index} is not where it was at setup: run `cards.py healthy --take` after a change of the machine"
     for name, old, new in zip(("uncorrected memory errors", "pages retired for single errors", "pages retired for double errors"), before.errors, card.errors):
         if new > old:
             return f"card {card.index}: {name} {old} -> {new}"
@@ -686,14 +687,26 @@ def groups_of(topology: str) -> list[tuple[int, ...]]:
 
 
 def note_health(c: Campaign) -> None:
+    """Today's health is the measure from now on. An older record is kept beside it: it says what the cards were like when the work began."""
     cards = read_cards(c, c.cards.all)
+    c.state.mkdir(parents=True, exist_ok=True)
+    with contextlib.suppress(FileNotFoundError):
+        (c.state / "baseline.json").rename(c.state / f"baseline-until-{utc().replace(':', '')}.json")
     write_whole(c.state / "baseline.json", json.dumps([{"index": x.index, "place": x.place, "errors": x.errors, "width": x.width} for x in cards.values()], indent=1) + "\n")
     print(f"the cards' health today is in {c.state / 'baseline.json'}: " + "; ".join(f"card {x.index} errors {x.errors[0]}, retired pages {x.errors[1] + x.errors[2]}, {x.width} lanes" for x in cards.values()))
 
 
+def compare_health(c: Campaign) -> int:
+    before, now = baseline(c), read_cards(c, c.cards.all)
+    since = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime((c.state / "baseline.json").stat().st_mtime))
+    worse = [words for x in now.values() if (words := unwell(x, before.get(x.index)))]
+    print("\n".join(worse) if worse else f"all {len(now)} cards are as well as on {since}")
+    return 9 if worse else 0
+
+
 def setup(file: Path, state: str, smi: str, log: str) -> int:
     if file.exists():
-        raise Refused(f"{file} exists; change it by hand, then `cards.py healthy`", 2)
+        raise Refused(f"{file} exists; change it by hand, then `cards.py healthy --take`", 2)
     r = subprocess.run([*smi.split(), "topo", "-m"], capture_output=True, text=True)
     groups = groups_of(r.stdout)
     if r.returncode or not groups:
@@ -751,7 +764,8 @@ def main(argv: list[str]) -> int:
     a.add_argument("--state", required=True)
     a.add_argument("--nvidia-smi", default="nvidia-smi")
     a.add_argument("--kernel-log", default="journalctl -k -b -q --no-pager -o short-iso-precise", help="a command, or `none` (then faults go unseen)")
-    sub.add_parser("healthy", help="take the cards' health now as the measure for later")
+    a = sub.add_parser("healthy", help="is every card as well as at setup?")
+    a.add_argument("--take", action="store_true", help="today's health is the new measure; the old record is kept")
     a = sub.add_parser("run")
     for name, default in (("--cards", "any"), ("--build", ""), ("--who", ""), ("--tag", ""), ("--tool", "")):
         a.add_argument(name, default=default)
@@ -798,7 +812,9 @@ def main(argv: list[str]) -> int:
             asks, sets = sets_for(c, o.cards)
             return run(c, Run(build, who, tag, asks, sets, o.seconds or c.cards.longest_s[build], o.timed, o.tool, tuple(command), program), o.no_wait, o.tail)
         if o.do == "healthy":
-            note_health(c)
+            if not o.take and (c.state / "baseline.json").exists():
+                return compare_health(c)
+            note_health(c)      # also the first time, when the settings were written by hand and nothing is there to compare with
         elif o.do == "status":
             return status(c)
         elif o.do == "watch":
@@ -834,6 +850,9 @@ def main(argv: list[str]) -> int:
             p_out = c.state / "out" / f"{o.kind}-{o.name}"
             if not p_out.exists():
                 raise Refused(f"no {o.kind} {o.name} is out (see `cards.py status`)", 2)
+            still = unwell(read_cards(c, (int(o.name),))[int(o.name)], baseline(c).get(int(o.name))) if o.kind == "card" else ""
+            if still:
+                raise Refused(f"{still}. It would leave the line again. When the owner accepts the card as it is: `cards.py healthy --take`, then this once more")
             ledger(c, "BACK", o.name if o.kind == "card" else "-", "-", f"{o.kind} {o.name}; it was out for: {p_out.read_text().strip()[:200]}")
             p_out.unlink()
             print(f"{o.kind} {o.name} is back in the line")

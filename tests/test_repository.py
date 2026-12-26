@@ -30,6 +30,24 @@ class Repository(unittest.TestCase):
         for w in re.findall(r"`((?:references|scripts|templates|tests|agents)/[\w./-]+)`", text):
             self.assertTrue((SKILL / w).exists(), w)
 
+    def test_the_commands_in_the_pages_are_the_tools_own(self) -> None:
+        source = {f.name: f.read_text() for f in (SKILL / "scripts").glob("*.*") if f.is_file()}
+        named = {n: set(re.findall(rf"{re.escape(n)} ([a-z][\w-]*)", t)) | set(re.findall(r'add_parser\("([\w-]+)"', t)) for n, t in source.items()}
+        seen = 0
+        for p in [*ROOT.glob("*.md"), *SKILL.rglob("*.md"), *(f for f in (SKILL / "templates").rglob("*") if f.is_file()), ROOT / "evals/README.md"]:
+            text = p.read_text()
+            for code in re.findall(r"```.*?```", text, re.S) + re.findall(r"`[^`\n]+`", text):
+                for n, rest in re.findall(r"(\w+\.(?:py|sh))\b((?: [^\n`|;&]*)?)", code):
+                    if n not in source:
+                        continue
+                    seen += 1
+                    words = rest.split("#")[0].split(" -- ")[0].split()
+                    if named[n] and words and re.fullmatch(r"[a-z][a-z-]*", words[0]):
+                        self.assertTrue(words[0] in named[n] or f'"{words[0]}"' in source[n], f"{p.name}: {n} {words[0]}")
+                    for flag in re.findall(r"(?<![\w-])--[a-z][\w-]*", " ".join(words)):
+                        self.assertTrue(flag in source[n], f"{p.name}: {n} {flag}")
+        self.assertGreater(seen, 200)
+
     def test_the_version_is_in_the_changelog(self) -> None:
         version = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())["version"]
         self.assertRegex((ROOT / "CHANGELOG.md").read_text(), rf"(?m)^## {re.escape(version)} \(\d{{4}}-\d\d-\d\d\)$")

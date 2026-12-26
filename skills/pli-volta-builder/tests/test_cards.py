@@ -190,9 +190,38 @@ class Door(unittest.TestCase):
         (self.f / "retired-1").write_text("2")
         self.do(*self.words("where", 0.1, who="b"))
         self.assertEqual(self.story()["where"][2], "2")   # 0 made another code, 1 has a page retired since setup
+        r = self.do("back", "card", "1")
+        self.assertEqual(r.returncode, 9, r.stdout)
+        self.assertIn("healthy --take", r.stdout)
+        self.assertEqual([self.do("healthy", "--take").returncode, self.do("back", "card", "1").returncode], [0, 0])
+        self.do(*self.words("again", 0.1, who="b", cards="1"))
+        self.assertEqual(self.story()["again"][2], "1")
+
+    def test_healthy_compares_with_the_first_day_and_changes_nothing(self):
+        r = self.do("healthy")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("all 6 cards are as well as on", r.stdout)
+        (self.f / "retired-2").write_text("1")
+        for _ in range(2):      # asking twice does not make the ill card the new measure
+            r = self.do("healthy")
+            self.assertEqual((r.returncode, r.stdout), (9, "card 2: pages retired for double errors 0 -> 1\n"))
+        self.assertEqual(self.do("healthy", "--take").returncode, 0)
+        self.assertEqual(self.do("healthy").returncode, 0)
+        old, = (self.f / "state").glob("baseline-until-*.json")
+        self.assertEqual(json.loads(old.read_text())[2]["errors"], [0, 0, 0])
+
+    def test_healthy_writes_the_first_record_when_there_is_none(self):
+        (self.f / "state/baseline.json").unlink()
+        r = self.do(*self.words("early", 0.1))
+        self.assertEqual(r.returncode, 9, r.stdout + r.stderr)
+        self.assertIn("run `cards.py healthy` once", r.stdout + r.stderr)
+        self.assertEqual(self.do("healthy").returncode, 0)
+        self.assertEqual(len(json.loads((self.f / "state/baseline.json").read_text())), 6)
+        self.assertIn("all 6 cards are as well as on", self.do("healthy").stdout)
+        self.assertEqual(self.do(*self.words("then", 0.1)).returncode, 0)
 
     def test_a_board_gathers_beside_the_tests_for_one(self):
-        stop = time.time() + 14
+        stop = time.time() + 60     # about 12 s on a quiet machine; ends as soon as the four cards are there
         ones = []
         board = None
         n = 0

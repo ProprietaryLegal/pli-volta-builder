@@ -156,8 +156,8 @@ class Walk:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text if isinstance(text, str) else json.dumps(text, indent=1) + "\n")
 
-    def git(self, *words: str) -> str:
-        return subprocess.run(["git", "-C", str(self.home / "engine"), *words], env=self.env, check=True, capture_output=True, text=True).stdout.strip()
+    def git(self, *words: str, tree: str = "engine") -> str:
+        return subprocess.run(["git", "-C", str(self.home / tree), *words], env=self.env, check=True, capture_output=True, text=True).stdout.strip()
 
 
 def say(title: str, text: str = "") -> None:
@@ -187,6 +187,7 @@ def walk(home: Path) -> None:
     d["engine"] = {"worktree": "engine", "libraries": "libraries", "switches": "switches.json", "delivered": "DELIVERED.md"}
     w.write("campaign.json", d)
     w.do("campaign.py check campaign.json", show=9)
+    w.do(f"campaign.py builder {' '.join(BUILDERS)}")
     tests = [w.begin(f"cards.py run --who {b} --tag bytes -- sleep 6") for b in ("gate", "rope")] + [w.begin("cards.py run --build four --who scores --cards board --tag layer -- sleep 3")]
     time.sleep(4)
     w.do("cards.py status", show=9)
@@ -208,12 +209,10 @@ def walk(home: Path) -> None:
     say("Stage 4: merged when finished, never launched one by one")
     w.write("switches.json", {"about": "everything that is on", "base": {"ENGINE_CHUNK": "4096"}, "memory": {"room_mib": 500}, "switches": []})
     for b, (name, group, words, saves, does) in BUILDERS.items():
-        w.git("checkout", "-qb", b, "main")
-        w.write(f"engine/switches/{name}.json", does)
-        w.git("add", f"switches/{name}.json")
-        w.git("commit", "-qm", f"{name}: {words}")
-        commit = w.git("rev-parse", "--short=10", "HEAD")
-        w.git("checkout", "-q", "main")
+        w.write(f"worktrees/{b}/switches/{name}.json", does)
+        w.git("add", f"switches/{name}.json", tree=f"worktrees/{b}")
+        w.git("commit", "-qm", f"{name}: {words}", tree=f"worktrees/{b}")
+        commit = w.git("rev-parse", "--short=10", "HEAD", tree=f"worktrees/{b}")
         w.write(f"builders/{b}/DELIVERY.json", {"builder": b, "commit": commit, "words": words, "libraries": {}, "doubts": "none",
                 "switches": [{"name": name, "on": "1", "off": "0", "group": group, "needs": [], "refuses": [], "libraries": [], "card_mib": 40, "shown": f"builders/{b}/REPORT.md", "saves_ms": {"round": 0, "turn": 0, "read": 0} | saves}]})
         if b == "gate":

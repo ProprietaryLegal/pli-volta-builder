@@ -80,7 +80,7 @@ def suite(a: argparse.Namespace) -> int:
         for p in [p for p in running if p.poll() is not None]:
             codes[running.pop(p)] = p.returncode
         time.sleep(0.2)
-    failed, spent, tally, broken = set(), collections.Counter(), collections.Counter(), []
+    failed, spent, results, broken = set(), collections.Counter(), collections.Counter(), []
     for i, code in sorted(codes.items()):
         log = (out / f"chunk-{i}.log").read_text(errors="replace")
         for s, name in re.findall(r"^([\d.]+)s (?:call|setup|teardown)\s+(\S.*)$", log, re.M):
@@ -88,7 +88,7 @@ def suite(a: argparse.Namespace) -> int:
         failed |= {x.split(" - ")[0].strip() for x in re.findall(r"^(?:FAILED|ERROR) (.*)$", log, re.M)}
         last = log.strip().splitlines()[-1] if log.strip() else ""
         for n, word in re.findall(r"(\d+) (passed|failed|skipped|error|xfailed|xpassed)", last):
-            tally[word] += int(n)
+            results[word] += int(n)
         if code not in (0, 1) or not re.search(r"\d+ (passed|failed|skipped|error|xfailed|xpassed)", last):
             broken.append(f"chunk {i} ended with exit {code}: {last[:160]}")
     if spent:
@@ -97,8 +97,8 @@ def suite(a: argparse.Namespace) -> int:
         a.write_base.write_text("".join(f"{x}\n" for x in sorted(failed)))
     base = set(a.base.read_text().split("\n")) if a.base else set()
     new = sorted(failed - base)
-    seen = sum(tally.values())
-    print(", ".join(f"{n} {w}" for w, n in tally.most_common()) or "nothing ran")
+    seen = sum(results.values())
+    print(", ".join(f"{n} {w}" for w, n in results.most_common()) or "nothing ran")
     if seen != len(tests):
         broken.append(f"{len(tests)} tests were collected, {seen} have a result")
     for line in broken + [f"NEW FAILURE {x}" for x in new]:

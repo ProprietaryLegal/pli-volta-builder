@@ -2,6 +2,9 @@
 """campaign.py : the one settings file of a campaign (campaign.json), read once into fixed types. The other tools import it.
 
   campaign.py check [campaign.json]     read the file and say what is wrong with it, or print what it holds
+  campaign.py builder NAME ...          a place for each builder: worktrees/NAME beside the engine (branch exp/NAME, from the engine as it is
+                                        merged now) and builders/NAME beside the settings, with RULE.md, DELIVERY.json and PROGRESS.md to fill in.
+                                        What is there already stays as it is
   campaign.py --self-test
 
 Every tool finds the file the same way: --campaign FILE, else the variable VOLTA_CAMPAIGN, else ./campaign.json.
@@ -13,6 +16,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -170,6 +175,31 @@ def ledger(c: Campaign, event: str, cards: str, who: str, words: str) -> None:
         os.close(fd)
 
 
+def builder(c: Campaign, name: str) -> str:
+    if c.engine is None:
+        raise SettingsError("the settings have no `engine` part: a builder's worktree is made from engine.worktree")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
+        raise SettingsError(f"a builder's name has small letters, numbers and -, not {name!r}")
+    tree, folder = c.engine.worktree.parent / "worktrees" / name, c.file.parent / "builders" / name
+
+    def git(where: Path, *words: str) -> str:
+        r = subprocess.run(["git", "-C", str(where), *words], capture_output=True, text=True)
+        if r.returncode:
+            raise SettingsError(f"{name}: git {words[0]} in {where}: {r.stderr.strip()[-300:]}")
+        return r.stdout.strip()
+
+    if not tree.exists():
+        git(c.engine.worktree, "worktree", "add", "-b", f"exp/{name}", str(tree), "HEAD")
+    branch, commit = git(tree, "rev-parse", "--abbrev-ref", "HEAD"), git(tree, "rev-parse", "--short=10", "HEAD")
+    folder.mkdir(parents=True, exist_ok=True)
+    templates = Path(__file__).resolve().parent.parent / "templates"
+    delivery = json.loads((templates / "DELIVERY.json").read_text()) | {"builder": name}
+    for page, text in (("RULE.md", (templates / "RULE.md").read_text()), ("DELIVERY.json", json.dumps(delivery, indent=2) + "\n"), ("PROGRESS.md", f"{utc()} begun: {tree}, branch {branch}, from {commit}\n")):
+        if not (folder / page).exists():
+            (folder / page).write_text(text)
+    return f"{name}: {folder}, engine in {tree} (branch {branch} at {commit})"
+
+
 EXAMPLE = {"state": "state", "cards": {"boards": {"A": [0, 1, 2, 3], "B": [4, 5]}, "fast": [4, 5], "builds": ["main", "second"], "seats": 3,
            "longest_s": {"main": 290, "second": 120}, "heat_stop_c": 80, "empty_mib": 50, "drain_s": 5, "owner_word_on_program_faults": "",
            "nvidia_smi": ["nvidia-smi"], "kernel_log": None}}
@@ -208,6 +238,19 @@ def self_test() -> int:
             bad += 1
         except SettingsError as e:
             print("ok   " + str(e)[:40] + "...")
+        home, git = Path(folder) / "place", ["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-C", str(Path(folder) / "place/engine")]
+        (home / "engine").mkdir(parents=True)
+        for words in (["init", "-q"], ["commit", "-q", "--allow-empty", "-m", "the engine"]):
+            subprocess.run([*git, *words], check=True)
+        file = home / "campaign.json"
+        file.write_text(json.dumps(EXAMPLE | {"engine": {"worktree": "engine", "libraries": "l", "switches": "s.json", "delivered": "D.md"}}))
+        builder(load(file), "gate")
+        (home / "builders/gate/RULE.md").write_text("the rule of the gate")
+        builder(load(file), "gate")
+        branch = subprocess.run([*git[:-1], str(home / "worktrees/gate"), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip()
+        ok = branch == "exp/gate" and (home / "builders/gate/RULE.md").read_text() == "the rule of the gate" and json.loads((home / "builders/gate/DELIVERY.json").read_text())["builder"] == "gate" and (home / "builders/gate/PROGRESS.md").exists()
+        bad += not ok
+        print(("ok   " if ok else "FAIL ") + "a builder's place is made once; a second call leaves what the builder wrote")
     print("campaign self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 
@@ -215,10 +258,15 @@ def self_test() -> int:
 def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
-    if not argv or argv[0] != "check" or len(argv) > 2:
+    if not argv or argv[0] not in ("check", "builder") or (argv[0] == "check" and len(argv) > 2) or (argv[0] == "builder" and len(argv) < 2):
         print(__doc__)
         return 2
     try:
+        if argv[0] == "builder":
+            c = load()
+            for name in argv[1:]:
+                print(builder(c, name))
+            return 0
         c = load(argv[1] if len(argv) == 2 else None)
     except SettingsError as e:
         print(f"NOT USABLE: {e}")
