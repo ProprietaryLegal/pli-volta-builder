@@ -18,23 +18,25 @@ optimization window after this uses it.
 | Closeness judge | For changes that move rounding; thresholds written before the data | `scripts/closeness_judge.py` |
 | Capture tool | Sends the public prompts greedily, records ids, log-probabilities, top lists, finish reason, prompt digest | write for your engine's API (`logprobs`, `top_logprobs`) |
 | Memory rehearsal | One grown chat per slot at the workload's long-tail context, its turns, cards sampled throughout | `scripts/mem_sampler.py` + a request script you write |
-| Speed cells | One request fresh and repeated text, all slots together, prompt reads at the workload's sizes, turns on a grown chat; ms per round beside tok/s | write for your API; judge with `scripts/speed_band.py` |
+| Speed cells | Cold reads at the workload's sizes, turns on a grown chat, writing by kind of text, several chats at once; ms per round beside tok/s | `scripts/bench.py` (any server with the OpenAI chat API); judge with `scripts/speed_band.py` |
+| Does it behave | Answers alone and beside others, streamed and whole, forced form, a caller that hangs up, limits refused | `scripts/server_checks.py` |
 | Pattern certification | Every regex a boot check or witness applies, run on real logs first | `scripts/log_patterns.py` |
 | Data boundary | Before every commit | `scripts/boundary_check.py` |
 
 ## Do
 
-1. Fill `window.conf` for this server: start and stop commands for an arm on the test port and for serving, the
-   health command, the command that counts Xid lines (`journalctl -k | grep -c Xid`, or `dmesg`), the check that
-   the cards are empty, timeouts measured from real boots (a timeout is a failure, not a value to raise).
+1. Fill `window.conf` for this server: start and stop commands for an arm on the test port and for serving, the health
+   command, the command that counts Xid lines (`journalctl -k | grep -c Xid`, or `dmesg`), the check that the cards
+   are empty, timeouts measured from real boots (a timeout is a failure, not a value to raise).
 2. Write the boot checks and certify every pattern on the real boot logs of phase 3 (`log_patterns.py certify`).
-3. Write the capture tool and take the ACCEPTED CAPTURE of the standing configuration: long public prompts at
-   several sizes, greedy, whole answers with finish reasons. Take it twice in one boot and check the two are
-   identical (if not, find out why before anything else).
-4. Write the rehearsal shaped on the workload (phase 0's long tail) and run it once on the standing configuration:
-   its high-water marks are the reference every later memory line uses.
+3. Write the capture tool and take the ACCEPTED CAPTURE of the standing configuration: long public prompts at several
+   sizes, greedy, whole answers with finish reasons. Take it twice in one boot and check the two are identical (if
+   not, find out why before anything else).
+4. Write the rehearsal shaped on the workload (phase 0's long tail) and run it once on the standing configuration: its
+   high-water marks are the reference every later memory line uses.
 5. Run the A/A: two boots (or two passes) of the unchanged build in one window; their spread is each speed metric's
-   band where it exceeds the 1.8 % adoption cutoff, otherwise the cutoff is. On a small test machine, also check whether two boots of the same bytes give the same answers.
+   band: what a launch cannot show. On a small test machine, also check whether two boots of the same bytes give the
+   same answers.
 6. Run the full check once on the test port, write the serving record, and move serving to the public port with
    `servedefault`. From now on a test window ends by the pair rule.
 7. CPU-test every judge and the driver (`tests/run_all.sh` shows the pattern: hand-worked expected values, never

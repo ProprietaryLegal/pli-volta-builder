@@ -1,0 +1,46 @@
+{
+  "about": {
+    "this file": "The one settings file of a campaign. Copy it, or let `cards.py setup campaign.json --state state` write a first one from what the machine shows; then correct it and run `campaign.py check`. Every `about` is for people; the tools skip it. A field that is missing or unknown is an error.",
+    "state": "Folder for locks, the ledger, the output of every run. Seen from this file. Never inside a git worktree that builders merge into."
+  },
+  "state": "state",
+  "cards": {
+    "about": {
+      "boards": "Cards with fast links to each other, by `nvidia-smi topo -m`. The numbers are those of CUDA_DEVICE_ORDER=PCI_BUS_ID. No NVLink at all: one board with every card.",
+      "fast": "Cards whose memory runs faster than the others' (a raised memory clock). May be empty. `--cards fast` asks for one of them.",
+      "builds": "Who goes first. The first build owns the cards; the others get what it leaves idle. One build: one name.",
+      "seats": "How many one-card tests of one builder may stand at the cards at a time.",
+      "longest_s": "The longest one run of each build may take, in seconds. Short for guests, so that a card comes back soon. Raise it for your own build before whole launches and the bench.",
+      "heat_stop_c": "A run is ended when one of its cards reaches this.",
+      "empty_mib": "A card with no more than this in use counts as empty. With a screen on the card: what the desktop uses.",
+      "drain_s": "After a run was frozen its cards may finish their work for so long before it is ended. Do not set it to 0.",
+      "owner_word_on_program_faults": "Empty: every new Xid line closes the door until a person opens it. With the owner's words and their date: a program's own fault (Xid 13, 31, 43) on cards that are healthy afterwards shuts out that program only.",
+      "nvidia_smi": "The command, in words. For a container or another host: the words in front of it.",
+      "kernel_log": "The command that prints the kernel's log of this boot. null: nobody looks for card errors, and every run says so."
+    },
+    "boards": {"A": [0, 1, 2, 3], "B": [4, 5, 6, 7]},
+    "fast": [],
+    "builds": ["main", "second"],
+    "seats": 3,
+    "longest_s": {"main": 290, "second": 120},
+    "heat_stop_c": 80,
+    "empty_mib": 50,
+    "drain_s": 5,
+    "owner_word_on_program_faults": "",
+    "nvidia_smi": ["nvidia-smi"],
+    "kernel_log": ["journalctl", "-k", "-b", "-q", "--no-pager", "-o", "short-iso-precise"]
+  },
+  "engine": {
+    "about": {
+      "this part": "Only for take_delivery.py. Leave the whole part out until builders deliver.",
+      "worktree": "The one engine that will be launched. Only the owner session merges into it.",
+      "libraries": "Frozen copies of the kernels' libraries, named by their sha256.",
+      "switches": "The one list of everything that is switched on (templates/switches.json).",
+      "delivered": "A page with one line for each delivery, written by the tool."
+    },
+    "worktree": "engine",
+    "libraries": "libraries",
+    "switches": "switches.json",
+    "delivered": "DELIVERED.md"
+  }
+}

@@ -2,9 +2,12 @@
 
 **Entry:** a ranked candidate list (phase 5) and a working harness (phase 4).
 
-**Goal:** turn candidates into proven, serving improvements, one change per boot, fast, without trading away
-quality. The owner's order for this loop: prioritize the fastest, biggest gains and run; switch on what is proven;
-go as fast as possible but do not sacrifice the quality of optimizations.
+**First choose the way.** More than a handful of ideas, or ideas that one card can judge (kernels, sums, transfers, a
+step's own work): the staged campaign, `../staged-campaign.md`, not this page. This page is for the few settings that
+only a whole server can judge (chunk size, memory limits, cache release, scheduler), one change per boot.
+
+**Goal:** turn candidates into proven, serving improvements, fast, without trading away quality: the largest gains
+first, and what is proven is switched on.
 
 ## For each candidate, in rank order
 
@@ -14,23 +17,23 @@ go as fast as possible but do not sacrifice the quality of optimizations.
    predictions with their basis, the "never met a server" list.
 3. **Default-off switch.** The new path behind an environment switch, off by default; the off path proven unchanged
    (identity against the accepted capture with the switch off). The engine change lives as a kit (`kit/<NAME>/`:
-   `apply.sh`, `rollback.sh`, `MANIFEST` with base and new sha256 of every file), applied only to the build's own
-   tree while nothing serves from it, and to BOTH the installed site-packages and the source tree if the engine
-   imports one and the build keeps the other.
+   `apply.sh`, `rollback.sh`, `MANIFEST` with base and new sha256 of every file), applied only to the build's own tree
+   while nothing serves from it, and to BOTH the installed site-packages and the source tree if the engine imports one
+   and the build keeps the other.
 4. **CPU tests through the real entry point.** Test the code path the server runs (the scheduler's real loop, the
-   loader the engine calls, the API server's renderer), not a helper beside it. Expected values from arithmetic,
-   a specification or a real observation, never recorded from the code under test. Certify the kit's new log lines
+   loader the engine calls, the API server's renderer), not a helper beside it. Expected values from arithmetic, a
+   specification or a real observation, never recorded from the code under test. Certify the kit's new log lines
    against every pattern of the driver.
 5. **Small-machine rehearsal** if one exists: does it boot, does it log what the checks read, does it keep identity
    inside one boot, which way does speed move. It reorders the big window; it proves nothing.
 6. **The window.** `off` (this window's reference), then one boot per variant on the test port, each judged against
    `off`'s same cells; a failed boot is stopped and the chain goes on; the way back by the pair rule.
-7. **Adopt.** A variant that passed alone joins an `adopt` boot with every other passing variant; adopt passes ->
-   the window ends serving that configuration, the record is rewritten, the docs updated in one commit (README
-   figures, measurements, changelog, lever table, AGENTS section 0). Rounding-moving variants are judged by their
-   closeness lines and are never part of an identity adopt.
-8. **Record wins and losses** with numbers in the lever table and the result amendment. A loss recorded saves the
-   next session from re-proposing it.
+7. **Adopt.** A variant that passed alone joins an `adopt` boot with every other passing variant; adopt passes -> the
+   window ends serving that configuration, the record is rewritten, the docs updated in one commit (README figures,
+   measurements, changelog, lever table, AGENTS section 0). Rounding-moving variants are judged by their closeness
+   lines and are never part of an identity adopt.
+8. **Record wins and losses** with numbers in the lever table and the result amendment. A loss recorded saves the next
+   session from re-proposing it.
 
 ## Automation
 
@@ -43,8 +46,8 @@ each candidate before it enters the ladder. Its design and gates: `../hill-climb
 
 - Batch variants that are ready into one window; do not hold a ready variant for one that is hours away.
 - Use the small test machine and CPU helpers in parallel (within the owner's number), the big machine for windows.
-- A failed or inconclusive round is the next hypothesis: name the cause, fix the cause (often the probe or the
-  judge, not the change), run again next window. No round limit. No new gate for each failure.
+- A failed or inconclusive round is the next hypothesis: name the cause, fix the cause (often the probe or the judge,
+  not the change), run again next window. No round limit. No new gate for each failure.
 - A test exists to decide something. Do not re-prove a known result window after window; once a lever is decided,
   record it and move to the next. Search for the next lever (phase 9) rather than re-measuring the last one more
   precisely.
@@ -68,6 +71,6 @@ from which record), the changelog.
 
 ## Gate
 
-There is no gate out of this phase: it repeats. Go to phase 7 when the top candidate is a kernel, phase 8 at the
-review points, phase 9 when the ranked list's remaining items are each worth less than the band (the 1.8 % cutoff or
-the A/A spread, whichever is larger).
+There is no gate out of this phase: it repeats. Go to the staged campaign when the candidates are kernels or many, to
+phase 8 at the review points, to phase 9 when what is left on the ranked list cannot be shown in a server and one card
+cannot judge it either.

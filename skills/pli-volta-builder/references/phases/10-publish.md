@@ -18,19 +18,43 @@
 | `research/` | The research copied in with origin and sha256 per file (`PORT-MANIFEST.tsv`) |
 | `CREDITS.md`, `LICENSE`, `NOTICE` | Every upstream used, by public handle and link; licences of copied files |
 
+## In this order
+
+1. The finished build has been benched on a quiet machine (`../staged-campaign.md`, stage 6). `results.json` of that
+   bench is the only source of figures.
+2. **Pages from templates:** `PAGE.template.md` with marks in double braces (the figure's name, a colon, its format),
+   filled by `fill_page.py fill` from the bench's file and one of your own (date, commit, sizes, scores).
+   `fill_page.py check` finds what is still open. What waits for a figure is an open mark, never a guess.
+3. **The older version stays reachable in the same repository**, so that nobody who follows it is lost: a branch and a
+   tag with its last commit, one line in the README that says what it was and where it is now. Look first whether the
+   repository has been renamed for this already.
+4. **A fresh clone** in an empty folder, its README followed word by word, by somebody or something that knows none of
+   your paths; the server it starts answers.
+5. **Weights** that are your own go up with a full card (`templates/MODEL-CARD.template.md`): made from what, how,
+   scores beside the original, how to run, limits, licence, checksums. The weights' page links to the code's page and
+   the code's page to the weights; open both links afterwards in a browser that is not logged in.
+6. **The privacy page** (`templates/PRIVACY.md`): the machine's check, then a reader who did not write any of it.
+7. The push, in one go, on the owner's word; then read the public page as a stranger would and see that clone,
+   download and pictures work.
+8. **A post** only if the owner wants one, drafted from `templates/POST.template.md`, sent by the owner. One post may
+   cover two builds; it then waits until both are benched, and each stands on its own figures.
+
 ## Publishing (only on the owner's word)
 
 1. A separate public tree: never push a private working repository's history.
 2. Leave out: host names, private paths, IP addresses, GPU identifiers, session and agent names, credentials, e-mail
-   addresses, user or client text, generated model text, figures about anyone's real traffic, per-expert usage
-   counts, logs, weights, captures. Describe hardware generically ("a twelve-V100 server").
-3. **Push the complete package.** Someone with the stated hardware clones the repository, follows its README alone and has a running server. In it, or
-   fetched by its own scripts from a pinned public address with a checksum: the engine's whole source (never only patches or kits over a tree nobody
-   else has), the kernels' source with their build, the download and conversion of the weights, settings, install, start, stop, a smoke test; one command for
-   each step, or one for all. A missing card, driver, file or too little memory gives one plain sentence. A page of things not published may list extras,
-   never something the build needs. How to do it right: write the commands first, then run them in a fresh clone in an empty container with none of your
-   paths, compare the kernels built there with the ones that serve, and start that clone on the cards; what was not run is said in the README. A build whose
-   weights or engine can no longer be had, or that was replaced, says so in one sentence at the top and names its replacement.
+   addresses, user or client text, generated model text, figures about anyone's real traffic, per-expert usage counts,
+   logs, weights, captures. Describe hardware generically ("a twelve-V100 server").
+3. **Push the complete package.** Someone with the stated hardware clones the repository, follows its README alone and
+   has a running server. In it, or fetched by its own scripts from a pinned public address with a checksum: the
+   engine's whole source (never only patches or kits over a tree nobody else has), the kernels' source with their
+   build, the download and conversion of the weights, settings, install, start, stop, a smoke test; one command for
+   each step, or one for all. A missing card, driver, file or too little memory gives one plain sentence. A page of
+   things not published may list extras, never something the build needs. How to do it right: write the commands
+   first, then run them in a fresh clone in an empty container with none of your paths, compare the kernels built
+   there with the ones that serve, and start that clone on the cards; what was not run is said in the README. A build
+   whose weights or engine can no longer be had, or that was replaced, says so in one sentence at the top and names
+   its replacement.
 4. Every number labelled; a configuration that was not accepted says its quality is not established; no sentence
    claims a test mirrors anyone's real use.
 5. Third parties by public handle, linked, with what is theirs stated plainly.

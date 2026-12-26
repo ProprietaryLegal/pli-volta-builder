@@ -1,0 +1,47 @@
+{
+  "about": {
+    "this file": "Everything that is switched on, in one list. take_delivery.py adds to it; `switches.py check`, `table`, `arms` and `halve` read it. The two switches below are an example: replace them.",
+    "base": "What serves today, as environment lines of the server. Every launch has it.",
+    "memory": "What a card has left under the owner's line with `base` alone, in MiB, on the fullest card.",
+    "group": "`same`: the answers stay to the last bit. `moves`: the last bit moves, or other drafts are accepted.",
+    "card_mib": "Card memory the switch takes while it serves (0 if none; negative if it gives memory back).",
+    "saves_ms": "What its test on a card promised: ms of a decode round, of one turn of a chat, of 1,000 tokens read cold. The whole server decides what it is worth.",
+    "shown": "The report that shows it: bytes, broken builds, laps."
+  },
+  "base": {
+    "ENGINE_SETTING_THAT_SERVES_TODAY": "1"
+  },
+  "memory": {
+    "room_mib": 1200
+  },
+  "switches": [
+    {
+      "name": "EXAMPLE_FAST_GATE",
+      "on": "1",
+      "off": "0",
+      "group": "same",
+      "by": "gate",
+      "commit": "0000000",
+      "needs": [],
+      "refuses": [],
+      "libraries": {},
+      "card_mib": 0,
+      "shown": "builders/gate/REPORT.md",
+      "saves_ms": {"round": 0.12, "turn": 0, "read": 0}
+    },
+    {
+      "name": "EXAMPLE_ROUNDED_SUM",
+      "on": "1",
+      "off": "0",
+      "group": "moves",
+      "by": "sums",
+      "commit": "0000000",
+      "needs": ["EXAMPLE_FAST_GATE"],
+      "refuses": [],
+      "libraries": {},
+      "card_mib": 64,
+      "shown": "builders/sums/REPORT.md",
+      "saves_ms": {"round": 0, "turn": 1.5, "read": 0.8}
+    }
+  ]
+}

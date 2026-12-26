@@ -5,13 +5,19 @@ log's last entries. Keep it to one screen.
 
 ## Now
 - Phase: <0-10> (<name>). Next step: <one line, with the command or file>.
-- Serving: <yes/no>, configuration <name>, port <serve port>, since <time>, from serving record <digest> (MATCH/STALE).
+- Serving: <yes/no>, configuration <name>, port <serve port>, since <time>, from serving record <digest>
+  (MATCH/STALE).
 - Test port: <port>, in use by <nothing / window TAG arm ARM>.
 - Window running: <none / TAG, chain, started at>.
 - Xid count at last read: <n> (<time>).
+- Campaign: <none / folder>; stage <0-8>; <n> switches in `switches.json`, <n> builders at work, <n> ideas waiting;
+  next event <what, hour>.
+- Benched: <no / date, folder of the formal bench>. Promised by part tests only: <ms a round, ms a turn, ms per 1,000
+  tokens read>.
 
 ## Objectives, bars and standing permissions (phase 0; the owner's words, dated)
-- What matters first: <decode / thinking decode / prompt reading / first token / several together / context / quality>.
+- What matters first: <decode / thinking decode / prompt reading / first token / several together / context /
+  quality>.
 - Bars: one-request decode <tok/s>; minimum context <tokens>; default concurrency <n> and the single-request cost
   accepted for it <percent>.
 - Standing permissions: <"test windows need no ask" (date)>, <"install what passes, in this order" (date, limits)>,
@@ -37,8 +43,8 @@ log's last entries. Keep it to one screen.
 - Model: <name, revision>; formats: <...>; layout: <stages x TP, cuts, residency>.
 
 ## Workload shape (phase 0; aggregates only)
-- Prompt length p50/p90/max: <...>; new tokens per turn p50/p90: <...>; generated tokens per task: <...>;
-  concurrency shares: <...>; prefix continuation share: <...>. Source: <measured / assumed>.
+- Prompt length p50/p90/max: <...>; new tokens per turn p50/p90: <...>; generated tokens per task: <...>; concurrency
+  shares: <...>; prefix continuation share: <...>. Source: <measured / assumed>.
 
 ## Standing configuration and figures
 - Kit <name/commit>, profile <file>, switches <...>, slots <n>, context <n>, memory limit <MiB>.

@@ -1,9 +1,15 @@
 # Lessons: what failed, and what each taught
 
 Told generically. Every lesson happened in the campaigns that built DeepSeek-V4.1-Flash servers on Tesla V100 cards
-(Volta sPLIt, Volta Max uPLIft and Volta 8X AmPLIfy on eight cards in two stages, Volta 12X AmPLIfy on twelve in three),
-unless it says UPSTREAM. Figures are MEASURED on those servers unless labelled. Read this before you design a harness or a window;
-each lesson is already encoded in a rule (`standing-rules.md`) or a script.
+(Volta sPLIt, Volta Max uPLIft and Volta 8X AmPLIfy on eight cards in two stages, Volta 12X AmPLIfy on twelve in
+three), unless it says UPSTREAM. Figures are MEASURED on those servers unless labelled. Read this before you design a
+harness or a window; each lesson is already encoded in a rule (`standing-rules.md`) or a script.
+
+## Contents
+Checks that had never met a real log · Judges that passed what they should not · A cache wrong only at its edge · A dozen
+builders at once · The same kernel, alone and in a layer · An idea that had already arrived by another way · The
+workload's weights · A prediction halved, then confirmed · Right at two stages, wrong at three · Same bytes, different
+answers on a small test bed · Microbenchmarks mislead in both directions · Other lessons, briefly · The road to the builds
 
 ## Checks that had never met a real log
 
@@ -20,39 +26,77 @@ Five stops of this kind in one campaign. A CPU test with synthetic logs found no
 
 ## Judges that passed what they should not
 
-- **The equality judge compared answers only through the shorter one.** An answer cut short of its reference
-  counted as identical. An independent review removed one token from each of twelve real reference answers and the
-  judge said "identical 12 of 12". The historical identity results were re-checked on whole sequences (they stood),
-  and both judges were made strict: equal length, equal key set, a missing, extra or repeated key INCONCLUSIVE.
+- **The equality judge compared answers only through the shorter one.** An answer cut short of its reference counted
+  as identical. An independent review removed one token from each of twelve real reference answers and the judge said
+  "identical 12 of 12". The historical identity results were re-checked on whole sequences (they stood), and both
+  judges were made strict: equal length, equal key set, a missing, extra or repeated key INCONCLUSIVE.
   `scripts/identity_judge.py` is that judge.
-- **A set judge passed with cells missing.** One acceptance line passed with one of four required read sizes
-  measured; a mixed-turn aggregate counted turns of unknown prefix status as hits; a repeat check compared text
-  digests instead of token ids. Fixed by a full expected key set per variant and "unknown is INCONCLUSIVE".
+- **A set judge passed with cells missing.** One acceptance line passed with one of four required read sizes measured;
+  a mixed-turn aggregate counted turns of unknown prefix status as hits; a repeat check compared text digests instead
+  of token ids. Fixed by a full expected key set per variant and "unknown is INCONCLUSIVE".
 - **A speed floor accepted one pass of two.** The floor must say which passes it needs.
-- **A test that could not see the part it judged** (UPSTREAM, [KernelBench](https://github.com/Infatoshi/kernelbench.com)).
-  Attention moved the output of its decode problem by about 0.1 %, so kernels with wrong attention passed. Cases
-  in which attention carries the output failed 11 of 40. `scripts/kernel_judge.py` asks for the broken kernels first.
+- **A test that could not see the part it judged** (UPSTREAM,
+  [KernelBench](https://github.com/Infatoshi/kernelbench.com)). Attention moved the output of its decode problem by
+  about 0.1 %, so kernels with wrong attention passed. Cases in which attention carries the output failed 11 of 40.
+  `scripts/kernel_judge.py` asks for the broken kernels first.
 
 ## A cache that was wrong only at its edge
 
-The API server re-tokenized the whole rendered prompt on every request: about 2 microseconds per token on
-the serving host's CPU, a quarter of a second at 120,000 tokens before the scheduler even saw the request (MEASURED
-on CPU with the build's own tokenizer). A prefix token cache reused the ids of the longest shared prefix up to the
-last special token and tokenized only the rest. Its tests passed (209 of 209 cuts at special tokens, 80 of 80
-continued requests). An independent review then edited a message AT the delimiter: the cache hit, returned the
-right NUMBER of ids and the wrong SEQUENCE. A line that compared `prompt_tokens` counts could never have seen it.
-The repair: a cut is usable only if the whole special token lies in the text both prompts share, and the cache
-checks the tokenizer's premises at start (added tokens matched on raw text first, none strips neighbours, empty
-normalizer) and refuses the switch otherwise. Proof: a fuzz of 3,200 chained edits, most within a few characters of
-a delimiter, 0 sequences different from a full encode. Lessons: test edits at the boundary, compare whole id
-sequences, and require real hits in the verify run (a run of misses compares a full encode with itself).
+The API server re-tokenized the whole rendered prompt on every request: about 2 microseconds per token on the serving
+host's CPU, a quarter of a second at 120,000 tokens before the scheduler even saw the request (MEASURED on CPU with
+the build's own tokenizer). A prefix token cache reused the ids of the longest shared prefix up to the last special
+token and tokenized only the rest. Its tests passed (209 of 209 cuts at special tokens, 80 of 80 continued requests).
+An independent review then edited a message AT the delimiter: the cache hit, returned the right NUMBER of ids and the
+wrong SEQUENCE. A line that compared `prompt_tokens` counts could never have seen it. The repair: a cut is usable only
+if the whole special token lies in the text both prompts share, and the cache checks the tokenizer's premises at start
+(added tokens matched on raw text first, none strips neighbours, empty normalizer) and refuses the switch otherwise.
+Proof: a fuzz of 3,200 chained edits, most within a few characters of a delimiter, 0 sequences different from a full
+encode. Lessons: test edits at the boundary, compare whole id sequences, and require real hits in the verify run (a
+run of misses compares a full encode with itself).
+
+## A dozen builders at once (the campaign of December 2026)
+
+What went wrong in the first staged campaign, and what `staged-campaign.md` and the tools do about it now.
+
+| What happened | What it cost | Now |
+|---|---|---|
+| A card with an error line nobody had looked at was handed out again and again | eight tests of eight builders in a minute | the door closes on a new line, and one program's fault shuts out that program, not the card |
+| One builder's stream of short tests held seven of twelve cards | the others waited | seats a builder |
+| A four-card test waited beside a stream of one-card tests | 9 and 28 minutes | next in line for a board after ten seconds, and what comes free is kept for it |
+| Tests waiting for a card asked `nvidia-smi` every second, 47 of them; stand-ins for four cards spun in loops, 160 threads at once | the processors were so full that every test and every compile took a multiple | only the first in line asks; waits sleep |
+| Searches from the root of the machine | one core each for 22 and 39 minutes | the common orders say where things lie |
+| A merge changed files under a running test suite | a red suite that meant nothing | the suite runs on a frozen copy |
+| In a four-card test one card's part gave up; the other three waited for its packets until their trap | a card error line (Xid 43) | a part that fails goes on sending until the others are through; the door ends a test by freezing all of it, letting the cards finish, then ending it |
+| A kernel broken on purpose read outside its memory, on a card | a card error line (Xid 31) | faults that make a wrong address or an endless wait stay on the processors |
+| The launch with everything on would have refused its own start: every test had used a small invented value where the served profile has a large one | nothing, because somebody who built none of it read the joined engine first | the joined reading and the rehearsal with the served profile's own values, before the first launch |
+| A switch that prepares itself from what the first run saw does nothing until the second start; its tests passed, for the answers were the same | times taken after the first start would have shown no gain | the order of launches: start, run every size once, start again, then time; every switch says in the log that it is on |
+| The first launch with everything on loaded and warmed up, and then a *checking tool* stopped it: the tool knew only the old layout of the weights | one launch | the tools are rehearsed with the new form too, on the server's own words from a log |
+| The rule for small gains changed in the middle of the day | finished gains had been put aside as too small | one page of common orders, changes at its top, and what the old rule threw out is looked at again |
+| A checker ran on a board while a trace of another board was taken; both hang on one PCIe switch | a trace that showed links three to ten times too slow, and a search for a broken link | timed runs keep the neighbour board empty |
+
+## The same kernel, alone and in a layer
+
+Four dense programs of a six-row step, written small (13 KB instead of 48), were 4 microseconds slower than the old
+ones when both ran alone and warm, and 20 faster in a whole replayed layer. The other way round, a fused attention
+kernel that looked slower on the bench saved 2.7 to 3.0 % of a round in the server. Both times the bench had shown the
+kernel with its program and its data already in the caches. Since then only a whole replayed layer decides, and the
+cause (a layer's programs do not fit the instruction cache, and its weights empty the second cache) is an idea list of
+its own.
+
+## An idea from another build that had already arrived by another way
+
+An author upstream reported a large gain from reads that do not push others out of the cache. Rebuilt here it gave
+353.7 -> 349.3 microseconds a layer, and nearly all of that (349.5) came from one library multiply that got its own
+small kernel along the way. The upstream figure was right for its build; ours had met the same bottleneck before with
+smaller programs. So: rebuild the idea, but split the change into its halves and time each, and keep the half that
+gains.
 
 ## The workload's weights were wrong
 
 The first ranking weighted a task as (requests per task) x (median answer length) and concluded decode was a small
-share. The review counted generated tokens per task directly (reasoning included) and found them far
-above that product: one request's decode round became the largest item, and each millisecond off a round is worth
-seconds per task. Rule: units per task come from the workload's measured totals, not from products of medians.
+share. The review counted generated tokens per task directly (reasoning included) and found them far above that
+product: one request's decode round became the largest item, and each millisecond off a round is worth seconds per
+task. Rule: units per task come from the workload's measured totals, not from products of medians.
 
 ## A prediction halved by interval analysis, then confirmed on the cards
 
@@ -67,40 +111,41 @@ Lesson: intersect intervals; never compare totals of overlapping things.
 ## A scheduler that was right at two stages and wrong at three
 
 The first three-stage boot answered wrongly: 15 of 15 answers differed, junk from token 1. Running the real engine
-loop on CPU found it: under synchronous scheduling nothing spaced a request's decode steps by the pipeline depth;
-at two stages the call sequence happened to arrive on time, at three the first stage embedded the previous request's
-tokens. Fix: a request's next decode step waits `pp_size` steps; a stall guard of `max(2, pipeline depth)`. A CPU
-test of the call sequence (17 of 28 cases fail before the fix, all pass after) now guards it. Lesson: when a layout
-changes depth, re-derive every timing assumption; run the real loop on CPU before a card.
+loop on CPU found it: under synchronous scheduling nothing spaced a request's decode steps by the pipeline depth; at
+two stages the call sequence happened to arrive on time, at three the first stage embedded the previous request's
+tokens. Fix: a request's next decode step waits `pp_size` steps; a stall guard of `max(2, pipeline depth)`. A CPU test
+of the call sequence (17 of 28 cases fail before the fix, all pass after) now guards it. Lesson: when a layout changes
+depth, re-derive every timing assumption; run the real loop on CPU before a card.
 
 ## Same bytes, different answers on a small test bed
 
 On a one-stage four-card bed with experts partly in host memory, two boots of the same engine bytes gave different
-greedy tokens on three of five kinds of prompt; inside one boot everything repeated exactly. Comparing a change
-across boots there read as "the change alters answers" and cost three boots. Rule: boot the same bytes twice before
-judging identity across boots; if they differ, judge the change inside one boot (a pause switch: off, on, off, on).
-The large build repeated across boots; check yours.
+greedy tokens on three of five kinds of prompt; inside one boot everything repeated exactly. Comparing a change across
+boots there read as "the change alters answers" and cost three boots. Rule: boot the same bytes twice before judging
+identity across boots; if they differ, judge the change inside one boot (a pause switch: off, on, off, on). The large
+build repeated across boots; check yours.
 
 ## Microbenchmarks mislead in both directions
 
 A decode kernel predicted 0.03 ms by its microbenchmark saved 0.42 ms end to end; a fused plan slightly slower in its
 microbenchmark saved 0.36 ms in an ABBA run. Under graph replay, kernels start about 0.3 microseconds apart and
-profiled small kernels read about 1.8 times long: size a fusion from the kernel time it removes. Only the end-to-end
-ABBA decides; never drop a lever on a microbenchmark alone.
+profiled small kernels read about 1.8 times long: size a fusion from the kernel time it removes. Never adopt or drop a
+lever on a kernel timed alone: a whole replayed layer with laps decides, and the server with everything on has the
+last word.
 
 ## Other lessons, briefly
 
 - **More slots are not more speed when a step carries one request.** Four slots gave about the same sum as three on
   the pipelined build; the fourth slot's value is keeping a fourth chat's context warm. Sum of per-request rates is
   not elapsed throughput: report both.
-- **A rule mis-scaled to its reference closed a good arm.** A closeness line copied from a two-stage reference onto
-  a three-stage arm could not be met by construction. Lines are written against a reference the arm can meet.
-- **A setting that won on one build lost on another.** Releasing cached memory less often gained 10 to 13 % of prompt speed
-  on twelve cards and left a card 65 MiB from its limit on eight. Re-test an adopted lever on each layout.
-- **A sensor log with holes.** On power-limited cards the clock moves during a long read; the first monitor missed up to
-  36 % of one. Check what the monitor misses, and start compared reads from like card temperatures.
-- **A cache release at 512 rows lost**: same memory peak, larger turns' first token twice as slow. Losses are
-  recorded with numbers so nobody re-proposes them.
+- **A rule mis-scaled to its reference closed a good arm.** A closeness line copied from a two-stage reference onto a
+  three-stage arm could not be met by construction. Lines are written against a reference the arm can meet.
+- **A setting that won on one build lost on another.** Releasing cached memory less often gained 10 to 13 % of prompt
+  speed on twelve cards and left a card 65 MiB from its limit on eight. Re-test an adopted lever on each layout.
+- **A sensor log with holes.** On power-limited cards the clock moves during a long read; the first monitor missed up
+  to 36 % of one. Check what the monitor misses, and start compared reads from like card temperatures.
+- **A cache release at 512 rows lost**: same memory peak, larger turns' first token twice as slow. Losses are recorded
+  with numbers so nobody re-proposes them.
 - **Async scheduling on a two-stage V100 pipeline cost a third of decode speed** (UPSTREAM, 1Cat-vLLM issue #852).
 - **A reference arm must use the build's own engine**, or a "difference" may be the engine copy, not the change.
 - **Upstream was re-built by accident.** One campaign wrote an FP8-dense patch that duplicated an open upstream pull
@@ -112,37 +157,43 @@ ABBA decides; never drop a lever on a microbenchmark alone.
 
 From the PLI Labs public repositories; each step links to its record.
 
-1. **A general engine first** ([deepseek-v4-flash-v100](https://github.com/ProprietaryLegal/deepseek-v4-flash-v100):
-   a llama.cpp recipe for DeepSeek-V4-Flash on V100s, with quantized-KV fixes). It ran, which was the point at the
-   time. Taught: a general engine's layer split across many old cards leaves the cards' fast paths unused; look for a
-   fork built for the card before tuning a general one.
-2. **The card's own fork, on one board**
-   ([swift-1.5-v100](https://github.com/ProprietaryLegal/swift-1.5-v100): a Qwen3.8-27B-family model on four V100s
-   with the stock 1Cat-vLLM wheel). Taught: the Volta fork's documented recipe works as published; tensor parallel
-   inside one NVLink board, never across boards; a vendor's mixed-precision export can load with no conversion when
-   the fork already supports it.
+1. **A general engine first** ([deepseek-v4-flash-v100](https://github.com/ProprietaryLegal/deepseek-v4-flash-v100): a
+   llama.cpp recipe for DeepSeek-V4-Flash on V100s, with quantized-KV fixes). It ran, which was the point at the time.
+   Taught: a general engine's layer split across many old cards leaves the cards' fast paths unused; look for a fork
+   built for the card before tuning a general one.
+2. **The card's own fork, on one board** ([swift-1.5-v100](https://github.com/ProprietaryLegal/swift-1.5-v100): a
+   Qwen3.8-27B-family model on four V100s with the stock 1Cat-vLLM wheel). Taught: the Volta fork's documented recipe
+   works as published; tensor parallel inside one NVLink board, never across boards; a vendor's mixed-precision export
+   can load with no conversion when the fork already supports it.
 3. **A community engine for a new model**
    ([deepseek-v4.1-v100](https://github.com/ProprietaryLegal/deepseek-v4.1-v100): a 1Cat-vLLM-based engine by
    philbert440 with EXL3 experts, two stages of four cards). Taught: start a new model from the person who already
    brought it up on the card; host memory can hold what does not fit (lookup tables resident in RAM); old hosts show
    hardware faults under this load (PCIe completion-timeout resets, memory errors that stopped at a lower memory
    speed), so the hardware phase is not optional.
-4. **Moving when upstream moves** ([Volta sPLIt](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4/tree/volta-split-1017):
+4. **Moving when upstream moves**
+   ([Volta sPLIt](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4/tree/volta-split-1017):
    1Cat-vLLM's own complete package for the model, #1277, ported to two stages; the engine the later builds descend
-   from). Taught: when the fork ships a complete package for your model, porting it can be worth more than any
-   lever on the engine you were tuning; re-check for that at every research pass.
-5. **Precision where it counts** ([Volta Max uPLIft](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4)):
-   the experts that carry most decode routes at the higher precision, the rest compressed. Taught: measured expert
-   use beats uniform compression when memory is short (`expert-promotion.md`), and closeness must be measured
-   against the full higher-precision model with the reference's own repeat as the noise floor.
-6. **Exact precision with host memory** ([Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100)):
-   every expert at the higher precision, the less-used read from host memory. Taught: an exact layout that is slow
-   is still valuable as the quality reference for the faster ones.
-7. **More cards** ([Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/Volta-12X-AmPLIfy-DeepSeek-V4.1-Flash-1214-NVFP4-12xV100-SXM2-PP3xTP4): twelve V100s in three stages, every expert at the higher precision on the
-   cards). Taught: when the answer to "does not fit" is more memory, a deeper pipeline brings its own correctness
-   work (the scheduling lesson above) and its own time budget.
-8. **A new model version, and its engine carried back** ([Volta 8X AmPLIfy](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4)):
-   the twelve-card engine for DeepSeek-V4.1-Flash-1214 on eight cards with a 2.8-bit community pack. Taught: a kernel for the
-   exact row count of a drafted step (six) was the largest gain (+22 % writing), and most of the settings carried over.
+   from). Taught: when the fork ships a complete package for your model, porting it can be worth more than any lever
+   on the engine you were tuning; re-check for that at every research pass.
+5. **Precision where it counts**
+   ([Volta Max uPLIft](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4)):
+   the experts that carry most decode routes at the higher precision, the rest compressed. Taught: measured expert use
+   beats uniform compression when memory is short (`expert-promotion.md`), and closeness must be measured against the
+   full higher-precision model with the reference's own repeat as the noise floor.
+6. **Exact precision with host memory**
+   ([Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100)): every expert
+   at the higher precision, the less-used read from host memory. Taught: an exact layout that is slow is still
+   valuable as the quality reference for the faster ones.
+7. **More cards**
+   ([Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/Volta-12X-AmPLIfy-DeepSeek-V4.1-Flash-1214-NVFP4-12xV100-SXM2-PP3xTP4):
+   twelve V100s in three stages, every expert at the higher precision on the cards). Taught: when the answer to "does
+   not fit" is more memory, a deeper pipeline brings its own correctness work (the scheduling lesson above) and its
+   own time budget.
+8. **A new model version, and its engine carried back**
+   ([Volta 8X AmPLIfy](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4)):
+   the twelve-card engine for DeepSeek-V4.1-Flash-1214 on eight cards with a 2.8-bit community pack. Taught: a kernel
+   for the exact row count of a drafted step (six) was the largest gain (+22 % writing), and most of the settings
+   carried over.
 
 Every step was a separate build with its own tree and repository; none was an edit of the one that served.

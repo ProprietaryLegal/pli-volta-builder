@@ -1,6 +1,6 @@
 interface:
   display_name: "PLI Volta Builder"
-  short_description: "Build and optimize LLM serving on V100 and older GPUs"
-  default_prompt: "Use $pli-volta-builder to build and optimize this model on my V100 cards, phase by phase."
+  short_description: "Run a large model on V100 and older NVIDIA cards, and make it fast"
+  default_prompt: "Use $pli-volta-builder: read the state of this build (or take stock, if there is none) and go on with the next step."
 policy:
   allow_implicit_invocation: true

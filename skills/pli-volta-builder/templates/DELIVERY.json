@@ -1,0 +1,34 @@
+{
+  "about": {
+    "this file": "A builder's finished work, one file beside REPORT.md. Run `take_delivery.py check DELIVERY.json` before you report; the owner session runs `take`. It goes in whole or not at all.",
+    "commit": "On your own branch, on top of the engine everybody started from. Only what the switch needs.",
+    "words": "One sentence for the owner of the machine: what gets faster and why. No code names.",
+    "libraries": "Name of the file the engine loads: where it lies now (seen from this file) and the sha256 of the file you tested. Not a file you built again afterwards.",
+    "switches": "Fields as in switches.json; `libraries` lists names from above. `off` is what turns it off completely.",
+    "doubts": "What you did not test, what surprised you, what an unlucky neighbour switch could break. `none` only if it is true."
+  },
+  "builder": "gate",
+  "commit": "0000000",
+  "words": "The four small programs that choose the experts of a step are one now, so every written word comes a little sooner.",
+  "libraries": {
+    "fast_gate.so": {
+      "from": "build/fast_gate.so",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "switches": [
+    {
+      "name": "FAST_GATE",
+      "on": "1",
+      "off": "0",
+      "group": "same",
+      "needs": [],
+      "refuses": [],
+      "libraries": ["fast_gate.so"],
+      "card_mib": 0,
+      "shown": "builders/gate/REPORT.md",
+      "saves_ms": {"round": 0.12, "turn": 0, "read": 0}
+    }
+  ],
+  "doubts": "Tested at one and six rows; two chats in one step were not tried. The saving in a turn is an estimate."
+}

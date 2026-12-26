@@ -14,8 +14,8 @@ UNVERIFIED (check before relying on it).
 **Rule: upstream-overlap check before any build.** Every plan row, window arm and helper brief lists the rows of this
 section it touches and says, for each: adopted, partly, not, or duplicates (naming our patch). If the engine fork or a
 kernel repository already built or measured it, start from their code and number. Never answer a capability question
-from first principles without reading this section. If a brief is more than a week old, re-list the open pull
-requests first.
+from first principles without reading this section. If a brief is more than a week old, re-list the open pull requests
+first.
 
 ### 0.1 Lineage and authorship
 ### 0.2 The model and the standing configuration (with MEASURED figures and their conditions)
@@ -30,12 +30,13 @@ requests first.
 
 ## 1. The host and this build's place on it
 Own tree (never write another build's tree); boards and order; select cards by UUID in private config, never print
-one; the crash rule; power and clocks are the owner's.
+one; every test on a card goes through `cards.py run` with `<campaign.json>`; the crash rule, and the owner's standing
+word on a program's own fault if there is one; power and clocks are the owner's.
 
 ## 2. Data boundary
 Never commit or copy into the repository: weights, wheels, captures, prompts, generated text, user material, logs,
-tokens or keys, GPU identifiers, traffic figures other than aggregates. Run the boundary check before every commit
-and push.
+tokens or keys, GPU identifiers, traffic figures other than aggregates. Run the boundary check before every commit and
+push.
 
 ## 3. Git
 Who commits and pushes (the owner), branches for helpers, explicit paths only, no `git add -A`, no stash.
@@ -49,9 +50,12 @@ The standing configuration changes only by a PLAN amendment, written before its 
 changelog, section 0.2 and the lever table in one commit; the serving record becomes stale. Engine changes only as
 kits; every new switch default-off; a kit's CPU test goes through the server's real entry point.
 
+In a staged campaign: a switch is proven alone on a card, delivered (`DELIVERY.json`), merged at once by the owner
+session, and meets the server together with all others; `switches.json` is the one list of what is on.
+
 ## 6. Operating rules
-6.0 What the build is optimized for (the workload's shape, aggregates only, and the owner's words on priorities).
-6.1 Rules (one owner; the owner's word for installs; rule before data; patterns meet a real log first; nothing booted
+6.0 What the build is optimized for (the workload's shape, aggregates only, and the owner's words on priorities). 6.1
+Rules (one owner; the owner's word for installs; rule before data; patterns meet a real log first; nothing booted
 twice; the stop rules; public text only in test prompts; the pair rule; ports; the "never met a server" list; times
 from the clock; users' notice; test windows need no permission; crash rule; never edit a running script).
 

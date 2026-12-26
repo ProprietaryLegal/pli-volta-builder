@@ -34,6 +34,9 @@ default-off), the kit's MANIFEST.
 ## 8. Steps
 The windows in order, each with its chain and what it ends serving.
 
+For many kernels or other exact changes: a staged campaign instead of a row of windows (`IDEAS.md`, `ORDERS.md`, `switches.json`, `LAUNCHES.md`); this
+section then names the campaign's folder and its end.
+
 ## 9. Acceptance rule (fixed <date -u>, before any data) and amendments
 
 Numbered lines, each with its judge and what PASS / FAIL / INCONCLUSIVE mean. INCONCLUSIVE is never a pass.
@@ -46,7 +49,7 @@ Numbered lines, each with its judge and what PASS / FAIL / INCONCLUSIVE mean. IN
   boot.
 - THE LINES (each against `off`'s same cells; a missing cell is INCONCLUSIVE; strict judges):
   - `<variant>` line a: <boot checks>; line b: <identity 7 of 7 / closeness thresholds>; line c: <speed floor with
-    its band: max(1.8 % of the reference, the A/A spread)>; line d: <memory: rehearsal at or under <MiB>, 0 out-of-memory lines>.
+    its band: the A/A spread of this window>; line d: <memory: rehearsal at or under <MiB>, 0 out-of-memory lines>.
 - PREDICTED: <figure per line, basis>.
 - NEVER MET A SERVER: <piece>: <what its failure does>.
 - ADOPTION: <adoptable by a later `adopt` boot / adopted now if `adopt` passes>.

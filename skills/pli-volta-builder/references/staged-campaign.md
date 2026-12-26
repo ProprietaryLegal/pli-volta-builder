@@ -1,0 +1,215 @@
+# The staged campaign: many optimizations, one launch
+
+How to make a working build as fast as it can be when there are many ideas. Every idea is proven alone on one card (or
+one board), finished ones are merged at once, and the whole model is launched only when everything is on. The tools
+are in `at-the-cards.md`, several builds on one machine in `many-builds.md`, what to do with a short message from the
+owner in `requests.md`.
+
+**Use it when** the server works and its answers are accepted (phases 0 to 4), there are more than a handful of ideas,
+and most of them are kernels or other changes whose effect one card can show. **Use `hill_climb.py` instead** for the
+few settings that only a whole server can judge (chunk size, cache limits, scheduler settings): one change a launch.
+
+**Why it works.** A launch of a large model takes every card for ten to thirty minutes, and two launches of the same
+bytes differ by up to about one percent (MEASURED: 0.6 to 1.0 % on reads, twelve V100s). So a launch cannot show a
+gain of half a percent, and thirty launches show thirty times nothing. One card, with the old and the new form in turn
+in one process, shows 0.3 % in a minute, thirty builders can do that at the same time, and the sum of thirty small
+gains is large.
+
+## Contents
+Stage 0 Ground rules · 1 Collect · 2 Fan out · 3 Prove one switch alone · 4 Merge, read, rehearse · 5 Launch
+everything · 6 The formal bench · 7 Publish · 8 The next build · How small it can be · What a campaign gave
+
+| Stage | It ends when | Tools and templates |
+|---|---|---|
+| 0 Ground rules | the owner's standing permissions are written, the cards are healthy, the door stands | `cards.py setup`, `healthy`; `templates/campaign.json`, `ORDERS.md` |
+| 1 Collect | every idea has a row with its size in seconds of the user's task | `templates/IDEAS.md`, `workload-weighting.md` |
+| 2 Fan out | no idea waits while a card is idle | `templates/LANE-BRIEF.md`, `KERNEL-BRIEF.md`; `cards.py watch` |
+| 3 Prove alone | each switch is delivered, or closed with its numbers | `templates/RULE.md`, `DELIVERY.json`; `make_broken.py`, `kernel_judge.py`, `speed_band.py laps` |
+| 4 Merge | one list of everything that is on; read by somebody who built none of it; rehearsed without cards | `take_delivery.py`, `switches.py`, `frozen_test.sh`, `suite.py` |
+| 5 Launch everything | the pair, the scores, the memory, the server's behaviour have passed | `templates/LAUNCHES.md`; `launch_queue.py`, `switches.py halve`, `server_checks.py` |
+| 6 Formal bench | each figure has been measured twice on a quiet machine | `cards.py quiet`, `bench.py` |
+| 7 Publish | a stranger can run it from a fresh clone | phase 10, `fill_page.py`, `templates/MODEL-CARD.template.md`, `POST.template.md` |
+| 8 Next build | the server is down, the cards belong to the next one | `many-builds.md`, `templates/HANDOVER.md` |
+
+## Stage 0: ground rules (an hour, once)
+
+1. **Ask the owner once, everything together, each question with your recommendation,** and go on with whatever does
+   not hang on an answer. What usually needs a word: may the serving build go down, and when; which cards; how much
+   card memory the new things may take; must answers stay the same to the last bit, or may the last bit move if
+   quality is shown to hold; may work go on after a card error line that a test of ours caused; how many builders; who
+   else uses the cards; publish at the end or ask again. Write the answers with their dates into `BUILD-STATE.md`.
+   Never ask again what is answered there.
+2. **The door.** `cards.py setup campaign.json --state STATE` reads the boards and today's health; from now on nobody
+   starts anything on a card except through `cards.py run`. Correct in the file who goes first, the longest a test may
+   take, and the heat limit.
+3. **The unit.** Write down the user's mean task from real use: tokens read cold, turns and their new tokens, tokens
+   written, tokens kept a round. Then every idea has one size: `seconds a task = ms per round x rounds + ms per turn x
+   turns + ms per 1,000 tokens read x thousands read`, over 1,000.
+4. **One engine, one owner.** One worktree is the engine that will be launched; only the owner session merges into it.
+   All builders branch from the same commit of it.
+5. **One page of common orders** (`templates/ORDERS.md`) that every builder reads first and again when told. A rule
+   that changes is changed there, with the time, and told to every builder at once; a rule that lives in ten briefs is
+   ten different rules by evening.
+
+## Stage 1: collect every idea there is
+
+Before building anything, fill `IDEAS.md`. Sources, in this order:
+
+- the build's own list: open, dropped and failed. What was dropped only because it was small comes back in: size only
+  orders the work;
+- **every optimization of each sibling build,** one row each with its fate there (serving, failed and why, never
+  tried) and its fate here (there already, carries over, does not and why: another number of cards, stages, row counts
+  or weight format). Do this one by one from their records. An answer in general terms is not an answer; the owner
+  will ask for the list;
+- **every upstream repository on the owner's list and in `upstream-sources.md`,** each opened again for what is newer
+  than the commit read last time, its closed pull requests and its failures too. Note the commit read, so that the
+  next sweep starts there;
+- a profile of the build as it stands: what grew, which cards wait, what runs once per layer and need not.
+
+Each row: what it does; where from; `same` (the answers stay to the last bit) or `moves`; seconds a task, with the
+arithmetic; card memory; the one test on a card that would decide it; state. Say of an idea that it is not promising
+only with a number or a reason that the next reader can check. The list is alive: builders find new ideas while they
+work, and those are often the best.
+
+## Stage 2: fan out
+
+- **Stop measuring the old build.** A bench of something that changes tonight decides nothing. The cards belong to the
+  builders.
+- One builder = one idea = its own worktree and branch, its own library, its own switch (off by default), its own
+  folder with `RULE.md`, `PROGRESS.md` and `REPORT.md`. Two ideas in the same function go to one builder, or one after
+  the other.
+- As many builders as the owner allows and as there are ideas that stand on their own feet. When one finishes, the
+  next idea starts the same minute: with the same builder if it is close to what they just learned, else with a fresh
+  one.
+- **Every free card works.** `cards.py status` shows who has which card, who waits and for what. An idle card while an
+  idea is open is the owner session's fault, not the builders'. So is a processor so full that tests on the cards
+  starve: see "Quiet processors" in `at-the-cards.md`.
+- The owner session does not build. It reads progress files, takes deliveries, keeps the list, answers builders within
+  minutes, answers the owner at once, and looks at the cards every quarter of an hour. Builders tell it a finding that
+  others need the moment they have it; it writes the finding into the common orders.
+- A question to the owner never stops the other builders. It is asked with a recommendation, and work goes on with
+  everything else.
+
+## Stage 3: prove one switch alone
+
+In this order; each step is cheap and catches what would spoil the next.
+
+1. **The rule, before the data** (`templates/RULE.md`): what it changes, `same` or `moves`, the size and its
+   arithmetic, the test, the line that means PASS, the prediction, and what would refute it. A wrong prediction stays
+   in the file.
+2. **On the processors:** the loops compiled for the CPU with buffers of exact size, so that a wrong address is found
+   there and not by a card error.
+3. **First contact with a card:** under `memcheck`, smallest and largest shape, every wait loop with a limit after
+   which it ends.
+4. **Bytes.** `same`: every word equal to what serves today, on inputs captured from the real model and on drawn ones.
+   `moves`: the error against an FP32 (or finer) sum of the same inputs is no larger than the error of what serves
+   today.
+5. **Broken on purpose** (`make_broken.py`): five or more faults, each caught by the same test. A test that passes a
+   broken kernel shows nothing. The test must also have *seen* something: count the words compared, and compare with
+   the library that serves, never two new forms with each other.
+6. **`racecheck` and `synccheck`** once, where blocks wait for each other or share memory.
+7. **Time, in laps** (`speed_band.py laps`): old and new in turn in one process, three or more laps, many replays a
+   lap. In a **whole replayed layer** (or a whole step of the prompt), not the kernel alone: small programs win there
+   and lose alone, because a layer's programs compete for the instruction cache and the memory (`kernel-building.md`,
+   "What a layer does to a kernel").
+8. **The off path** is unchanged, and the switch says in the server's log that it is on. A switch that does nothing
+   passes every test for the same answers.
+
+**What goes in**
+
+| The switch | Shown | Then |
+|---|---|---|
+| `same`, shorter in every lap by more than the old form's own spread | faster | in, **however small**. There is no percentage below which a gain is refused: thirty times 0.3 % is 9 %, and an exact change costs nothing |
+| `moves`, error no larger than today's, shorter in every lap | faster | in; quality is judged on the whole, at stage 5 |
+| shorter in most laps, or on average | not shown | out for now, with what would show it: more replays a lap, a whole layer instead of a kernel, another length |
+| exact and not slower, but another switch needs it | - | in with that one |
+| makes answers worse | - | out, at any speed |
+| takes card memory | - | in while it fits the room the owner gave; beyond it the owner decides, with megabytes and seconds side by side |
+
+If the owner asks "what is our cutoff": that is the answer, and in numbers what the laps can show today (a few tenths
+of a percent of a layer).
+
+**Delivering.** The builder writes `DELIVERY.json` (commit, switches, libraries with their sha256, memory, what it
+needs, what it refuses, the evidence, the promised milliseconds, doubts), runs `take_delivery.py check` and reports.
+The builder does not merge.
+
+## Stage 4: merge at once, read, rehearse
+
+- `take_delivery.py take` merges a delivery the hour it comes: whole or not at all. A conflict goes back to the
+  builder. Then the CPU tests of what it touched, on a **frozen copy** (`frozen_test.sh`): a merge must not change the
+  files under a running test.
+- `switches.py check` keeps the list launchable at any moment: needs, conflicts, libraries, memory together.
+- **No launch for one switch.** That is what stage 3 was for.
+- When the list is nearly whole, **somebody who built none of it reads the joined engine**, with one question: what
+  breaks because of the others? Which switch takes another's branch away? Which test used a stand-in value where the
+  served profile has another? Which switch is on and never reached? Does the start refuse, and after how many minutes?
+  In the campaign this page comes from, that reader found that the launch with everything on would have refused its
+  own start, and a switch that does nothing until the second start (it prepares itself from what the first run saw).
+- **Rehearse without cards:** the whole CPU suite on the frozen copy against the failures the untouched engine has too
+  (`suite.py --base`), and the server's real start path with the *served profile's real values*, as far as it goes
+  without a card. The checking tools too, with the new form of everything they read: our first launch with everything on
+  loaded, warmed up, and was then stopped by a tool that knew only the old layout of the weights.
+- Meanwhile write `LAUNCHES.md`.
+
+## Stage 5: launch everything together
+
+**Before the first launch** the list of launches is written (`templates/LAUNCHES.md`): for each one the command, the
+minutes, what PASS, FAIL and INCONCLUSIVE mean, the prediction, and what would refute it. All builders' tests are off
+the cards the launch needs.
+
+0. **Start from a frozen copy** of the engine and the list, so that merging goes on while a launch runs.
+1. **Everything on** (`all-on.env` from `switches.py arms`). It starts; every switch says so in the log; a short
+   answer and a long read are sensible; `server_checks.py` passes.
+2. **The pair:** the same with only the `moves` switches on (`all-on-moves.env`). Greedy answers of the two must be
+   equal word for word. This one comparison proves that every `same` switch keeps its promise, together with all
+   others and in the real server.
+3. **The `moves` group as a whole:** closeness to the original arithmetic at fixed positions, and scores on public
+   question sets against the original model with the same settings. Name the sets, the number of questions and the
+   spread between two runs of one model.
+4. **A launch that fails** is halved: `switches.py halve` names the next launch from the results so far. 32 switches
+   need five or six launches for one culprit, and it also finds two that fail only together. The culprit goes out of
+   the list (off, not deleted) and back to its builder; the rest goes on. The door to the other cards stays open
+   meanwhile.
+5. **Room:** every place filled to its longest chat, memory watched on every card, heat too. The line is the owner's.
+6. **Restart:** stop as the launcher stops it, see every card empty and no process left, start again, go on in an old
+   chat. A stored conversation written by other arithmetic must not be read back as if it were the same.
+7. A first look at speed, to see that the sum is about what the parts promised. If it is far less, find which part is
+   not reached before benching.
+
+A finished switch that arrives now waits for the next pair, unless it only touches what has not been judged yet.
+
+## Stage 6: the formal bench
+
+One bench, on the finished build, once. `cards.py quiet on` pauses every other build, test and compile on the machine,
+`bench.py run` measures reads, turns, writing by kind of text and several chats at once, twice, the second time in the
+opposite order, with power, clock, heat and memory of the same seconds. `quiet off` opens the door again. Nothing that
+is measured while others work is published. If somebody asks for numbers earlier: say that it has not been benched,
+give what a launch happened to show, with its conditions.
+
+## Stage 7: publish
+
+Phase 10. In short: the pages are filled from the one results file by `fill_page.py`; a mark still open stops the
+push; a fresh clone is built and started; the weights' page and the code's page link to each other; an older version
+stays reachable in the same repository under a branch and a tag; one public post may cover two builds, and then waits
+for both benches.
+
+## Stage 8: hand the cards on
+
+Stop the server, see the cards empty, run `cards.py healthy` against the health of the first day, move the next build
+to the front of `builds` in the settings, and write the handover. The next build runs the same stages. See
+`many-builds.md`.
+
+## How small it can be
+
+One person, one card, three ideas: keep the order, drop the crowd. The list with sizes; one switch at a time through
+stage 3; merged when proven; one launch with all of them; the pair; a bench. The door is still worth having: it knows
+how to end a test without hurting the card. With an engine that runs on one card the launch itself is short, but even
+then prove the switch in laps first: the launch cannot show 1 %.
+
+## What a campaign gave
+
+{{TONIGHT: results of the launch with everything on: how many switches, what the pair showed, how many launches the halving took, and the sum against what the parts promised. MEASURED, with hardware and conditions.}}
+
+Until then this is EXPERIENCE from one campaign on V100-SXM2-32GB cards, not proof that the order is the best
+possible: about a dozen builders worked at a time on up to twelve cards; proving a switch alone took between twenty
+minutes and a few hours, most of it not on the card.

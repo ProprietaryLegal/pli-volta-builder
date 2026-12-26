@@ -32,12 +32,16 @@ The previous build: how it is booted (only on the owner's command), how its tree
 | Arm (phase) | What it judges | Rule (amendment) | Chain | Result so far |
 |---|---|---|---|---|
 
-Exit codes of the driver: 0 done; 9 usage or precondition; 14 Xid count changed (crash rule); 20 a stop failed;
-30 a boot or boot check failed; 33 a line FAIL; 34 a line INCONCLUSIVE; 36 the serving record is stale.
+Exit codes of the driver: 0 done; 9 usage or precondition; 14 Xid count changed (crash rule); 20 a stop failed; 30 a
+boot or boot check failed; 33 a line FAIL; 34 a line INCONCLUSIVE; 36 the serving record is stale.
+
+### The door, during a campaign
+`cards.py status`, `run`, `quiet on|off`, `give`, `back`, `open` with `<campaign.json>`; who may use which. Whole
+launches: `launch_queue.py <launches.txt>`.
 
 ## 8. The crash rule and its exceptions
-"On a new Xid line or an unplanned host reset: stop nothing, start nothing, send nothing, report, wait for the
-owner's word." Exceptions only as the owner wrote them, quoted, with the exact tool.
+"On a new Xid line or an unplanned host reset: stop nothing, start nothing, send nothing, report, wait for the owner's
+word." Exceptions only as the owner wrote them, quoted, with the exact tool.
 
 ## 9. Power and clocks
 The owner's settings, where they are set, when they changed (dated).
@@ -56,5 +60,5 @@ Never edit a script a running job executes: `install` a new file, keep `<file>.b
 `logs/window/<TAG>/phases.log` (one line per phase), each arm's boot log, receipts. They stay on the host.
 
 ## 15. Lessons that are rules
-Patterns meet a real log first; a new kit's log lines meet every pattern; rule before data; read the clock; never
-edit a running script; never print a GPU identifier; nothing booted twice; public text only in test prompts.
+Patterns meet a real log first; a new kit's log lines meet every pattern; rule before data; read the clock; never edit
+a running script; never print a GPU identifier; nothing booted twice; public text only in test prompts.
