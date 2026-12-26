@@ -102,7 +102,7 @@ its price** (money, minutes without a server, somebody woken at night, a risk to
 |---|---|
 | "Take over this build and finish it." | read its handover whole, check it against the machine, say in two sentences what you understood, go on to the end including the bench and the pages that were ordered; compiles, tests and helpers run on the machine that holds the cards; tell them when it is done on the way they named (an e-mail, once) |
 | "Start a session that takes over the other build and plans everything that could be done there." | write the handover (`templates/HANDOVER.md`) with the orders in the owner's own words; the new session collects first: its own list, this build's list, the third's, then upstream; its builders get idle cards |
-| "First finish this one; idle cards to the next; it waits while you bench; afterwards it gets all of them; then the third one." | `many-builds.md`: put the order into the settings, tell all sessions, repeat it back in three lines so that a misunderstanding shows now; say which session has to be opened (the last one too: it collects ideas from today), and what is not live yet |
+| "First finish this one; idle cards to the next; it waits while you bench; afterwards it gets all of them; then the third one." | `many-builds.md`: put the order into the settings, lend what is idle this minute and say how many cards that is, tell all sessions, repeat it back in three lines so that a misunderstanding shows now; say which session has to be opened (the last one too: it collects ideas from today), and what is not live yet |
 | "The cards that nobody needs go to the others, right?" | "Yes", and lend them in the same minute |
 
 ## Publishing
