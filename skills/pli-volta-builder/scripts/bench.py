@@ -11,8 +11,9 @@
   --smi nvidia-smi                   "" = no card data (or a command that answers the same query)
 
 What the numbers mean
-  read       prompt tokens over the time to the first word, one request alone. COLD is checked on the server's own count of cached
-             tokens; a read that was partly in the cache is thrown away and said.
+  read       prompt tokens over the time to the first word, one request alone. COLD: every text begins with a line that no request had
+             before, and the server's own count of cached tokens is looked at; a read that was partly in the cache is thrown away and
+             said. (vLLM counts them for the caller only with --enable-prompt-tokens-details; the summary says when a server does not.)
   turn       time to the first word when so many NEW tokens follow a long chat that is still in the server's memory.
   write      tokens after the first over the time after the first, one request alone; greedy (temperature 0) and at temperature 1.
              With a drafter also milliseconds a round and tokens kept a round, from the server's counters (--rounds-metric): the
@@ -85,15 +86,18 @@ class Bench:
         self.groups = a.out / "groups"
         self.groups.mkdir(parents=True, exist_ok=True)
         self.cards = Cards(a.smi)
+        self.tells = False
 
     def documents(self, tokens: int, question: str) -> list[dict]:
         return [{"role": "user", "content": self.text.piece(tokens) + "\n\n---\n\n" + question}]
 
     def warm_up(self) -> None:
-        """One request that nobody records; it also shows how many characters a token of this text has."""
+        """Two requests that nobody records. The first shows how many characters a token of this text has. The second is the same again:
+        does the server say what it had in its cache?"""
         piece = self.text.piece(3000)
-        r = self.server.ask([{"role": "user", "content": piece + "\n\nOne word: which language is this?"}], 32)
-        self.text.a_token = len(piece) / max(1, r.prompt_tokens)
+        ask = lambda: self.server.ask([{"role": "user", "content": piece + "\n\nOne word: which language is this?"}], 32)
+        self.text.a_token = len(piece) / max(1, ask().prompt_tokens)
+        self.tells = ask().cached_tokens is not None
 
     def read(self, tokens: int) -> dict:
         piece = self.text.piece(tokens)
@@ -185,7 +189,7 @@ class Bench:
             if not quiet():
                 print(f"{a.quiet_file} went away during `{name}`: that figure is thrown away, the bench stops")
                 return 75
-            row = {"name": name, "pass": p, "utc": utc(), "values": values, "cards": self.cards.during(start, time.time()), "load": round(os.getloadavg()[0], 1)}
+            row = {"name": name, "pass": p, "utc": utc(), "values": values, "cards": self.cards.during(start, time.time()), "load": round(os.getloadavg()[0], 1), "tells_cached": self.tells}
             write_whole(file(p, name), json.dumps(row, indent=1) + "\n")
             print(f"{utc()} {name} ({p}): " + ", ".join(f"{k} {v:.4g}" if isinstance(v, float) else f"{k} {v}" for k, v in values.items()), flush=True)
         self.cards.close()
@@ -234,6 +238,8 @@ def summary(out: Path) -> None:
         text += [f"## Writing, one request, {about['answer']} tokens", "", *body]
     if body := table("together", ["chats at once", "tokens a second in sum", "slowest chat", "fastest chat"], lambda n: [n.split()[1], cell(n, "write_per_s"), cell(n, "slowest_per_s"), cell(n, "fastest_per_s")]):
         text += [f"## Several chats writing at once, {about['chat_context']:,} tokens each", "", *body]
+    if not all(r.get("tells_cached", True) for r in rows):
+        text += ["The server does not say how many tokens of a request it had in its cache (vLLM: `--enable-prompt-tokens-details`). The reads are cold all the same: each text began with a line that no request had before. Whether a turn found its chat in the cache was not seen.", ""]
     wanted = about["passes"]
     if short := sorted(n for n in by if len(by[n]) < wanted):
         text += [f"Not measured {wanted} times: {', '.join(short)}.", ""]

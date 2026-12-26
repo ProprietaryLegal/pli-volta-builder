@@ -86,7 +86,9 @@ class Handler(BaseHTTPRequestHandler):
             words = ['{"title": "a', ' b", "year', '": 1999}'] if not s.faults.get("bad_json") else ['{"title": ']
         if s.faults.get("mixes_chats") and s.running > 1:
             words = ["x"] + words[1:]
-        usage = {"prompt_tokens": tokens, "completion_tokens": len(words), "prompt_tokens_details": {"cached_tokens": cached}}
+        usage = {"prompt_tokens": tokens, "completion_tokens": len(words)}
+        if cached and not s.faults.get("silent_cache"):   # as vLLM does it: nothing about a cache that had nothing
+            usage["prompt_tokens_details"] = {"cached_tokens": cached}
         finish = "length" if len(words) == d["max_tokens"] else "stop"
         if not d.get("stream"):
             words = words[:-1] if s.faults.get("whole_is_short") else words

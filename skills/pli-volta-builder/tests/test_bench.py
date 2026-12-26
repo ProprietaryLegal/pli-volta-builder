@@ -115,6 +115,21 @@ class Bench(unittest.TestCase):
         self.assertIn("0 figures to measure", r.stdout)
         self.assertEqual(kept, {p.name: p.read_text() for p in (self.out / "b/groups").iterdir()})
 
+    def test_what_was_missing_is_read_cold_too(self) -> None:
+        """The same command again, against a server that still holds what it has read: with and without its word on that."""
+        for silent in (False, True):
+            with self.subTest(silent=silent):
+                s = Stub(silent_cache=silent)
+                r = self.run_it(s, "--passes", "1", "--out", str(self.out / f"{silent}"))
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                (self.out / f"{silent}/groups/read-60000.1.json").unlink()
+                r = self.run_it(s, "--passes", "1", "--out", str(self.out / f"{silent}"))
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn("1 figures to measure", r.stdout)
+                got = json.loads((self.out / f"{silent}/results.json").read_text())["read_60000_read_per_s"]
+                self.assertLess(got, 210_000, "the server reads 200,000 a second: more than that came from its cache")
+                self.assertEqual("does not say how many tokens" in (self.out / f"{silent}/SUMMARY.md").read_text(), silent)
+
     def test_a_read_from_the_cache_is_no_cold_read(self) -> None:
         r = self.run_it(Stub(always_cached=True), "--passes", "1")
         self.assertEqual(r.returncode, 1)

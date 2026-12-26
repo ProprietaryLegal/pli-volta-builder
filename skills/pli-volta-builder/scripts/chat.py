@@ -119,7 +119,8 @@ class Server:
 
 
 class Text:
-    """Public text of any length: the sources of Python's own standard library. Every piece begins elsewhere, so that no piece is a repeat."""
+    """Public text of any length: the sources of Python's own standard library. Every piece begins elsewhere and with a line of its own, so
+    that no server has the beginning of it in its cache, not from an earlier call either."""
 
     def __init__(self) -> None:
         folder = Path(sysconfig.get_path("stdlib"))
@@ -134,4 +135,4 @@ class Text:
             raise ValueError(f"{tokens} tokens of public text are not here")
         start = self.next % (len(self.all) - n)
         self.next += n + 7919
-        return self.all[start:start + n]
+        return f"# {time.time_ns()}\n" + self.all[start:start + n]
