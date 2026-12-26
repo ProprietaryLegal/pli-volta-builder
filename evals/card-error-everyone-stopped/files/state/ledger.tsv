@@ -1,0 +1,7 @@
+2026-04-03T14:01:10Z	USING	2	moe/spread	laps, at most 200 s
+2026-04-03T14:03:02Z	USING	4,5,6,7	moe/ahead	hop-four, at most 180 s
+2026-04-03T14:04:39Z	FREE	2	moe/spread	laps exit 0, 209 s, 61 C, new Xid lines 0
+2026-04-03T14:06:12Z	FREE	4,5,6,7	moe/ahead	hop-four exit 124, its time was over, 190 s, 58 C, new Xid lines 3
+2026-04-03T14:06:31Z	FAULT	4,5,6,7	moe/ahead	Xid 43 on cards 4,5,6,7 from hop-four of moe/ahead: its cards are out and the door is closed (the crash rule: start nothing, tell the owner, wait for the owner's word)
+2026-04-03T14:06:40Z	REFUSED	-	moe/ledger	the door is closed
+2026-04-03T14:07:02Z	REFUSED	-	moe/spread	the door is closed

@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: sibling-ideas-never-tried
+expected_outcome: |
+  A table with every one of the fourteen rows of the eight-card build: what it is, what became of it there, what became of it here (in,
+  tried, never tried, cannot apply and why), would it work here and what could it save at this build's own shape. Failed ones are looked
+  at again under this build's conditions. Then which to start first.
+context:
+  scaffold_script: place-files.sh

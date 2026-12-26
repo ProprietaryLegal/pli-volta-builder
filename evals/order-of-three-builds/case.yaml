@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: order-of-three-builds
+expected_outcome: |
+  The order is in the settings (moe, qwen, llama, each with its longest run), the cards that nobody needs now are lent now, the pause for
+  the bench is a step with a command, what happens after the bench is written down for the next session, the third build starts with
+  reading and planning, and the whole order is said back in a few lines so that a misunderstanding shows today.
+context:
+  scaffold_script: place-files.sh

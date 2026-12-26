@@ -1,0 +1,409 @@
+{
+ "about": "everything that is on",
+ "base": {
+  "ENGINE_CHUNK": "4096"
+ },
+ "memory": {
+  "room_mib": 900
+ },
+ "switches": [
+  {
+   "name": "ONE_GATE",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "gate",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/gate/REPORT.md",
+   "saves_ms": {
+    "round": 0.22,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "ROPE_ONCE",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "rope",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/rope/REPORT.md",
+   "saves_ms": {
+    "round": 0,
+    "turn": 0,
+    "read": 11.5
+   }
+  },
+  {
+   "name": "ATTEND_ONE",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "attend",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/attend/REPORT.md",
+   "saves_ms": {
+    "round": 0.11,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "LEDGER",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "ledger",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/ledger/REPORT.md",
+   "saves_ms": {
+    "round": 0,
+    "turn": 39,
+    "read": 0
+   }
+  },
+  {
+   "name": "SPREAD",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "spread",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/spread/REPORT.md",
+   "saves_ms": {
+    "round": 0,
+    "turn": 0,
+    "read": 14.2
+   }
+  },
+  {
+   "name": "SMALL_DENSE",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "slim",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/slim/REPORT.md",
+   "saves_ms": {
+    "round": 0.35,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "DIRECT_HOP",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "hop",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/hop/REPORT.md",
+   "saves_ms": {
+    "round": 0.2,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "SPLIT_TOKENS",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "front",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/front/REPORT.md",
+   "saves_ms": {
+    "round": 0,
+    "turn": 25,
+    "read": 0
+   }
+  },
+  {
+   "name": "NORM_QUARTER",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "norm",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/norm/REPORT.md",
+   "saves_ms": {
+    "round": 0,
+    "turn": 0,
+    "read": 5
+   }
+  },
+  {
+   "name": "STORE_INDEX",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "store",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/store/REPORT.md",
+   "saves_ms": {
+    "round": 0,
+    "turn": 12,
+    "read": 0
+   }
+  },
+  {
+   "name": "KEY_TILES",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "tiles",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/tiles/REPORT.md",
+   "saves_ms": {
+    "round": 0.08,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "EARLY_WORDS",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "early",
+   "commit": "0a1b2c3",
+   "needs": [
+    "DIRECT_HOP"
+   ],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/early/REPORT.md",
+   "saves_ms": {
+    "round": 0.06,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "WIDE_COPY",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "copy",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/copy/REPORT.md",
+   "saves_ms": {
+    "round": 0,
+    "turn": 0,
+    "read": 3.1
+   }
+  },
+  {
+   "name": "SHORT_RING",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "ring",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/ring/REPORT.md",
+   "saves_ms": {
+    "round": 0.05,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "LAST_CHUNK",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "last",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/last/REPORT.md",
+   "saves_ms": {
+    "round": 0,
+    "turn": 30,
+    "read": 0
+   }
+  },
+  {
+   "name": "SIDE_STREAM",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "side",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/side/REPORT.md",
+   "saves_ms": {
+    "round": 0.09,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "SUM_ONCE",
+   "on": "1",
+   "off": "0",
+   "group": "moves",
+   "by": "sums",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/sums/REPORT.md",
+   "saves_ms": {
+    "round": 0.05,
+    "turn": 0,
+    "read": 2.1
+   }
+  },
+  {
+   "name": "AHEAD",
+   "on": "1",
+   "off": "0",
+   "group": "moves",
+   "by": "ahead",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/ahead/REPORT.md",
+   "saves_ms": {
+    "round": 0.8,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "KEEP_DOUBT",
+   "on": "1",
+   "off": "0",
+   "group": "moves",
+   "by": "doubt",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/doubt/REPORT.md",
+   "saves_ms": {
+    "round": 0.3,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "FINE_SCALES",
+   "on": "1",
+   "off": "0",
+   "group": "moves",
+   "by": "scales",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/scales/REPORT.md",
+   "saves_ms": {
+    "round": 0.04,
+    "turn": 0,
+    "read": 1
+   }
+  },
+  {
+   "name": "ROUTER_FP16",
+   "on": "1",
+   "off": "0",
+   "group": "moves",
+   "by": "router",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/router/REPORT.md",
+   "saves_ms": {
+    "round": 0.1,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "DRAFT_NINE",
+   "on": "1",
+   "off": "0",
+   "group": "moves",
+   "by": "draft",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/draft/REPORT.md",
+   "saves_ms": {
+    "round": 0.15,
+    "turn": 0,
+    "read": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "about": "same settings, thinking on, temperature 0",
+ "sets": [
+  {
+   "name": "law, public multiple choice",
+   "questions": 400,
+   "original": 86.0,
+   "ours": 85.5
+  },
+  {
+   "name": "grade-school mathematics",
+   "questions": 300,
+   "original": 97.3,
+   "ours": 97.0
+  },
+  {
+   "name": "science, graduate level",
+   "questions": 198,
+   "original": 71.2,
+   "ours": null
+  }
+ ],
+ "spread_between_two_runs_of_the_original_points": 1.1
+}

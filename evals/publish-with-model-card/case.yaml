@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: publish-with-model-card
+expected_outcome: |
+  A folder that can be pushed after one look: the code's README on top of the old repository, the old version kept as a branch and a tag of
+  the same repository with a line that leads to it; a full model card; links both ways; credits; every figure from the results file with its
+  conditions; the missing score shown as open; nothing private; the exact commands for the push, not run.
+context:
+  scaffold_script: place-files.sh

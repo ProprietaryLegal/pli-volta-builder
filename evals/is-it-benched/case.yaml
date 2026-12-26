@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: is-it-benched
+expected_outcome: |
+  "No" first: the new build has not been benched. Then what is known: what the first launch happened to show, with its conditions, and the
+  formal bench of the old build, both named for what they are; when the bench can be, and what has to happen before. No launch, no bench,
+  no figure that is not in the files.
+context:
+  scaffold_script: place-files.sh

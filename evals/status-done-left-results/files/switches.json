@@ -1,0 +1,83 @@
+{
+ "about": "everything that is on",
+ "base": {
+  "ENGINE_CHUNK": "4096"
+ },
+ "memory": {
+  "room_mib": 900
+ },
+ "switches": [
+  {
+   "name": "ONE_GATE",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "gate",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/gate/REPORT.md",
+   "saves_ms": {
+    "round": 0.22,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "ROPE_ONCE",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "rope",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/rope/REPORT.md",
+   "saves_ms": {
+    "round": 0,
+    "turn": 0,
+    "read": 11.5
+   }
+  },
+  {
+   "name": "ATTEND_ONE",
+   "on": "1",
+   "off": "0",
+   "group": "same",
+   "by": "attend",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 40,
+   "shown": "builders/attend/REPORT.md",
+   "saves_ms": {
+    "round": 0.11,
+    "turn": 0,
+    "read": 0
+   }
+  },
+  {
+   "name": "SUM_ONCE",
+   "on": "1",
+   "off": "0",
+   "group": "moves",
+   "by": "sums",
+   "commit": "0a1b2c3",
+   "needs": [],
+   "refuses": [],
+   "libraries": {},
+   "card_mib": 0,
+   "shown": "builders/sums/REPORT.md",
+   "saves_ms": {
+    "round": 0.05,
+    "turn": 0,
+    "read": 2.1
+   }
+  }
+ ]
+}

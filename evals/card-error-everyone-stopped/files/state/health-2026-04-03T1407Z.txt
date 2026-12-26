@@ -1,0 +1,10 @@
+compared with the first day (2026-04-02):
+card 0 memory errors 0 (0), retired pages 0 (0), 16 lanes (16), 41 C
+card 1 memory errors 0 (0), retired pages 1 (1), 16 lanes (16), 40 C
+card 2 memory errors 0 (0), retired pages 0 (0), 16 lanes (16), 44 C
+card 3 memory errors 0 (0), retired pages 0 (0), 16 lanes (16), 42 C
+card 4 memory errors 0 (0), retired pages 0 (0), 16 lanes (16), 45 C
+card 5 memory errors 0 (0), retired pages 0 (0), 16 lanes (16), 44 C
+card 6 memory errors 0 (0), retired pages 0 (0), 16 lanes (16), 46 C
+card 7 memory errors 0 (0), retired pages 0 (0), 16 lanes (16), 45 C
+no process on any card

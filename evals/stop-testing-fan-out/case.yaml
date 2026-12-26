@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: stop-testing-fan-out
+expected_outcome: |
+  A folder that starts at once tonight: settings for the cards that the tool accepts, one page of common orders, ten briefs with one idea
+  each (the largest first; the two ideas in the same function not at the same time), the waiting ideas in order, the list of switches, the
+  commands for the first ten minutes. No whole launch for a single idea and no bench before everything is in.
+context:
+  scaffold_script: place-files.sh

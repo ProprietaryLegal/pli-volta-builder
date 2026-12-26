@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: all-on-answers-differ
+expected_outcome: |
+  No: halving. The pair says that the culprit is among the 16 switches that promised the same answers, not among the other six. Half of
+  them off in the next launch, named exactly, then half of the half that fails: about four launches, one more to show that the rest passes
+  together, and it also finds two that fail only together. The culprit goes out of the list and back to its builder, the others stay in.
+context:
+  scaffold_script: place-files.sh

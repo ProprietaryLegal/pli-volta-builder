@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: cutoff-and-small-gains
+expected_outcome: |
+  Both readings of cutoff in a line each (the campaign ends at 20:00Z; the rule for gains). The rule becomes: shown in every lap beyond the
+  old form's own spread goes in, however small. The common orders are changed with their time, ideas 2 and 3 come back in, 4 stays out
+  because it was not shown, 5 because of memory (the owner's choice), 6 because its answers are worse.
+context:
+  scaffold_script: place-files.sh

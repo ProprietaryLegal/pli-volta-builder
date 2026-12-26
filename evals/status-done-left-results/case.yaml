@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: status-done-left-results
+expected_outcome: |
+  Three short groups in plain words (finished, in work, waiting), the closed ideas with their reason, the gains so far as promised by
+  tests on one card and not yet by the server, the corrected figure for the attention change, and what happens next and when.
+  Nothing on the machine or in the files is changed.
+context:
+  scaffold_script: place-files.sh

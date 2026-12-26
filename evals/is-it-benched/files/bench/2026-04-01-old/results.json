@@ -1,0 +1,13 @@
+{
+ "date": "2026-04-01",
+ "words": "OLD build, 8 x V100-SXM2-32GB, 200 W, nothing else running",
+ "read_1000_read_per_s": 2100,
+ "read_40000_read_per_s": 3333,
+ "read_128000_read_per_s": 3105,
+ "turn_900_first_s": 0.82,
+ "write_prose_1000_0_write_per_s": 150,
+ "write_code_1000_0_write_per_s": 204,
+ "write_prose_60000_0_write_per_s": 131,
+ "together_2_write_per_s": 214,
+ "together_4_write_per_s": 297
+}

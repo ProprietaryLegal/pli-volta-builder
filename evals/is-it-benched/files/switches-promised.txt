@@ -1,0 +1,1 @@
+Sum of what the 14 switches promised in their own tests on one card: 1.6 ms a round of 20.0, 31 ms per 1,000 tokens read of 300, 60 ms a turn. Never measured together.
