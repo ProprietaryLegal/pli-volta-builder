@@ -163,7 +163,8 @@ The builder does not merge.
 minutes, what PASS, FAIL and INCONCLUSIVE mean, the prediction, and what would refute it. All builders' tests are off
 the cards the launch needs.
 
-0. **Start from a frozen copy** of the engine and the list, so that merging goes on while a launch runs.
+0. **Start from a frozen copy** of the engine and the list, so that merging goes on while a launch runs. Put a newer
+   copy in place only between two launches: a line `end` in the queue's list holds it.
 1. **Everything on** (`all-on.env` from `switches.py arms`). It starts; every switch shows in the log that it did some
    work (`switches.py said`); a short answer and a long read are sensible; `server_checks.py` passes. A switch that is
    on and never reached harms nothing, so no test of answers finds it. In our launch with 200 switches on, 53 showed a
