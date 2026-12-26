@@ -1,4 +1,5 @@
-"""A pretended server for the tests: reads and writes at known speeds, so that the right figures are known beforehand."""
+"""A pretended server for the tests: reads and writes at known speeds, so that the right figures are known beforehand. It also keeps its own
+times of every answer, and how late the machine woke it: on a busy machine a pause of 4 ms can take 100."""
 import json
 import threading
 import time
@@ -15,6 +16,8 @@ class Stub(ThreadingHTTPServer):
     def __init__(self, **faults) -> None:
         super().__init__(("127.0.0.1", 0), Handler)
         self.faults, self.rounds, self.seen, self.lock, self.running = faults, 0, [], threading.Lock(), 0
+        self.notes: list[dict[str, float]] = []   # of each streamed answer: tokens, cached, words; seconds to the first piece, from it to the last
+        self.late = 0.0                           # the longest that a pause took beyond what was asked
         self.url = f"http://127.0.0.1:{self.server_port}"
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
@@ -44,9 +47,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(200, "text/plain", f'# HELP x\nvllm:spec_decode_num_drafts_total{{model_name="stub"}} {float(s.rounds)}\nvllm:num_requests_running{{model_name="stub"}} {float(s.running)}\n')
         self.answer(404, "text/plain", "no")
 
+    def pause(self, seconds: float) -> None:
+        begin = time.monotonic()
+        time.sleep(seconds)
+        late = time.monotonic() - begin - seconds
+        with self.server.lock:
+            self.server.late = max(self.server.late, late)
+
     def do_POST(self) -> None:
         s = self.server
         d = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.received = time.monotonic()
         prompt = "".join(f"<{m['role']}>{m['content']}" for m in d["messages"])
         tokens = len(prompt) // A_TOKEN
         with s.lock:
@@ -56,7 +67,7 @@ class Handler(BaseHTTPRequestHandler):
         if s.faults.get("always_cached"):
             cached = tokens // 2
         try:
-            time.sleep((tokens - cached) / s.faults.get("read_per_s", READ_PER_S))
+            self.pause((tokens - cached) / s.faults.get("read_per_s", READ_PER_S))
             self.write_out(d, prompt, tokens, cached)
         except (BrokenPipeError, ConnectionResetError):
             if s.faults.get("dies_when_cancelled"):
@@ -83,12 +94,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
+        first = 0.0
         for i in range(0, len(words), 2):
             if i:
-                time.sleep(s.faults.get("piece_s", PIECE_S))
+                self.pause(s.faults.get("piece_s", PIECE_S))
             self.event({"choices": [{"delta": {"content": "".join(words[i:i + 2])}, "finish_reason": None}]})
+            first = first or time.monotonic()
             with s.lock:
                 s.rounds += 1
+        with s.lock:
+            s.notes.append({"tokens": tokens, "cached": cached, "words": len(words), "first": first - self.received, "writing": time.monotonic() - first})
         self.event({"choices": [{"delta": {}, "finish_reason": finish}]})
         self.event({"choices": [], "usage": usage})
         self.wfile.write(b"data: [DONE]\n\n")

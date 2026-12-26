@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""bench.py against a pretended server whose speeds are known: it reads 200,000 tokens a second and writes two tokens every 4 ms."""
+"""bench.py: its arithmetic with times given by hand, then the whole of it against a pretended server whose speeds are known."""
+import argparse
 import json
 import re
 import subprocess
@@ -7,11 +8,52 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from stub_server import Stub
 
 BENCH = str(Path(__file__).resolve().parents[1] / "scripts/bench.py")
+sys.path.insert(0, str(Path(BENCH).parent))
+import bench  # noqa: E402
+import chat  # noqa: E402
 SHORT = ["--reads", "20000,60000", "--turns", "2000", "--turn-context", "20000", "--contexts", "1000", "--kinds", "prose", "--chats", "1,2", "--chat-context", "2000", "--answer", "60", "--smi", ""]
+
+
+class Told:
+    """A server whose answers carry times that somebody wrote down."""
+
+    def __init__(self, *answers: tuple[float, float, int, int, int], rounds: tuple[int, ...] = ()) -> None:
+        self.answers, self.rounds = [chat.Answer("", "length", first, end, 0.0, prompt, words, cached) for first, end, prompt, words, cached in answers], list(rounds)
+
+    def ask(self, *a, **more) -> chat.Answer:
+        return self.answers.pop(0)
+
+    def counter(self, name: str) -> float:
+        return self.rounds.pop(0)
+
+
+class Arithmetic(unittest.TestCase):
+    """No clock in it, so a busy machine changes nothing. first word after, last word after, tokens of the prompt, of the answer, from the cache."""
+
+    def bench(self, *answers: tuple[float, float, int, int, int], rounds: tuple[int, ...] = ()) -> bench.Bench:
+        b = bench.Bench.__new__(bench.Bench)
+        b.a = argparse.Namespace(turn_context=20_000, chat_context=2_000, answer=61, rounds_metric="rounds")
+        b.text, b.server = SimpleNamespace(piece=lambda tokens: ""), Told(*answers, rounds=rounds)
+        return b
+
+    def test_reading(self) -> None:
+        self.assertEqual(self.bench((0.25, 0.5, 50_000, 8, 0)).read(50_000), {"tokens": 50_000, "first_s": 0.25, "read_per_s": 200_000})
+
+    def test_a_turn(self) -> None:
+        self.assertEqual(self.bench((0.1, 0.2, 20_000, 64, 0), (0.02, 0.1, 22_100, 32, 20_000)).turn(2_000), {"tokens": 2_100, "chat_tokens": 22_100, "first_s": 0.02})
+
+    def test_writing(self) -> None:   # 60 tokens after the first in half a second; 25 rounds
+        got = self.bench((0.5, 1.0, 1_000, 61, 0), rounds=(100, 125)).write("prose", 1_000, 0)
+        self.assertEqual((got["write_per_s"], got["ms_a_round"], got["kept_a_round"]), (120, 20, 2.44))
+
+    def test_two_chats_at_once(self) -> None:   # two that are only read beforehand; then 60 tokens in half a second, and in a whole one
+        got = self.bench((0.1, 0.1, 2_000, 1, 0), (0.1, 0.1, 2_000, 1, 0), (0.5, 1.0, 2_000, 61, 2_000), (0.75, 1.75, 2_000, 61, 2_000)).together(2)
+        self.assertEqual(got, {"write_per_s": 180, "slowest_per_s": 60, "fastest_per_s": 120, "first_s": 0.75})
 
 
 class Bench(unittest.TestCase):
@@ -28,18 +70,38 @@ class Bench(unittest.TestCase):
         return json.loads((self.out / "b/results.json").read_text())
 
     def test_the_figures_are_right(self) -> None:
-        r = self.run_it(Stub())
+        server = Stub(piece_s=0.02)
+        r = self.run_it(server)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         got = self.results()
-        # 60,000 tokens at 200,000 a second: 0.3 s and a little for the connection.
-        self.assertAlmostEqual(got["read_60000_first_s"], 0.3, delta=0.06)
-        self.assertAlmostEqual(got["read_60000_read_per_s"], 200_000, delta=40_000)
+        # The server knows the right times by its own clock. The bench may see a little more: the connection, and how late this machine
+        # wakes a program. On a quiet machine that is 60 ms at most, on a full one several times what the server itself was kept waiting.
+        slack, blur = 0.06 + 4 * server.late, 0.01 + 4 * server.late
+        if server.late > 0.01:
+            print(f"this machine woke the server up to {server.late * 1000:.0f} ms late: the limits are wide")
+
+        def by_the_server(what: str, new: int, cached: int = 0) -> tuple[float, float]:
+            near = [n[what] for n in server.notes if n["words"] > 1 and abs(n["tokens"] - n["cached"] - new) <= max(10, new / 5) and abs(n["cached"] - cached) <= max(10, cached / 5)]
+            self.assertTrue(near, f"no answer after {new} new tokens beside {cached}: {server.notes}")
+            return min(near), max(near)
+
+        # 60,000 tokens at 200,000 a second: 0.3 s.
+        low, high = by_the_server("first", 60_000)
+        self.assertGreaterEqual(low, 0.27)
+        self.assertTrue(low <= got["read_60000_first_s"] <= high + slack, (low, high, slack, got))
+        self.assertAlmostEqual(got["read_60000_read_per_s"] * got["read_60000_first_s"], 60_000, delta=7_000)
         # 2,000 new tokens: 0.01 s; the 20,000 of the chat are in the cache.
-        self.assertLess(got["turn_2000_first_s"], 0.06)
-        # 60 tokens: 59 after the first, 29 pauses of 4 ms or a little more: at most 508 a second. Two tokens a round.
-        self.assertTrue(330 < got["write_prose_1000_0_write_per_s"] <= 510, got)
+        low, high = by_the_server("first", 2_000, 20_000)
+        self.assertTrue(low <= got["turn_2000_first_s"] <= high + slack, (low, high, slack, got))
+        # 60 tokens: 59 after the first, 29 pauses of 20 ms: at most 102 a second. Two tokens a round.
+        low, high = by_the_server("writing", 1_000)
+        self.assertGreaterEqual(low, 0.58)
+        self.assertTrue(59 / (high + blur) <= got["write_prose_1000_0_write_per_s"] <= 59 / max(low - blur, 0.001), (low, high, blur, got))
         self.assertAlmostEqual(got["write_prose_1000_0_kept_a_round"], 2, delta=0.01)
-        self.assertAlmostEqual(got["together_2_write_per_s"] / got["together_1_write_per_s"], 2, delta=0.5)
+        # Two chats at once write twice as much in sum.
+        low, high = by_the_server("writing", 0, 2_000)
+        for chats in (1, 2):
+            self.assertTrue(chats * 59 / (high + blur) <= got[f"together_{chats}_write_per_s"] <= chats * 59 / max(low - blur, 0.001), (chats, low, high, blur, got))
         text = (self.out / "b/SUMMARY.md").read_text()
         self.assertIn("NOBODY KEPT THE MACHINE QUIET", text)
         self.assertIn("| prose | 1,0", text)
