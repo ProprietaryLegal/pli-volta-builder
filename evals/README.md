@@ -84,7 +84,9 @@ How far to trust that:
 - **What ran last:** eleven of the requests stand here with one round over all thirteen. The other two had missed most in it
   (`all-on-answers-differ` 8 of 11, `ask-me-with-recommendations` 6 of 9). The request page then got a line for the first and a tighter form for
   the second, and they ran once more. Two sentences also went into `SKILL.md` (open the request page before you answer; a look at one launch
-  gives no percentage) and some measured facts into other pages; `is-it-benched` ran with those through the command above: 9 of 9.
+  gives no percentage) and some measured facts into other pages; `is-it-benched` ran with those through the command above: 9 of 9. Later the
+  order of the launches in `staged-campaign.md` changed, and `all-on-answers-differ` ran twice the same way: 10 and 11 of 11. The miss came
+  from a sentence that a judge could misread, not from the answer; the sentence is clearer now.
 - **The tools in a session's hands:** two requests ran once more with the skill's own scripts allowed. `all-on-answers-differ`: the session
   checked the list with `switches.py check`, began the halving with `switches.py halve` and handed over the settings of the right next launch.
   `order-of-three-builds`: it wrote the order into the settings and `campaign.py check` accepted them.
