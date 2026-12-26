@@ -85,7 +85,7 @@ class Pages(unittest.TestCase):
 
 # Files a build or a campaign has, made from a template or by a tool
 THEIR_FILES = set("""BUILD-STATE.md HANDOVER.md REPORT.md PROGRESS.md SUMMARY.md results.json DELIVERED.md DELIVERY.json FAULTS.json CASES.json README.md CHANGELOG.md config.json baseline.json
- BRIEF.md TESTPLAN.md amendments.md climb.json apply.sh rollback.sh halving.json facts.json broken.json RESULTS.json STATE.json PAGE.md PAGE.template.md install.sh check.sh serve.sh start.sh stop.sh launch.sh model.json""".split())
+ BRIEF.md TESTPLAN.md amendments.md climb.json apply.sh rollback.sh halving.json facts.json broken.json RESULTS.json STATE.json PAGE.md PAGE.template.md RUNNING.md install.sh check.sh serve.sh start.sh stop.sh launch.sh model.json""".split())
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--list"]:

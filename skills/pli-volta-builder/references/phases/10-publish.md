@@ -22,14 +22,21 @@
 
 1. The finished build has been benched on a quiet machine (`../staged-campaign.md`, stage 6). `results.json` of that
    bench is the only source of figures.
-2. **Pages from templates:** `PAGE.template.md` with marks in double braces (the figure's name, a colon, its format),
-   filled by `fill_page.py fill` from the bench's file and one of your own (date, commit, sizes, scores).
-   `fill_page.py check` finds what is still open. What waits for a figure is an open mark, never a guess.
+2. **Pages from templates:** `templates/README.template.md` for the code's page, `MODEL-CARD.template.md` for the
+   weights', `POST.template.md`. They have marks in double braces (the figure's name, a colon, its format), filled by
+   `fill_page.py fill` from the bench's file and one of your own (date, commit, sizes, scores). `fill_page.py check`
+   finds what is still open. What waits for a figure is an open mark, never a guess.
 3. **The older version stays reachable in the same repository**, so that nobody who follows it is lost: a branch and a
    tag with its last commit, one line in the README that says what it was and where it is now. Look first whether the
    repository has been renamed for this already.
-4. **A fresh clone** in an empty folder, its README followed word by word, by somebody or something that knows none of
-   your paths; the server it starts answers.
+4. **A fresh clone, started as a stranger starts it, before the bench** (a fault that is found later costs the bench):
+   an empty folder, the README followed word by word by somebody or something that knows none of your paths, every
+   program cache empty (the kernels', Triton's, the compiler's), the files not in the machine's memory, no network
+   once everything is there. The server answers, its greedy answers equal your own build's, and it does so at the
+   second start too. Ours failed where every test in the work folder had passed: a library was missing, because a
+   comment named one of its two users; and a list of programs held a type its reader did not know, which only full
+   caches had hidden. What may stay out of a package is read from a running server that answers (`/proc/PID/maps`),
+   never from comments.
 5. **Weights** that are your own go up with a full card (`templates/MODEL-CARD.template.md`): made from what, how,
    scores beside the original, how to run, limits, licence, checksums. The weights' page links to the code's page and
    the code's page to the weights; open both links afterwards in a browser that is not logged in. The folder of the
@@ -58,7 +65,8 @@
    whose weights or engine can no longer be had, or that was replaced, says so in one sentence at the top and names
    its replacement.
 4. Every number labelled; a configuration that was not accepted says its quality is not established; no sentence
-   claims a test mirrors anyone's real use.
+   claims a test mirrors anyone's real use. If a rule of your own said no and the build goes out all the same, the
+   page says what the rule was, the figure, and that it was decided afterwards.
 5. Third parties by public handle, linked, with what is theirs stated plainly.
 6. `scripts/boundary_check.py <tree> --deny <private deny list>`, plus one independent privacy read. What is not for
    the public lies **beside** the folder that goes out, never in it: the list of private words, the push steps with

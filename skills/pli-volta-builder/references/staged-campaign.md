@@ -28,7 +28,7 @@ everything · 6 The formal bench · 7 Publish · 8 The next build · How small i
 | 4 Merge | one list of everything that is on; read by somebody who built none of it; rehearsed without cards | `take_delivery.py`, `switches.py`, `frozen_test.sh`, `suite.py` |
 | 5 Launch everything | the pair, the scores, the memory, the server's behaviour have passed | `templates/LAUNCHES.md`; `launch_queue.py`, `switches.py halve`, `server_checks.py` |
 | 6 Formal bench | each figure has been measured twice on a quiet machine | `cards.py quiet`, `bench.py` |
-| 7 Publish | a stranger can run it from a fresh clone | phase 10, `fill_page.py`, `templates/MODEL-CARD.template.md`, `POST.template.md` |
+| 7 Publish | a stranger can run it from a fresh clone | phase 10, `fill_page.py`, `templates/README.template.md`, `MODEL-CARD.template.md`, `POST.template.md` |
 | 8 Next build | the server is down, the cards belong to the next one | `many-builds.md`, `templates/HANDOVER.md` |
 
 ## Stage 0: ground rules (an hour, once)
@@ -93,6 +93,11 @@ work, and those are often the best.
   others need the moment they have it; it writes the finding into the common orders.
 - A question to the owner never stops the other builders. It is asked with a recommendation, and work goes on with
   everything else.
+- **A helper that has been silent for twelve minutes hangs,** until you have seen the opposite. Look at the time of
+  the last line in its transcript, not at its status. Stop it, and wake it with its state in the message: the commit,
+  the open files, what is left. One of ours stood for three and a half hours at a command that never came back;
+  another stood at a question of its own tool (may I delete this?) that only a person could answer. So every command
+  has a time limit, and no helper gives one that asks.
 
 ## Stage 3: prove one switch alone
 
@@ -171,6 +176,14 @@ The builder does not merge.
 minutes, what PASS, FAIL and INCONCLUSIVE mean, the prediction, and what would refute it. All builders' tests are off
 the cards the launch needs.
 
+**Between two launches** the cards and the files stay yours. In a pause of 40 seconds other builds took two of our
+boards for up to five minutes: `cards.py give CARD main/launch` for each card before the running launch ends, and
+`--who launch` in the launches' own commands (others are refused until `cards.py share CARD`). And launches push each
+other's files out of the machine's memory: one had 177 of 183 GB to read again at 0.1 GB a second, because another
+program had locked the memory meanwhile, and was given up. Read a launch's files ahead (`cat FILES > /dev/null`: 125
+GB in 74 seconds when nobody else read there); nobody else lays large files into memory until the bench is over; and
+the drive is free before a launch that saves to it.
+
 0. **Start from a frozen copy** of the engine and the list, so that merging goes on while a launch runs. Put a newer
    copy in place only between two launches: a line `end` in the queue's list holds it.
 1. **Only the `moves` switches** (`all-on-moves.env` from `switches.py arms`). A short answer and a long read are
@@ -184,6 +197,11 @@ the cards the launch needs.
    (`switches.py said`). One that is on and never reached harms nothing, so no test of answers finds it: in our launch
    with 200 switches on, 53 showed a launch of theirs, 55 said nothing at all, and most of the others said only that
    they were set; for all of those the log could not tell.
+
+   **Ask the server the way your users' program asks it.** `server_checks.py` knows `/v1/chat/completions` only. No
+   check of ours had asked `/v1/messages`, which our own program speaks, with tools and in a chat that grows, so two
+   switches had never run in any check; `said` showed it. A check of your own for that is an hour's work: two chats
+   side by side over six turns, every turn asked three times, the second and the third answer equal.
 3. **Room, early and not last:** lay the memory lines of the log beside those of the last launch that passed, then
    fill every place to its longest chat, with memory and heat watched on every card. The line is the owner's. Two
    things make a shortage show at once and not months later with every chat full:
@@ -200,12 +218,23 @@ the cards the launch needs.
    to the other cards stays open meanwhile.
 5. **The `moves` group as a whole:** closeness to the original arithmetic at fixed positions, and scores on public
    question sets against the original model with the same settings. Name the sets, the number of questions and the
-   spread between two runs of one model.
+   spread between two runs of one model. Measure first how far apart two builds with the *same* weights are through
+   rounding alone, and judge on many long texts and by written answers (`testing-method.md`, section 4).
+
+   **The rule is written before its data, and it can say no to a finished build.** Then it is neither bent nor
+   repeated until it says yes. The owner decides openly, writes down why, and the public page says it too. Ours
+   refused the build of this page because one long text, one of eight kinds, had come out farther from the full model
+   (+0.0022). Twelve long texts, a million places, then showed a small and real loss, +0.0006 nat a token (0.0003 to
+   0.0009): a fifth of the line of +0.003, half of it from one switch. It went in for the speed. The refusal, the loss
+   and the decision stand on the build's page.
 6. **Restart:** stop as the launcher stops it, see every card empty and no process left, start again, go on in an old
    chat. A stored conversation written by other arithmetic must not be read back as if it were the same.
 7. **Before anything is timed,** one text and one turn of every size a user can send: the first launch of a program
    waits until the card is empty, and that time must not stand in a figure. Then a first look at speed, to see that
    the sum is about what the parts promised. If it is far less, find which part is not reached before benching.
+8. **The package, as a stranger starts it,** before the bench and not after it, for a fault that is found later costs
+   the bench: a fresh copy, empty caches, cold files, no network (`phases/10-publish.md`, step 4). It found two faults
+   that no test in our work folder could find.
 
 A finished switch that arrives now waits for the next pair, unless it only touches what has not been judged yet.
 
@@ -216,6 +245,12 @@ One bench, on the finished build, once. `cards.py quiet on` pauses every other b
 opposite order, with power, clock, heat and memory of the same seconds. `quiet off` opens the door again. Nothing that
 is measured while others work is published. If somebody asks for numbers earlier: say that it has not been benched,
 give what a launch happened to show, with its conditions.
+
+**A quiet block** has four steps: say it ten minutes ahead; stop everything of your own; look, until no other program
+takes more than a fifth of a hardware thread; then time. Copies that other machines make from this one's drives need
+the word too: we had forgotten two, 8 to 31 MB a second beside the first cells (cells before and after agreed, so
+nothing was repeated, and it is written down). Every cell is planned twice, and when the two agree the block is over:
+ours gave 28 minutes back.
 
 ## Stage 7: publish
 
@@ -241,8 +276,8 @@ then prove the switch in laps first: the launch cannot show 1 %.
 
 MEASURED on eight V100-SXM2-32GB cards (two boards, December 2026). In the last round about fifteen builders delivered
 some forty new switches in less than five hours, on top of about 160 from earlier rounds. Then the whole model was
-launched. These are the first twelve launches of it, all within two and a half hours (one more in between only read
-scores for a switch that was still off):
+launched: thirty times in less than six hours, and then the bench (one more launch only read scores for a switch that
+was still off):
 
 | Launch | On | What happened |
 |---|---|---|
@@ -258,15 +293,37 @@ scores for a switch that was still off):
 | 10 | the same, with everything added since launch 5 | passed: the seven long answers equal to those of launches 3 and 5 to the last bit |
 | 11 | the same, with a recorder of every launch on the cards | the server was well. The recorder stopped: it did not know the new name of a program |
 | 12 | the same, turns of many lengths, two chats side by side | the server ended by itself: the first real fault of a switch, in its Python and not in a kernel. A lone chat never comes to that place, nor do several that only read, so every launch before had passed it; and its stand-in on processors had given the last board something that the real one does not have. One line |
+| 13 | the same, the recorder repaired | a whole recording |
+| 14 | the same, launch 12's fault repaired | every server check passed: two, three and four chats at once, callers who hang up, three that write beside two long reads (29,000 tokens compared, none different). Then turns of all sizes, four laps, the last three without a program that the cards had not seen |
+| 15, 16 | a new `moves` switch for long texts on, then off | the same 120 questions on texts of 60,000 to 250,000 tokens, none lost: in |
+| 17 | two switches on and off in turn in one server | neither stays. Processors kept awake: nothing. The waiting threads at the highest priority: nothing on a quiet machine, and beside other programs a round of 15.3 ms became 19.5, in four pairs of four, though its own test with two processes had promised much |
+| 18 to 20 | scores, words a round, a search for unwritten memory | the first on another commit than the one it was to be compared with; the second never came up, its files had left the machine's memory; the third was ended by a hook of ours |
+| 21, 22 | the last commit: `moves` alone, then everything with every place filled | the new measure; four chats of 524,000 tokens read to the end, the fullest card 111 MiB under its line |
+| 23 | **the public package, as a stranger starts it** | failed: a library was missing in it |
+| 24 to 26, 28 | scores | the new weights alone pass, everything on does not, by one long text; then twelve long texts (step 5 of stage 5) |
+| 27, 30 | the package again, its first and its second start | up after 500 seconds, then after 397; the seven long answers equal to the build's own in every probability |
+| 29 | the saved build | every server check passed, five and a half hours after launch 1 |
 
 No halving was needed: when launch 4 failed, 28 switches lay between it and launch 3, and the two logs side by side
-named the one. None of the nine stops was a kernel: they were tools of ours four times, card memory three times, a
-list once, and once a switch that had never met two chats writing. Nothing of that shows when a switch is tested alone
-for its answers and its time. Launches 3 and 4 told in less than half an hour what forty deliveries had not. Launches
-1 and 2 could have been spared: the tools rehearsed with the new form, every list tried without a card. And the fault
-of launch 12 would have shown in launch 4, had two chats been writing there. What came after:
+named the one. None of the nine stops in the first twelve was a kernel: they were tools of ours four times, card
+memory three times, a list once, and once a switch that had never met two chats writing. Nor was any of the later
+ones. Nothing of that shows when a switch is tested alone for its answers and its time. Launches 3 and 4 told in less
+than half an hour what forty deliveries had not. Launches 1 and 2 could have been spared: the tools rehearsed with the
+new form, every list tried without a card. And the fault of launch 12 would have shown in launch 4, had two chats been
+writing there.
 
-{{TONIGHT: the launches after these (every place filled to the end, restart), then the formal bench against the sum of what the parts promised, reading and writing, with date, cards and power}}
+**The bench** (MEASURED 2026-12-26 on the finished build, three starts in 28 minutes, every cell twice; 230 W a card
+on the board that reads first, 185 W on the other, memory at 1,053 MHz, a quiet machine): a new text of 128,000 tokens
+has its first word after 11.3 seconds, a question of 900 tokens in a chat of that length after 0.33. One chat writes
+239 tokens a second at 11.7 ms a round (mean of prose, law, code and reasoning), four at once 340 to 350 in sum. Two
+runs of a cell differ by 1 to 3 %, but for one thing the page has to say: the same long read takes 13.4 seconds beside
+three very long chats, whose memory the second board would have used to help.
+
+**Against what the parts had promised.** Their figures cannot be added up: several shorten the same wait. What can be
+said: the cards' own work in a round fell by a quarter in the last round of building, 16.3 to 12.2 ms (one recording
+before it, one after, both on a busy machine). For reading there was a prediction for the whole, 9.9 to 11.3 seconds
+for 131,000 tokens, refuted above 11.8; the bench comes to about 11.5: slower than expected, not refuted. Write such a
+line for writing too, before the first launch.
 
 The rest is EXPERIENCE from one campaign, not proof that the order is the best possible: proving a switch alone took
 between twenty minutes and a few hours, most of it not on the card.

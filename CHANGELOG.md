@@ -18,7 +18,11 @@ The staged campaign: many exact improvements, each proven alone on one card by i
   the day of setup), `campaign.py` (one settings file; a worktree and a folder for each builder), `launch_queue.py`, `switches.py` (the list of what is on, its
   pair of launches, halving to a culprit; `dry`: would every launch start, asked without a card; `said`: which switches does a server's log
   not show at work?), `take_delivery.py`, `make_broken.py`, `frozen_test.sh`, `suite.py`, `bench.py`, `chat.py`, `server_checks.py`, `fill_page.py`.
-- Templates: settings, list of switches, delivery, ideas, common orders, rule, launches, handover, model card, post, privacy list.
+- Templates: settings, list of switches, delivery, ideas, common orders, rule, launches, handover, the code's page, model card, post, privacy
+  list.
+- What the campaign behind these pages gave, told to its end in `references/staged-campaign.md`: thirty launches with what stopped each, the
+  bench against what the parts had promised, a rule of our own that said no; and its lessons, each as a rule with its figure where it is needed
+  (rounding between two builds with the same weights, a stranger's first start, a quiet block, files that fall out of memory, a silent helper).
 - `examples/walkthrough.py`: a whole campaign with the real tools on a pretended machine, in half a minute.
 - `check.sh`, `tests/`, this changelog, thirteen eval cases with files and the sentences a good answer must fulfil, and how the skill did on
   them against the version before (`evals/README.md`).
@@ -35,8 +39,9 @@ The staged campaign: many exact improvements, each proven alone on one card by i
 - Kernel page: what a layer does to a kernel, first contact with a card, waits between cards, tests that show that they saw something.
 - Facts of the card: what a launch, a load, a wait, a real function call and a program made at its first use cost; the memory clock; processor
   sleep.
+- Every tool prints its page when started without arguments. Nothing in the pages prints a card's identifier any more.
 - Upstream list: new projects, renamed ones, and what each licence allows.
-- Publishing in the order in which it works; figures only from the bench's file; an old version stays as a branch and a tag; notes with private
+- Publishing in the order in which it works, with a stranger's start before the bench; figures only from the bench's file; an old version stays as a branch and a tag; notes with private
   paths lie beside the folder that goes out; commits carry the publishing account's name.
 
 ## 0.2.0 (2026-12-23 to 2026-12-25)

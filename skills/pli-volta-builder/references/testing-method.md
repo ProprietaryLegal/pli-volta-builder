@@ -86,6 +86,12 @@ that cleaned up what the real one leaves lying.
   (NLL, top-1, margin) at fixed positions across the whole answer, near chunk cuts, tool calls and end-of-sequence.
 - **Near-ties.** Cross-boot differences at the first token where two candidates' logits differ by a rounding step are
   not bugs; trace each divergence's margin before calling it one.
+- **Two builds with the same weights lie apart too: measure that first.** Two of ours with the same experts and other
+  kernels were 0.035 apart (mean KL of the next token), when the whole distance to the full model was 0.052 to 0.055
+  (MEASURED). Two thirds of what looked like the price of smaller weights was rounding, which no better weight takes
+  away. So compare on one commit, with that distance beside the result, and on many texts, never on one. Judge by
+  answers the model writes: a text it knows by heart (a statute, a library's source) jumps by whole nats from rounding
+  alone.
 
 ## 5. Speed: bands, ABBA, the same window
 

@@ -137,7 +137,10 @@ which attention carried the output; an all-zeros kernel passed two cases whose t
 
 **First contact, in this order:** the loops on the processors with buffers of exact size (every new address
 calculation); then the card under memcheck, smallest and largest shape, waits with an end of their own and no trap;
-then bytes; then time. racecheck and synccheck once, if blocks wait for each other or share memory.
+then bytes; then time. racecheck and synccheck once, if blocks wait for each other or share memory. Where card code
+runs on the processors, a wait takes both ends of its time from **one** clock: a stand-in of ours held a thread's own
+processor time against the machine's clock, a wait of 0.3 seconds would have lasted 38 hours, and the test stood for
+two hours in its first case before anybody looked.
 
 Then the kernel, by this list:
 

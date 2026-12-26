@@ -81,8 +81,8 @@ in seconds.
 | 2 Fan out | no more benchmarks; one builder, one idea, one worktree, one switch; every free card works; when one ends the next idea starts |
 | 3 Prove alone | the rule before the data; the same bytes, or an error no larger than today's; kernels broken on purpose are caught; the three checkers; faster in every lap of a whole replayed layer |
 | 4 Merge at once | one list of everything that is on; an independent reader goes over the joined engine; the processors rehearse it |
-| 5 Launch together | first only the switches that may move the last bit, then everything: the answers of the two must be equal. If not, halving finds the culprit in a few launches. Then memory with every place filled, scores, restart |
-| 6 One bench | on a quiet machine, everybody else paused |
+| 5 Launch together | first only the switches that may move the last bit, then everything: the answers of the two must be equal. If not, halving finds the culprit in a few launches. Then memory with every place filled, scores, restart, and the package as a stranger starts it: a fresh copy, empty caches |
+| 6 One bench | on a quiet machine, everybody else paused, every cell twice |
 | 7 Publish | code page and weights page, linked both ways, running from a fresh clone |
 | 8 Hand on | the server comes down, all cards go to the next build |
 
@@ -208,7 +208,7 @@ start while something is being timed.
 | serving and pages | `window_driver.sh`, `serving_record.py`, `log_patterns.py`, `mem_sampler.py`, `fill_page.py`, `boundary_check.py` |
 
 `templates/` has the pages a build and a campaign need (state, plan, orders for all builders, briefs, rule, delivery,
-launches, handover, model card, post, privacy list), `tests/` the tests of the tools, `agents/openai.yaml` the words
+launches, handover, the code's page, model card, post, privacy list), `tests/` the tests of the tools, `agents/openai.yaml` the words
 Codex shows. In the repository: `examples/` the walk-through, `evals/` requests the skill was tried on, `install.sh`,
 `check.sh`, [CHANGELOG.md](CHANGELOG.md), [CREDITS.md](CREDITS.md), [NOTICE](NOTICE).
 

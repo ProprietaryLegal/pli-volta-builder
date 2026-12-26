@@ -52,13 +52,15 @@ times.
 
 ## A bench pauses everybody
 
-1. Tell the other sessions the hour.
+1. Tell the other sessions the hour, ten minutes ahead at the latest: tests, compiles, and copies over the network
+   from this machine's drives. The last are forgotten most easily.
 2. `cards.py quiet on --build eight --why "the formal bench"`: nothing new of any other build starts on a card; it
    says what still runs.
 3. Wait for that to end; see that compiles and CPU suites have stopped (`suite.py --yield`), and that no helper of
-   another build still sits on your processors: ended, not idle (`at-the-cards.md`, "Quiet processors").
-4. Launch and bench.
-5. `cards.py quiet off`, and tell the others.
+   another build still sits on your processors: ended, not idle (`at-the-cards.md`, "Quiet processors"). Then look: no
+   program but the server above a fifth of a hardware thread.
+4. Launch and bench, every cell planned twice.
+5. When the two agree, `cards.py quiet off` at once, and tell the others. Ours gave 28 minutes back.
 
 A bench beside guests is not published.
 

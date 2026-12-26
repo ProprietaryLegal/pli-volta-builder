@@ -108,8 +108,10 @@ bench.py run --url http://127.0.0.1:8000 --out bench/2026-01-31 --quiet-file sta
 cards.py quiet off
 ```
 
-`bench.py` resumes where it stopped, throws away a "cold" read that came from the cache, and writes `SUMMARY.md` (for
-people) and `results.json` (for `fill_page.py`). Choose lengths from the users' real requests.
+`bench.py` resumes where it stopped and writes `SUMMARY.md` (for people) and `results.json` (for `fill_page.py`).
+Every text begins with a line that no request had before, so a read is cold also on a server that has been asked the
+same length before; one that was partly in the cache all the same is thrown away. vLLM tells what came from its cache
+only with `--enable-prompt-tokens-details`: start the server with it. Choose lengths from the users' real requests.
 
 ## A time that counts
 
@@ -133,9 +135,8 @@ it was in our campaign, and the cure (MEASURED on one 24-thread host):
 
 - tests that stand in for four cards with threads that spin: 160 runnable threads at once. Cure: they wait on an
   event, one thread a process (`OMP_NUM_THREADS=1`), at `nice -n 10`, on half of the processors;
-- waiting tests that poll: 47 of them, each starting `nvidia-smi` for every card every second, made 500 small
-  programs a second.
-  Cure: only the first in line asks. `cards.py` does it so;
+- waiting tests that poll: 47 of them, each starting `nvidia-smi` for every card every second, made 500 small programs
+  a second. Cure: only the first in line asks. `cards.py` does it so;
 - waits with `sched_yield` in a loop: 2.5 million context switches a second, 87,000 after the cure;
 - a search from the root of the machine, or through a folder with years of logs. Say where to look, in the common
   orders;
@@ -159,8 +160,11 @@ Look at `vmstat 1` once an hour: the first column (runnable) should stay under t
 - Another build's helper that is pinned to processors is **ended, not left idle**. In our case a server that waited
   for nothing held six of the eight cores from which this one launches.
 - `systemctl list-timers` shows what starts by itself in those hours (updates, backups, indexers).
-- `ps -eLo psr,pcpu,comm --sort=-pcpu | awk '$2 > 3'` just before the start shows nothing but the server; `uptime` is
-  near 0 before the server starts.
+- just before the first cell nothing but the server takes more than a fifth of a hardware thread; `uptime` is near 0
+  before the server starts:
+  ```bash
+  top -b -n 2 -d 5 | awk '/^top/ {n++} n == 2 && $1 ~ /^[0-9]+$/ && $9 > 20'
+  ```
 
 ## One card, or twelve
 

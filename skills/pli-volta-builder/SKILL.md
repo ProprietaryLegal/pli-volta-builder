@@ -65,8 +65,8 @@ before the first builder starts).
 4. **Merge at once** into one list (`take_delivery.py`, `switches.py`). No launch for a single switch. Somebody who
    built none of it reads the joined engine; rehearse on a frozen copy.
 5. **Launch everything together,** each list tried without a card before. First only what moves the last bit, then
-   everything: equal answers show that the exact switches keep their promise; `switches.py halve` finds a culprit. Then
-   every place filled, scores, server checks, restart.
+   everything: equal answers show that the exact switches keep their promise; `switches.py halve` finds a culprit.
+   Then every place filled, scores, server checks, restart.
 6. **One formal bench** on a quiet machine, everybody else paused.
 7. **Publish** when the owner says so: complete, and running from a fresh clone.
 8. **Server down,** all cards to the next build.
@@ -149,8 +149,8 @@ Python 3.10 or bash, no extra packages; each prints its page without arguments a
 State and plan: `BUILD-STATE.md`, `state.json`, `PLAN.md`, `AGENTS.md`, `CLAUDE.md`, `OPERATIONS.md`. Campaign:
 `campaign.json`, `switches.json`, `IDEAS.md`, `ORDERS.md` (for all builders), `LANE-BRIEF.md` and `KERNEL-BRIEF.md`
 (for one), `RULE.md`, `DELIVERY.json`, `LAUNCHES.md`, `HANDOVER.md`. Review and release: `REVIEWER-BRIEF.md`,
-`MODEL-CARD.template.md`, `POST.template.md`, `PRIVACY.md`, `CREDITS.md`. One change a launch: `window.conf`,
-`chain.sh`, `arms/`.
+`README.template.md`, `MODEL-CARD.template.md`, `POST.template.md`, `PRIVACY.md`, `CREDITS.md`. One change a launch:
+`window.conf`, `chain.sh`, `arms/`.
 
 ## Smaller, other, or out of reach
 

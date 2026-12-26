@@ -47,9 +47,10 @@ Two that are easily forgotten:
 - **Processors that fall asleep between two steps.** A server's processes wait for the cards thousands of times a
   second, and the processors go into a deep sleep state each time and need time to wake. A small program that holds
   `/dev/cpu_dma_latency` open with 0 keeps them awake: MEASURED on one host 4,527 falls into C2 a second without it, 0
-  with it. It needs root and costs power at rest, so it is the owner's. What it is worth in speed we have not measured
-  yet; measure it in blocks inside one server (`speed_band.py blocks`), it can be turned on and off while the server
-  runs.
+  with it. It needs root and costs power at rest, so it is the owner's. In speed it gave nothing we could show: a
+  round +0.03 %, a turn -0.06 %, two pairs of four each way, in blocks inside one server on a quiet machine
+  (MEASURED). It stayed out. On another machine it may differ, and `speed_band.py blocks` tells in ten minutes, for it
+  can be turned on and off while the server runs.
 
 ## Writes
 
