@@ -1,7 +1,7 @@
 # BUILD-STATE: <build name>
 
-Updated <date -u>. A new session reads this first, then PLAN.md section 9 (newest amendment last), then the progress
-log's last entries. Keep it to one screen.
+Updated <date -u>. A new session loads the skill `pli-volta-builder`, reads this first, then PLAN.md section 9 (newest
+amendment last), then the progress log's last entries. Keep it to one screen.
 
 ## Now
 - Phase: <0-10> (<name>). Next step: <one line, with the command or file>.

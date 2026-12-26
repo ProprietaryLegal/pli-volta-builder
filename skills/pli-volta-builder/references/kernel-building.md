@@ -8,8 +8,8 @@ they rest on are in `volta-facts.md`. KB marks evidence from
 failures and ideas count here and its speeds do not. Hand a kernel to a helper with `templates/KERNEL-BRIEF.md`.
 
 ## Contents
-Before writing a line · What a layer does to a kernel · The numerics contract · Writing it · Testing it: the test first ·
-Timing it · Ideas to size next · Recording it
+Before writing a line · What a layer does to a kernel · The numerics contract · Writing it · Testing it: the test
+first · Timing it · Ideas to size next · Recording it
 
 ## Before writing a line
 
@@ -50,12 +50,23 @@ are in `volta-facts.md`, "What a launch, a load and a wait cost".
 - **Launch every kernel once before anything stands on the card,** in the server and in a test: its first launch in a
   process loads the program, and that waits until the card is empty. The word a standing launch waits for must never
   depend on a later launch of the same card; a timer or another process gives it.
+- **Kernels that are compiled when they are first asked for** (Triton and other just-in-time kernels) do the same
+  inside a user's request, and longer: up to seconds for each new form of the arguments, that is for each new row
+  count. Let the workers write down every form they are asked for, compile and launch that list at every start, and
+  fill it once with a sweep over all sizes. No size is timed before the server has seen it.
+- **A log line never waits for the card.** A counter that is read with `.item()` every half minute stops the host
+  until all launched work is done. Copy the number in the stream and read it a step later.
 - **Blocks that wait for a word in host memory:** one block does no harm. Many blocks that look at one 128-byte line
   slow everything beside them many times. Put one block as a door in front of the others, or give each block a line of
   its own. Pausing between looks does not help.
 - **A wait loop reads through a volatile pointer.** The compiler moved a plain `__ldcv` in front of the loop: it
   looked once and never again. Check in the machine code (`cuobjdump -sass`) that the jump goes back to before the
   load. No test on processors can show this.
+- **Fewer launches; side by side only for something big.** Even an empty launch between two others made a layer about
+  5 us longer, and a graph that parts into two chains and joins again costs the main chain about 6. Two chains must
+  win more than that.
+- **No real function call in a kernel of every layer:** the same body behind a call that keeps a stack made the layer
+  12 us longer. `__forceinline__`; the build log must say `0 bytes stack frame` (`nvcc -Xptxas -v`).
 - **What is waited for goes first.** Two chains of launches side by side: the one whose result the next step needs, on
   a stream of higher priority.
 - **An object sets its own card first** before every CUDA call that belongs to a card: the permission for more than 48

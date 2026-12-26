@@ -30,8 +30,11 @@ what the others change. Read `switches.json` and the joined engine at `<commit>`
 3. What refuses the start, and with which of the served profile's own values? Walk through the start by hand.
 4. Which test used a stand-in: a smaller limit, an invented card, one chat? What would differ in the server?
 5. Card memory: the sum on the fullest card, and what is taken only later (a longer chat, a first use).
-6. What happens at stop, at a caller that hangs up, at a second start? Give each finding with file and line, and what
-   one would see in the log if it happened. "Would refuse to start" comes first.
+6. What happens at stop, at a second stop signal while the first is being served, at a caller that hangs up, at a
+   second start?
+
+Give each finding with file and line, and what one would see in the log if it happened. "Would refuse to start" comes
+first.
 
 ## Report
 `REPORT.md` in your folder: up to five findings for the owner first (each labelled RUN, MEASURED, READ or ESTIMATE,

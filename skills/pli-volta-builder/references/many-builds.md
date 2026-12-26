@@ -16,6 +16,9 @@ board, and each has its own longest run (`longest_s`), short for the guests, so 
 | second | its own stage 1 whole: ideas, sibling builds, upstream, sizes. Its builders work on cards that are idle. No whole launches: they need every card of its layout for long |
 | third | reads, plans, writes rules and CPU tests; uses a card when both others leave one |
 
+The last in line starts today as well: collecting ideas, reading the sibling builds and upstream, sizes and rules need
+no card. If it has no session yet, tell the owner that it can be opened now, not when the cards are free.
+
 Six builders of the first build that need six cards leave six cards to the others: lend them at once, not when the
 first is done. When the first build needs a board it gets it within one run's length of a guest. Do not kill a guest's
 test for it, except for a launch the owner waits for.
@@ -31,12 +34,29 @@ An idea of one build that fits a sibling better, or an upstream trick somebody a
 give it one builder with a card of its own (`cards.py give N second/name`), branched from the *sibling's* engine. It
 delivers to the sibling's list.
 
+## What reaches the others although nobody touched their cards
+
+- **Pinning host memory** (`cudaHostRegister`, `pin_memory`) for a hundred GB in one piece: the driver answers nobody
+  until it is done, in our case for six seconds. Pin in pieces of at most 1 GiB, and tell the others before a server
+  starts or stops.
+- **Host memory that a build locks or keeps in `/dev/shm`** is gone for everybody's file pages. With 677 GB taken that
+  way about 280 GB were left, less than our 343 GB of weights, and loading the experts took 4.5 and 5.7 minutes in
+  place of 2.0 (MEASURED, four launches in 70 minutes). A build that waits takes its store out of memory while another
+  one launches, and brings it back only before a launch of its own.
+- **Boards on one PCIe switch:** a checker on one of them made the links of the other take two to eight times as long.
+- **Processors:** compiles, test suites, helpers that sit on a core and wait ("Quiet processors" in
+  `at-the-cards.md`).
+
+So a figure that looks wrong is first laid beside what the other sessions did in that minute: the ledger has the
+times.
+
 ## A bench pauses everybody
 
 1. Tell the other sessions the hour.
 2. `cards.py quiet on --build eight --why "the formal bench"`: nothing new of any other build starts on a card; it
    says what still runs.
-3. Wait for that to end; see that compiles and CPU suites have stopped (`suite.py --yield`).
+3. Wait for that to end; see that compiles and CPU suites have stopped (`suite.py --yield`), and that no helper of
+   another build still sits on your processors: ended, not idle (`at-the-cards.md`, "Quiet processors").
 4. Launch and bench.
 5. `cards.py quiet off`, and tell the others.
 
@@ -58,13 +78,16 @@ A session ends, a machine changes, or the owner wants a fresh one. The old sessi
 (`templates/HANDOVER.md`) **before** it stops, and the new one can start from that page alone. What a good one holds,
 in this order:
 
-1. **The orders,** in the owner's words with their dates, and how they are understood. The latest wins.
+1. **The orders,** in the owner's words with their dates, and how they are understood. The latest wins. A date in them
+   that is today or has passed is said as what it means tomorrow, when the new session reads it.
 2. **Where it stands:** what serves, what is measured (with conditions), what is a riddle, what is built and not
    joined, what is running this minute.
 3. **What lies ready:** branches, libraries, test data, scripts, each with its path and what it is good for. Which of
    them are wrong or stale.
 4. **Sources to read,** in order, with one line each on why.
-5. **The plan that is expected** from the new session, and the first three steps.
+5. **The plan that is expected** from the new session, and the first three steps. What brings a working server back,
+   or meets a date the owner gave, comes before work with an open end; what is finished gets its launch before what is
+   half built goes on. Steps that need the owner, or somebody else's cards, say so.
 6. **The shared machine:** who else is on it, what to leave alone, the door, the owner's gates, passwords' *places*,
    never passwords.
 7. **How the owner wants to be told things.**

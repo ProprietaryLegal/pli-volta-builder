@@ -74,10 +74,14 @@ work, and those are often the best.
 ## Stage 2: fan out
 
 - **Stop measuring the old build.** A bench of something that changes tonight decides nothing. The cards belong to the
-  builders.
+  builders. Before the old server goes down, take from it what later comparisons need: its greedy answers to the fixed
+  questions, its settings, its log. Afterwards that costs a launch.
+- **What several builders need comes first:** the harness that replays a captured layer, the captured inputs, a build
+  script. One builder makes it in the first hour; the others begin with what does not need it. Tell the owner of such
+  a dependence, it decides how fast the first hours go.
 - One builder = one idea = its own worktree and branch, its own library, its own switch (off by default), its own
-  folder with `RULE.md`, `PROGRESS.md` and `REPORT.md`. Two ideas in the same function go to one builder, or one after
-  the other.
+  folder with `RULE.md`, `PROGRESS.md` and `REPORT.md` (`campaign.py builder NAME ...` makes worktree and folder). Two
+  ideas in the same function go to one builder, or one after the other.
 - As many builders as the owner allows and as there are ideas that stand on their own feet. When one finishes, the
   next idea starts the same minute: with the same builder if it is close to what they just learned, else with a fresh
   one.
@@ -112,8 +116,10 @@ In this order; each step is cheap and catches what would spoil the next.
    lap. In a **whole replayed layer** (or a whole step of the prompt), not the kernel alone: small programs win there
    and lose alone, because a layer's programs compete for the instruction cache and the memory (`kernel-building.md`,
    "What a layer does to a kernel").
-8. **The off path** is unchanged, and the switch says in the server's log that it is on. A switch that does nothing
-   passes every test for the same answers.
+8. **The off path** is unchanged, and the switch says in the server's log, at its first real work, that it ran
+   (`FAST_GATE ran: 6 rows`). A switch that does nothing passes every test for the same answers.
+9. **Card memory,** read from the card after a load, with and without the switch, on every board: what it replaces
+   must really be gone. All the tests above pass while a replaced weight stays on the card.
 
 **What goes in**
 
@@ -126,8 +132,8 @@ In this order; each step is cheap and catches what would spoil the next.
 | makes answers worse | - | out, at any speed |
 | takes card memory | - | in while it fits the room the owner gave; beyond it the owner decides, with megabytes and seconds side by side |
 
-If the owner asks "what is our cutoff": that is the answer, and in numbers what the laps can show today (a few tenths
-of a percent of a layer).
+When the owner asks about the cutoff, that is the answer, and in numbers what the laps can show today (a few tenths of
+a percent of a layer).
 
 **Delivering.** The builder writes `DELIVERY.json` (commit, switches, libraries with their sha256, memory, what it
 needs, what it refuses, the evidence, the promised milliseconds, doubts), runs `take_delivery.py check` and reports.
@@ -147,8 +153,8 @@ The builder does not merge.
   own start, and a switch that does nothing until the second start (it prepares itself from what the first run saw).
 - **Rehearse without cards:** the whole CPU suite on the frozen copy against the failures the untouched engine has too
   (`suite.py --base`), and the server's real start path with the *served profile's real values*, as far as it goes
-  without a card. The checking tools too, with the new form of everything they read: our first launch with everything on
-  loaded, warmed up, and was then stopped by a tool that knew only the old layout of the weights.
+  without a card. The checking tools too, with the new form of everything they read: our first launch with everything
+  on loaded, warmed up, and was then stopped by a tool that knew only the old layout of the weights.
 - Meanwhile write `LAUNCHES.md`.
 
 ## Stage 5: launch everything together
@@ -158,8 +164,11 @@ minutes, what PASS, FAIL and INCONCLUSIVE mean, the prediction, and what would r
 the cards the launch needs.
 
 0. **Start from a frozen copy** of the engine and the list, so that merging goes on while a launch runs.
-1. **Everything on** (`all-on.env` from `switches.py arms`). It starts; every switch says so in the log; a short
-   answer and a long read are sensible; `server_checks.py` passes.
+1. **Everything on** (`all-on.env` from `switches.py arms`). It starts; every switch shows in the log that it did some
+   work (`switches.py said`); a short answer and a long read are sensible; `server_checks.py` passes. A switch that is
+   on and never reached harms nothing, so no test of answers finds it. In our launch with 200 switches on, 53 showed a
+   launch of theirs, 55 said nothing at all, and most of the others said only that they were set: for all of those the
+   log could not tell.
 2. **The pair:** the same with only the `moves` switches on (`all-on-moves.env`). Greedy answers of the two must be
    equal word for word. This one comparison proves that every `same` switch keeps its promise, together with all
    others and in the real server.
@@ -168,8 +177,9 @@ the cards the launch needs.
    spread between two runs of one model.
 4. **A launch that fails** is halved: `switches.py halve` names the next launch from the results so far. 32 switches
    need five or six launches for one culprit, and it also finds two that fail only together. The culprit goes out of
-   the list (off, not deleted) and back to its builder; the rest goes on. The door to the other cards stays open
-   meanwhile.
+   the list (off, not deleted) and back to its builder with what was seen: which questions differ, from which token
+   on, in which launch. The rest goes on; what has been cleared stays on in every later launch, so that nothing runs
+   without a switch it needs. The door to the other cards stays open meanwhile.
 5. **Room:** every place filled to its longest chat, memory watched on every card, heat too. The line is the owner's.
 6. **Restart:** stop as the launcher stops it, see every card empty and no process left, start again, go on in an old
    chat. A stored conversation written by other arithmetic must not be read back as if it were the same.
@@ -195,8 +205,8 @@ for both benches.
 
 ## Stage 8: hand the cards on
 
-Stop the server, see the cards empty, run `cards.py healthy` against the health of the first day, move the next build
-to the front of `builds` in the settings, and write the handover. The next build runs the same stages. See
+Stop the server, see the cards empty, run `cards.py healthy` (is every card as well as on the first day?), move the
+next build to the front of `builds` in the settings, and write the handover. The next build runs the same stages. See
 `many-builds.md`.
 
 ## How small it can be
@@ -208,8 +218,29 @@ then prove the switch in laps first: the launch cannot show 1 %.
 
 ## What a campaign gave
 
-{{TONIGHT: results of the launch with everything on: how many switches, what the pair showed, how many launches the halving took, and the sum against what the parts promised. MEASURED, with hardware and conditions.}}
+MEASURED on eight V100-SXM2-32GB cards (two boards, December 2026). In the last round about fifteen builders delivered
+some forty new switches in less than five hours, on top of about 160 from earlier rounds. Then the whole model was
+launched. These are the first ten launches with everything on, all within two hours (one more in between only read
+scores for a switch that was still off):
 
-Until then this is EXPERIENCE from one campaign on V100-SXM2-32GB cards, not proof that the order is the best
-possible: about a dozen builders worked at a time on up to twelve cards; proving a switch alone took between twenty
-minutes and a few hours, most of it not on the card.
+| Launch | On | What happened |
+|---|---|---|
+| 1 | only what may move the last bit | loaded, warmed up, then stopped by a checking tool of ours that knew only the old layout of the weights |
+| 2 | the same | refused by the engine before loading: this list lacked a switch that another one on it needs |
+| 3 | the same | passed: ready after four minutes, seven long answers kept as the measure |
+| 4 | everything, with each exact switch's own check | the short answers equal to launch 3's; then one board ran out of card memory in a long read. One switch, whose test had shown 30 MiB on the other board, took 122 MiB there |
+| 5 | everything but that switch | passed: the seven long answers equal to launch 3's to the last bit, four more chats read back with the same words |
+| 6 | the same, turns of many lengths in long chats | out of card memory on that board, in a turn of 3,675 tokens |
+| 7 | the same, every place filled | the same. A switch from an earlier round never gave back the matrices it had replaced; it showed when the start logs of three launches were laid side by side, and was repaired within a quarter of an hour |
+| 8 | the same, repaired | 117 to 131 MiB a card lighter. Ended by our heat watcher before the first answer: another build was pinning host memory, and for six seconds the driver told nobody how warm the cards were |
+| 9 | the same, every place filled | three of the four longest chats read to the end and the fourth begun, no shortage. Then the same watcher again: 3.4 seconds without a word from the driver, at 66 C |
+| 10 | the same, with everything added since launch 5 | passed: the seven long answers equal to those of launches 3 and 5 to the last bit |
+
+No halving was needed. None of the seven stops was a kernel: they were tools of ours three times, a list once and card
+memory three times, and nothing of that shows when a switch is tested alone for its answers and its time. **Add up the
+card memory before the first launch, from the card and not from the reports** (stage 3). What came after:
+
+{{TONIGHT: the launches after these (every place filled to the end, restart), then the formal bench against the sum of what the parts promised, reading and writing, with date, cards and power}}
+
+The rest is EXPERIENCE from one campaign, not proof that the order is the best possible: proving a switch alone took
+between twenty minutes and a few hours, most of it not on the card.

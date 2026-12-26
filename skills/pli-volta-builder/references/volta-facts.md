@@ -62,6 +62,13 @@ row says otherwise. One set of programs on one engine: expect the direction on y
 | A small mixing kernel beside blocks that wait on one line of host memory | 30.7 us alone, 35.2 beside one block, 404 beside eighteen on one line, 42.9 when each has a line of its own, 36.4 when they wait on the card's own memory |
 | Small kernels launched one after another from the host | 2.1 to 2.2 us apart; 5.4 to 6.0 while anything waits in a second stream; 37 to 42 while other processes load weights over the same host link. In a recorded graph 0.3 apart, about 3 us for a small node, 8 to 12 under that load |
 | First launch of a kernel in a process, behind a launch of 1.5 s | done after 1,500 ms; the same kernel once known, 0.5 ms |
+| First use of a just-in-time kernel (Triton) with a new form of its arguments | 0.6 ms to 2.9 s inside a user's request; 0.5 to 4.9 ms when that form was compiled at the start |
+| A log line that reads a number from the card | the host stands until everything it launched is done: 114 to 122 ms behind 121 ms of work; 0.1 to 0.3 when the number is copied in the stream and read later |
+| An empty launch put between two launches of a layer | 4.7 to 5.3 us; the same launch repeated and warm 1.95 |
+| In a recorded graph, one chain that parts into two side by side and joins again | gaps of 3.5 and 3.3 us in the main chain, about 6 us a layer; 0.3 to 0.6 us between launches of one chain |
+| A real function call (176 bytes of stack a thread) in a kernel of every layer, same sums | the layer 11.5 to 12.3 us longer, 5 of them in the three launches behind it; cause not known |
+| A kernel's program read ahead as data, right before its launch | nothing: 348.9 us a layer with a dummy read, 349.0 with the program's own bytes |
+| Inputs loaded only by the lanes whose row is really read | beside another launch, which shares the first cache, 161.3 -> 157.2 us a layer; alone 109.1 and 109.3 |
 | Four dense programs of a layer, 48 KB against 13 KB with the same sums | alone and warm the small ones are 4 us slower; in the whole layer 20 us faster (274 -> 254 us) |
 | Evict-first reads for every large weight of a step | another build, eight cards: 15.6 -> 13.7 ms a round (UPSTREAM, kklouzal's TensorFold fork, its own documents); ours 353.7 -> 349.3 us a layer, nearly all of it from one library multiply that got its own small kernel |
 | Two chains of expert launches side by side, the one that is waited for on a stream of higher priority | 189.3 -> 185.0 us a layer, four cards |

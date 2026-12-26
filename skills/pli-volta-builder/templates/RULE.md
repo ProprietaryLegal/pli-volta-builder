@@ -8,7 +8,7 @@ it.
 | What it changes | <function, file, which layers and stages, which row counts> |
 | Answers | `same` (which sums, which order, where values are rounded: unchanged) or `moves` (what moves, and why it should be no worse) |
 | Size | <0.12 ms a round x 2,000 rounds = 0.24 s a task; the arithmetic of the 0.12> |
-| Card memory | <MiB a card, on which stages> |
+| Card memory | <MiB a card as the card shows it after a load, with the switch and without, on every stage where it runs: one that gives back on one board may take on another, and a weight that is replaced stays until nobody holds it> |
 | Needs / refuses | <other switches> |
 
 ## The test
@@ -20,7 +20,7 @@ it.
 3. **Checkers:** memcheck at <shapes>; racecheck and synccheck <yes / not needed because ...>. PASS: 0 errors.
 4. **Time:** <a whole recorded layer / a step of the prompt>, old and new in turn, <5> laps of <200> replays. PASS:
    shorter in every lap by more than the old form's own spread (`speed_band.py laps`).
-5. **In the engine:** switch off: the machine code and the calls are the old ones. Switch on: the log says so.
+5. **In the engine:** switch off: the machine code and the calls are the old ones. Switch on: the log says so at its first real work (`<NAME> ran: <shape>`).
 
 INCONCLUSIVE: <what would make each of these undecidable>. It is no pass.
 

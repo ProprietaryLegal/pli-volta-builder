@@ -12,6 +12,7 @@ private repository names, card identifiers.
 ```bash
 python3 boundary_check.py <tree> --deny <path>/deny.txt     # exit 0
 git log --format='%an <%ae>%n%B' <range> | grep -i -f <path>/deny.txt      # nothing: names hide in commit messages
+git log --format='%an <%ae>%n%(trailers)' <range> | sort | uniq -c         # the publishing account, and no other name
 ```
 Result, with `date -u`: <...>. Every hit that was allowed, and why: <...>.
 

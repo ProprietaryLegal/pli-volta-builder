@@ -32,7 +32,9 @@
    your paths; the server it starts answers.
 5. **Weights** that are your own go up with a full card (`templates/MODEL-CARD.template.md`): made from what, how,
    scores beside the original, how to run, limits, licence, checksums. The weights' page links to the code's page and
-   the code's page to the weights; open both links afterwards in a browser that is not logged in.
+   the code's page to the weights; open both links afterwards in a browser that is not logged in. The folder of the
+   upload lies outside the clone of the code: a step that is written down for later and starts inside the clone puts
+   sixty gigabytes into its next commit.
 6. **The privacy page** (`templates/PRIVACY.md`): the machine's check, then a reader who did not write any of it.
 7. The push, in one go, on the owner's word; then read the public page as a stranger would and see that clone,
    download and pictures work.
@@ -58,9 +60,13 @@
 4. Every number labelled; a configuration that was not accepted says its quality is not established; no sentence
    claims a test mirrors anyone's real use.
 5. Third parties by public handle, linked, with what is theirs stated plainly.
-6. `scripts/boundary_check.py <tree> --deny <private deny list>` (the deny list lives outside the tree), plus one
-   independent privacy read. Then publish and give the owner the link. Fix wording in follow-up commits; do not hold
-   the release for review rounds.
+6. `scripts/boundary_check.py <tree> --deny <private deny list>`, plus one independent privacy read. What is not for
+   the public lies **beside** the folder that goes out, never in it: the list of private words, the push steps with
+   your real paths, notes, open questions. A file that says "do not upload" goes up with the rest one day. Then
+   publish and give the owner the link. Fix wording in follow-up commits; do not hold the release for review rounds.
+7. **Commits** carry the name and address of the account that publishes (set in that clone, not for the whole machine)
+   and say what changed. Agents tend to add a line that credits themselves, also in commands they write down for
+   later; it stays out unless the owner wants it.
 
 ## The public page (the order owners of these builds asked for)
 

@@ -2,6 +2,8 @@
 
 ## Claude-only notes
 
+- Owner session: load the skill `pli-volta-builder` first, in every new session and after every compaction, also when
+  the first message is only a short question.
 - Before any plan, helper brief or build, read AGENTS.md section 0 and do its upstream-overlap check; never answer a
   capability question about this card from first principles alone.
 - Architecture research for this card is in `research/` (start with its README); read it before any kernel or serving
@@ -10,8 +12,8 @@
 - What the build is optimized for: AGENTS.md section 6.0.
 - State: BUILD-STATE.md (one screen), then PLAN.md section 9 (newest amendment last); during a campaign the ledger,
   `switches.json` and `IDEAS.md`.
-- A short message from the owner (what is done, is it benched, go wider, hand over, publish): the skill's
-  `references/requests.md` says what it asks for.
+- A short message from the owner (what is done, is it benched, go wider, hand over, publish): what it asks for stands
+  in the skill's `references/requests.md`.
 - A helper does not spawn helpers unless its brief says so; helpers report to the owner.
 - Read files freely; never run anything that starts, stops, installs or sends requests unless your brief grants it.
   List those scripts here by path.

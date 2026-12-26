@@ -6,10 +6,11 @@ three), unless it says UPSTREAM. Figures are MEASURED on those servers unless la
 harness or a window; each lesson is already encoded in a rule (`standing-rules.md`) or a script.
 
 ## Contents
-Checks that had never met a real log · Judges that passed what they should not · A cache wrong only at its edge · A dozen
-builders at once · The same kernel, alone and in a layer · An idea that had already arrived by another way · The
+Checks that had never met a real log · Judges that passed what they should not · A cache wrong only at its edge · A
+dozen builders at once · The same kernel, alone and in a layer · An idea that had already arrived by another way · The
 workload's weights · A prediction halved, then confirmed · Right at two stages, wrong at three · Same bytes, different
-answers on a small test bed · Microbenchmarks mislead in both directions · Other lessons, briefly · The road to the builds
+answers on a small test bed · Microbenchmarks mislead in both directions · Other lessons, briefly · The road to the
+builds
 
 ## Checks that had never met a real log
 
@@ -71,8 +72,14 @@ What went wrong in the first staged campaign, and what `staged-campaign.md` and 
 | The launch with everything on would have refused its own start: every test had used a small invented value where the served profile has a large one | nothing, because somebody who built none of it read the joined engine first | the joined reading and the rehearsal with the served profile's own values, before the first launch |
 | A switch that prepares itself from what the first run saw does nothing until the second start; its tests passed, for the answers were the same | times taken after the first start would have shown no gain | the order of launches: start, run every size once, start again, then time; every switch says in the log that it is on |
 | The first launch with everything on loaded and warmed up, and then a *checking tool* stopped it: the tool knew only the old layout of the weights | one launch | the tools are rehearsed with the new form too, on the server's own words from a log |
+| The next launch, the comparison arm, lacked a switch that another one on its list needs. The dry start check had passed: it never loads the model | one launch, refused by the engine before loading | every list a launch can use is made and checked by one tool from one table of needs (`switches.py arms`), not only the list with everything on |
+| A processor test of another build, started outside the door with the cards visible, read an address of the machine's memory on a card where a server was running | a card error line (Xid 31); the server went on | processor tests see no card: `suite.py` and `frozen_test.sh` hide them |
+| A launch took its cards one by one; a four-card test held the one it missed and waited for one it held | 80 seconds in which neither moved, ended by hand | whoever needs several cards stands in line for the board first and takes cards only when it is their turn |
+| A switch that gave 30 MiB a card back on one board took 122 on the other, where nobody had looked | a launch with everything on ran out of card memory in its first long text | card memory of a switch is measured on every stage where it runs, and the server's log says how near it came to the limit |
+| A switch put a smaller form of some weights on the cards and never let the old ones go: a second variable still held them, 117 to 131 MiB a card (read on the cards after the repair). All its tests compared answers, and those were right | two more launches out of card memory, the last with every place filled | the memory a switch promises is read from the card after a load, with the switch and without it, and not worked out from sizes |
+| Another build pinned its weights in host memory for its cards, up to 172 GB a process, while a server was loading. For six seconds the driver answered nobody, and a quarter of an hour later for 3.4 | a heat watcher that allowed five seconds of silence, and one above 65 C, ended two launches whose cards were well | memory is pinned in pieces of at most 1 GiB, and the other builds are told before. A watcher's patience hangs on the last reading: over 106 launches (hottest 66 C) our cards rose within 20 seconds by at most 19 C from below 40, 16 from 40 to 45, 14 from 45 to 50, 13 from 50 to 55, 10 from 55 to 60 and 6 from 60 to 65, so with the stop at 80 a card last seen at 65 or less may stay unread for 20 seconds, and one at 70 for ten |
 | The rule for small gains changed in the middle of the day | finished gains had been put aside as too small | one page of common orders, changes at its top, and what the old rule threw out is looked at again |
-| A checker ran on a board while a trace of another board was taken; both hang on one PCIe switch | a trace that showed links three to ten times too slow, and a search for a broken link | timed runs keep the neighbour board empty |
+| A checker ran on a board while a trace of another board was taken; both hang on one PCIe switch | a trace in which the links took two to eight times as long, and a search for a broken link | timed runs keep the neighbour board empty |
 
 ## The same kernel, alone and in a layer
 

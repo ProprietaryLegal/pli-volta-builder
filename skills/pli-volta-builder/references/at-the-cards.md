@@ -61,15 +61,15 @@ one), ask for one card unless the test needs links, and do everything that needs
 | exit 124 | its time was over; the door froze it, let the cards finish, ended it | shorter work, or find the wait that never ends. Never just a longer limit |
 | exit 125 | a card reached `heat_stop_c`, or its health changed | tell the owner; look at the cooling before anything else runs there |
 | exit 9, "new Xid line" | a kernel of this program made a card error. The program is shut out until its fault is found | find it on the processors (exact-size buffers), then `cards.py back program NAME` |
-| "the door is closed" | an error line, and the owner has not said that work may go on after a program's own fault | **stop nothing, start nothing; tell the owner** what ran, the code, the card. After the owner's word: `cards.py open "words"` |
-| a card is "out" | another code than 13, 31, 43; or new memory errors, retired pages, a narrower link | a person looks at the card. `cards.py back card N` after that |
+| "the door is closed" | an error line, and the owner has not said that work may go on after a program's own fault | **stop nothing, start nothing; tell the owner** what ran, the code, the cards, their health now, and what you recommend. After the owner's word: `cards.py open "the owner's words"`, then `cards.py back card N` for each card still out (it looks at the card first); the program itself stays out. Never delete the file `CLOSED` by hand: the ledger would not show who opened |
+| a card is "out" | another code than 13, 31, 43; or new memory errors, retired pages, a narrower link | a person looks at the card. `cards.py back card N` after that; if the card has changed for good and the owner accepts it, `cards.py healthy --take` first |
 
 Codes 13 (illegal address or instruction), 31 (memory page fault) and 43 (a kernel was stopped) come from programs;
 48, 63, 64, 74, 79, 92, 94, 95 and others can be the card, its memory or its link. An owner may give a standing word
 for the first kind, during a campaign, on condition that every card is as healthy as on the first day
-(`cards.py healthy` wrote that down). Write it into the settings as the owner said it. Do not end a program on several
-cards by killing one process: the others may still read its memory, and that is Xid 31. Let the door do it
-(`cards.py run` ends a run by freezing all of it first).
+(`cards.py setup` wrote that down; `cards.py healthy` compares, and changes nothing). Write it into the settings as
+the owner said it. Do not end a program on several cards by killing one process: the others may still read its memory,
+and that is Xid 31. Let the door do it (`cards.py run` ends a run by freezing all of it first).
 
 ## The list and its launches
 
@@ -85,8 +85,9 @@ switches.py halve switches.json halving.json FAIL    # its result, and so on unt
 
 `take_delivery.py` needs the `engine` part of the settings. Your launcher reads an `.env` file and starts the server
 with it; the skill does not know your engine, so that script is yours (`templates/chain.sh`, `window.conf` show one).
-After a launch: `server_checks.py --url ...` (does it behave), then `identity_judge.py` or `closeness_judge.py` on
-captures of the two arms (is it right).
+After a launch: `switches.py said switches.json arms/all-on.env server.log` (which switches does the log not show at
+work?), `server_checks.py --url ...` (does it behave), then `identity_judge.py` or `closeness_judge.py` on captures of
+the two arms (is it right).
 
 ## Tests on the processors
 
@@ -138,8 +139,23 @@ it was in our campaign, and the cure (MEASURED on one 24-thread host):
   orders;
 - compiles during a timed run. `suite.py --yield state/QUIET` ends itself; tell the compilers too.
 
+A driver that is busy for somebody else answers late. `cards.py` then waits for its answer and does not take silence
+for heat; a watcher of your own should know how fast your cards warm up before it ends a server for a reading that did
+not come (`lessons.md` has our figures).
+
 Look at `vmstat 1` once an hour: the first column (runnable) should stay under the number of threads, `cs` under about
 100,000.
+
+**Before the bench** make a small table: which hardware thread belongs to whom.
+
+- `cat /sys/devices/system/cpu/cpu*/topology/thread_siblings_list | sort -u` shows which two threads are one core. The
+  thread that launches a worker's kernels gets a core of its own and its sibling stays empty: what runs there slows
+  it.
+- Another build's helper that is pinned to processors is **ended, not left idle**. In our case a server that waited
+  for nothing held six of the eight cores from which this one launches.
+- `systemctl list-timers` shows what starts by itself in those hours (updates, backups, indexers).
+- `ps -eLo psr,pcpu,comm --sort=-pcpu | awk '$2 > 3'` just before the start shows nothing but the server; `uptime` is
+  near 0 before the server starts.
 
 ## One card, or twelve
 

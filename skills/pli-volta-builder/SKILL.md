@@ -1,6 +1,6 @@
 ---
 name: pli-volta-builder
-description: "Build, run, fit, split, speed up, benchmark or publish a large language model server on old NVIDIA cards (Tesla V100 / Volta first, also Turing and Pascal), as PLI Labs built its Volta servers: layout, first launch, strict tests, sm_70 kernels, a staged campaign in which many agents each prove one optimization on one card and everything is then launched together, a formal bench, GitHub and Hugging Face. Use it whenever somebody works on such a build, also for short messages in the middle of one: 'find the next optimization', 'what is done and what is left', 'is it benched', 'what is our cutoff', 'stop testing and fan out', 'what did the other build try that we did not', 'let the other build use the idle cards', 'take over this build', 'write the handover', 'publish it with a model card'."
+description: "Run, fit, split, speed up, benchmark or publish a large language model on old NVIDIA cards (Tesla V100 / Volta first, also Turing, Pascal). Use it for every message about such a build, however short: what is done, is it benched, how small a gain counts, more agents on it, idle cards, handover."
 ---
 
 # PLI Volta Builder
@@ -17,14 +17,14 @@ https://github.com/ProprietaryLegal/volta-v100-research.
 |---|---|
 | a machine and a model, no server yet | "From a box of cards to a server" below, from phase 0 |
 | a server that works and should be faster; "find the next optimization" | "Make it fast" below |
-| a short message during a campaign: what is done, is it benched, what is our cutoff, go wider, what about the other build, idle cards, hand over, publish | read `references/requests.md`, then answer or act. It has a line for each kind |
+| a short message during a campaign: what is done, is it benched, how small a gain still counts, go wider, what about the other build, idle cards, hand over, publish | open `references/requests.md` **before you answer, also when the answer looks easy**: a line for each kind says what the answer must hold and what it must not |
 | a session that takes over a build | "Start or resume" |
 | several builds that want the same cards | `references/many-builds.md` |
 
-For every message from the owner: answer it at once, the answer in the first sentence, in plain words, from the files
-and the machine and not from memory; then go on with the work. An order is the go: do it, do not bring a plan back for
-approval. Questions of yours come together, each with your recommendation, and nothing waits for them that does not
-hang on them.
+For every message from the owner: answer it at once, the answer in the first sentence, in plain words, as short as the
+question (aim at 200 words), from the files and the machine and not from memory; then go on with the work. An order is
+the go: do it, do not bring a plan back for approval. Questions of yours come together, each with your recommendation,
+and nothing waits for them that does not hang on them.
 
 ## Start or resume
 
@@ -118,7 +118,8 @@ faster goes in", "tests may go on after a program's own card error"), and do not
 7. Fail at once: no retries, no fallback paths, no longer timeouts. Find the cause.
 8. Every figure is MEASURED (hardware, power, runs), UPSTREAM (whose, conditions) or an ESTIMATE (the arithmetic). A
    promise of a part test is not a result of the server.
-9. Compare like with like: old and new in one run, or launches of one session at one power setting.
+9. Compare like with like: old and new in one run, or launches of one session at one power setting. A look at one
+   launch is no bench: set beside an old bench it gives no percentage, not even "roughly".
 10. Tests go through the server's real entry point with the served profile's real values. Private measurements use the
     users' real requests; whatever is shared uses public text.
 11. Every change has a switch, off by default, and says in the log that it is on.
@@ -135,7 +136,7 @@ Python 3.10 or bash, no extra packages; each prints its page without arguments a
 | For | Tools |
 |---|---|
 | the cards | `cards.py` the door: lines, limits, heat, card errors, idle cards, quiet for a bench · `launch_queue.py` whole launches one after another |
-| the list | `switches.py` everything that is on, the launches that prove it, halving · `take_delivery.py` a finished switch goes in whole or not at all · `campaign.py` checks the settings |
+| the list | `switches.py` everything that is on, the launches that prove it, halving · `take_delivery.py` a finished switch goes in whole or not at all · `campaign.py` checks the settings, makes each builder's worktree and folder |
 | kernels | `make_broken.py` kernels broken on purpose · `kernel_judge.py` a kernel's output against its reference · `speed_band.py` is a gain shown? |
 | tests without cards | `frozen_test.sh` on a copy no merge can change · `suite.py` a large suite in parallel against known failures |
 | the server | `server_checks.py` does it behave · `identity_judge.py`, `closeness_judge.py` are the answers right · `mem_sampler.py` card memory · `window_driver.sh`, `serving_record.py`, `log_patterns.py` a serving port nobody tests on |

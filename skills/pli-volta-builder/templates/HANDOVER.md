@@ -1,8 +1,11 @@
 # Handover: <build name>, from <old session> to <new session>
 
-Written <date -u>. **New session:** read this whole, look at the machine to see that it is still true, write your
-first log entry, say in two sentences what you understood, go on. Do not ask what stands here, do not start again, do
-not measure again what is measured.
+Written <date -u>. **New session:** load the skill `pli-volta-builder`, read this whole, look at the machine to see
+that it is still true, write your first log entry, say in two sentences what you understood, go on. Do not ask what
+stands here, do not start again, do not measure again what is measured.
+
+<For the writer: what no file says and you add yourself is marked "my assumption". A day in an old note ("until
+Friday") becomes a date, with what it means on the day the new session starts.>
 
 ## 1. The orders
 In the owner's own words, with their time. The latest one wins where two differ.

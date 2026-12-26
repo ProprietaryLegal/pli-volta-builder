@@ -1,5 +1,9 @@
 # AGENTS.md: rules for every agent working on <build name>
 
+This build is run with the skill `pli-volta-builder` (https://github.com/ProprietaryLegal/pli-volta-builder). The owner
+session loads it at its start and again after every compaction, before it plans, says how things stand or starts
+anything. A helper works from its brief instead.
+
 Read README.md, docs/ARCHITECTURE.md, documents/plans/PLAN.md (section 9 holds every window's rule, prediction and
 result) and docs/measurements.md. Before kernel or speed work also read
 documents/plans/KERNEL-AND-OPTIMIZATION-PLAN.md. Every command that starts, stops, moves or installs anything, and who
