@@ -11,6 +11,10 @@
 """hill_climb.py : propose one change, measure it against a reference taken in the SAME run, keep it only if it
 passed every gate, and loop; resumable, never repeats itself, records every loss.
 
+When to use it: for a few settings, each of which needs the whole server to be judged (chunk size, memory limits, scheduler
+settings). It costs two to four launches a candidate. Kernels and other exact changes go through the staged campaign instead
+(references/staged-campaign.md): each is proven alone on one card, then all are launched together.
+
   hill_climb.py init  DIR CONFIG.json   start a campaign folder from a config (copies it to DIR/climb.json)
   hill_climb.py rule  DIR               write the amendment for the next candidate BEFORE its data
                                         (DIR/amendments.md, with the UTC time and the prediction); nothing runs
@@ -26,9 +30,9 @@ THE GATES (what an automatic hill-climb lacks for a serving build, and the PLI c
   2. One change per run, against a reference measured in the same run, never against a stored best score.
   3. Quality is judged by a strict judge inside the measure command (identity for exact changes, closeness for
      changes that move rounding); FAIL is a loss however fast; INCONCLUSIVE is never a win.
-  4. A speed difference counts only beyond the run's band: the larger of the run's own A/A spread and the adoption
-     cutoff, `cutoff_pct` of the reference (default 1.8 %, the owner's figure of 2026-11-24); a gain inside the band
-     is WITHIN BAND.
+  4. A speed difference counts only beyond the run's band, which is the run's own A/A spread; inside it the word is
+     WITHIN BAND. There is no percentage floor: a shown gain goes in however small. An owner who wants a floor sets
+     `cutoff_pct` (percent of the reference).
   5. Every metric the config names must be present in every arm; a missing one is INCONCLUSIVE.
   6. Adopt only what passed alone AND passed again together (`adopt`), with no metric worse beyond its band.
   7. Losses are recorded with their numbers; a tried (base, change) pair is never run again unless the config
@@ -41,8 +45,8 @@ CONFIG (JSON):
   {"base": {"SETTING": "value", ...},                  # the standing configuration
    "metrics": {"decode_ms": {"units_per_task": 4000, "scale_s": 0.001},    # time per unit, lower is better;
                "read_ms_per_ktok": {"units_per_task": 120, "scale_s": 0.001}},  # seconds/task = value*units*scale
-   "min_gain_s": 1.0,                                   # least seconds saved per task worth adopting
-   "cutoff_pct": 1.8,                                   # adoption cutoff, percent of the reference (default 1.8)
+   "min_gain_s": 0,                                     # the owner's floor in seconds a task; 0 = every shown gain
+   "cutoff_pct": 0,                                     # the owner's floor in percent of the reference; default none
    "order": "ABBA",                                     # or "AB" with "bands": {"metric": band} from phase 4's A/A
    "owner_keys": ["POWER_W", "CLOCK_MHZ"],
    "rails": [["KV_BYTES", ">=", 18500000000]],          # checked on base+change before anything runs
@@ -65,7 +69,7 @@ import subprocess
 import sys
 import time
 
-CUTOFF_PCT = 1.8  # adoption cutoff, percent of the reference (owner, 2026-11-24)
+CUTOFF_PCT = 0.0  # no floor: the A/A spread decides. An owner may name one in climb.json
 STATUSES = ("PASS-ALONE", "FAIL", "INCONCLUSIVE", "WITHIN BAND", "BOOT-FAIL", "UNSAFE", "WAITING-OWNER",
             "SKIPPED-TRIED", "ADOPTED", "ADOPT-FAIL", "ADOPT-INCONCLUSIVE")
 
@@ -162,15 +166,15 @@ class Climb:
             return "EXHAUSTED: no candidate left; go to phase 9 (research) for new sized candidates"
         if c["id"] in self.state["ruled"]:
             return f"ALREADY RULED: {c['id']}"
+        floors = [f"{self.cfg[k]:g}{unit}" for k, unit in (("cutoff_pct", " % of the reference"), ("min_gain_s", " s a task")) if self.cfg.get(k)]
         lines = [f"\n**Amendment ({utc()}, before its data): candidate `{c['id']}`: {c['key']}={c['value']}.**",
                  f"- WHY: {c.get('why', '(not given)')}. Size: {c.get('size_s_per_task', '?')} s per task (ESTIMATE).",
                  f"- ARMS: `ref` = the standing configuration; `cand` = ref with {c['key']}={c['value']} (one change); "
                  f"order {self.cfg.get('order', 'ABBA')}, same run.",
                  f"- LINES: quality {'identity' if c.get('exact', True) else 'closeness'} PASS by the strict judge "
                  f"(FAIL is a loss; INCONCLUSIVE is not a win); every metric of {sorted(self.cfg['metrics'])} present "
-                 f"in every arm; seconds saved per task beyond the run's band (the A/A spread or the "
-                 f"{self.cfg.get('cutoff_pct', CUTOFF_PCT):g} % cutoff, whichever is larger) and at least "
-                 f"{self.cfg.get('min_gain_s', 0)} s; no metric worse beyond its band.",
+                 f"in every arm; seconds saved per task beyond the run's own A/A spread"
+                 f"{' and the floor the owner set (' + ', '.join(floors) + ')' if floors else ''}; no metric worse beyond its band.",
                  f"- PREDICTED: {json.dumps(c.get('predict', {}))}.",
                  "- ADOPTION: only through `adopt`, together with every other candidate that passed alone."]
         with open(os.path.join(self.dir, "amendments.md"), "a") as f:
@@ -204,6 +208,8 @@ class Climb:
                 return "INCONCLUSIVE", {"why": f"no band for {m}: order AB needs bands from an A/A run"}
             cutoff = abs(sum(r) / len(r)) * float(self.cfg.get("cutoff_pct", CUTOFF_PCT)) / 100
             band = max(spread, cutoff)
+            if band == 0:
+                return "INCONCLUSIVE", {"why": f"{m}: both reference arms gave the very same figure, so there is no band; print more digits, or set cutoff_pct"}
             d = sum(c) / len(c) - sum(r) / len(r)          # time per unit: negative is faster
             per[m] = {"ref": r, "cand": c, "delta": d, "band": band, "spread": spread, "cutoff": cutoff}
             if abs(d) > band:
@@ -291,12 +297,12 @@ def self_test():
 
     Settings x and y (integers). Time per unit (ms) t(x, y) = 10 + (x - 3)^2 + (y - 1)^2, so the optimum is
     x = 3, y = 1 with t = 10. The measured value wobbles by +0.1 / -0.1 on alternate reference arms, so an ABBA run's
-    A/A spread is 0.2 ms; the 1.8 % cutoff of the reference 20 is 0.36 ms, so the band is 0.36 ms. units_per_task
-    1000, scale 0.001: one ms per unit = one second per task.
+    A/A spread, and with it the band, is 0.2 ms. units_per_task 1000, scale 0.001: one ms per unit = one second per task.
     Base (0, 0): t = 10 + 9 + 1 = 20.
       A  x=3      -> t(3,0) = 11: 9 ms faster  -> 9 s/task      PASS-ALONE
-      B  y=1      -> t(0,1) = 19: 1 ms faster (beyond 0.36) -> 1 s/task      PASS-ALONE
-      J  y=1 with cutoff_pct 6 (band 1.2 ms > 1 ms): WITHIN BAND  (checked separately below)
+      B  y=1      -> t(0,1) = 19: 1 ms faster (beyond 0.2) -> 1 s/task       PASS-ALONE
+      J  y=1 for an owner with a floor of 6 % (1.2 ms of 20): WITHIN BAND   (checked separately below)
+      K  w=1      -> 0.3 ms faster, 1.5 %: small and beyond 0.2             PASS-ALONE (checked separately below)
       C  y=2      -> fast (t = 5) but the quality judge says FAIL                           FAIL
       D  x=5      -> t(5,0) = 15: 5 s/task, same key as A, smaller: passes alone but A stays in the set
       E  POWER_W  -> the owner's key: not run                                              WAITING-OWNER
@@ -315,7 +321,7 @@ def self_test():
             return {"boot": "ok", "quality": "PASS", "metrics": {}}
         if y == 2:
             return {"boot": "ok", "quality": "FAIL", "metrics": {"t_ms": 5.0}}
-        t = 10 + (x - 3) ** 2 + (y - 1) ** 2
+        t = 10 + (x - 3) ** 2 + (y - 1) ** 2 - 0.3 * (s.get("w") == "1")
         if arm == "ref":
             calls["ref"] += 1
             t += 0.1 if calls["ref"] % 2 else -0.1
@@ -355,15 +361,23 @@ def self_test():
             ok = got == want[cid]
             bad += not ok
             print(("ok   " if ok else "FAIL ") + f"{cid}: {got} (want {want[cid]})")
-        # the cutoff: with cutoff_pct 6 the band is 1.2 ms of the reference 20, so B's 1 ms gain is WITHIN BAND
+        # a small gain beyond the spread is a gain: 0.3 ms of 20
+        dk = os.path.join(d, "small"); os.mkdir(dk)
+        json.dump(dict(cfg, min_gain_s=0, candidates=[{"id": "K", "key": "w", "value": "1", "predict": {"t_ms": -0.3}}]), open(os.path.join(dk, "climb.json"), "w"))
+        calls["ref"] = 0
+        cl = Climb(dk, measure); cl.rule(); out = cl.step()
+        ok = out.split(":")[0] == "PASS-ALONE" and "floor" not in open(os.path.join(dk, "amendments.md")).read()
+        bad += not ok
+        print(("ok   " if ok else "FAIL ") + f"K (0.3 ms, no floor): {out[:60]}")
+        # an owner's floor: with cutoff_pct 6 the band is 1.2 ms of the reference 20, so B's 1 ms gain is WITHIN BAND
         cfg6 = dict(cfg, cutoff_pct=6, candidates=[{"id": "J", "key": "y", "value": "1", "predict": {"t_ms": -1}}])
         d6 = os.path.join(d, "cutoff6"); os.mkdir(d6)
         json.dump(cfg6, open(os.path.join(d6, "climb.json"), "w"))
         calls["ref"] = 0
         cl = Climb(d6, measure); cl.rule(); out = cl.step()
-        ok = out.split(":")[0] == "WITHIN BAND" and '"band": 1.2' in out
+        ok = out.split(":")[0] == "WITHIN BAND" and '"band": 1.2' in out and "6 % of the reference" in open(os.path.join(d6, "amendments.md")).read()
         bad += not ok
-        print(("ok   " if ok else "FAIL ") + f"J (cutoff 6 %): {out[:90]}")
+        print(("ok   " if ok else "FAIL ") + f"J (an owner's floor of 6 %): {out[:90]}")
         st = json.load(open(os.path.join(d, "state.json")))
         passed = {p["id"] for p in st["passed"]}
         ok = passed == {"A", "B"}

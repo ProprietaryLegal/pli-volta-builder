@@ -1,133 +1,181 @@
 #!/usr/bin/env python3
-"""speed_band.py : is a speed difference real, or inside the natural wobble between boots?
+"""speed_band.py : is a speed difference shown, or is it noise? Four ways to measure, one judge for each.
 
-Two modes.
+  speed_band.py laps   --old 353.1,352.8,353.4,353.0 --new 349.2,349.5,349.1,349.3
+      One card, one process: old and new form in turn, lap after lap (old new | new old | old new ...), times of the same work.
+        SHOWN FASTER   in every lap the new form is shorter by more than the spread (longest minus shortest) of the old form
+        SHOWN SLOWER   the same the other way round
+        NOT SHOWN      anything else. It is no gain until it is shown; it is no loss either
+      This is the judge for a kernel or a layer. It has no percentage: 0.3 % that shows itself in every lap goes in.
 
-  speed_band.py band  --ref 25.10,25.30 --arm 24.60,24.70 [--lower-is-better] [--cutoff-pct 1.8]
-      REF are the same metric from >= 2 reference runs taken in the SAME window, at the SAME power limit
-      (an A/A pair: two boots, or two passes, of the unchanged build). The band is the larger of the spread of
-      the reference runs, max(REF) - min(REF), and the ADOPTION CUTOFF: 1.8 % of the reference median (the
-      owner's figure, 2026-11-24; `--cutoff-pct` names another). The arm's median is compared with the reference's:
-        FASTER / SLOWER   the difference is larger than the band, in that direction
-        WITHIN BAND       it is not (report it; do not call it a win or a loss; a gain under the cutoff is
-                          real only if it is also outside the spread, and is still not adopted)
-        INCONCLUSIVE      fewer than two reference runs or no arm run (a band cannot be measured from one run)
-      Use ms per decode round (lower is better) rather than tok/s when a drafter's acceptance varies with the
-      text: tok/s mixes the round time with the acceptance, and acceptance wobbles more between boots.
+  speed_band.py blocks --order off,on,on,off,off,on,on,off --metric round_ms=19.6,19.3,... --metric turn_ms=...
+      One running server: a setting switched off and on in blocks, the same requests in each. Neighbouring blocks are pairs.
+        ON             some metric is shorter with it in every pair, and no other is longer in more than half of them
+        OFF            some metric is longer with it in every pair
+        INCONCLUSIVE   anything else: it stays out
 
-  speed_band.py abba  --pairs A1,B1,B2,A2[,A3,B3,B4,A4...] [--lower-is-better] [--cutoff-pct 1.8]
-      ABBA order cancels a slow drift over a session. Each block of four gives one paired delta
-      ((B1 + B2) - (A1 + A2)) / 2. Reports every block's delta and their mean, whether the mean clears the
-      cutoff (1.8 % of the mean of the A values), and with two or more blocks whether all deltas point the
-      same way (a sign test in words, not a p-value).
+  speed_band.py band   --ref 25.10,25.30 --arm 24.60,24.70 [--lower-is-better] [--cutoff-pct 0]
+      Whole launches: REF are two or more launches (or passes) of the unchanged build in the same session at the same power.
+        FASTER / SLOWER  the medians differ by more than the reference runs differ among themselves
+        WITHIN BAND      they do not. Launches wobble by about a percent: a smaller gain needs `laps`, not more launches
 
-Why: a tolerance tighter than the A/A spread turns noise into verdicts, and a gain smaller than the cutoff is not
-worth a kit, a boot and a requalification (the owner set 1.8 % on 2026-11-24 after the twelve-card build's read cells
-measured A/A spreads of 0.6 to 1.0 %). On a small test bed the same engine bytes
-booted twice gave different greedy answers; on the large build the round time drifted about 0.4 ms over a session.
-Exit: 0 a decision (FASTER/SLOWER/WITHIN BAND, or ABBA computed), 3 INCONCLUSIVE, 2 usage.
+  speed_band.py abba   --pairs A1,B1,B2,A2[,A3,B3,B4,A4...] [--lower-is-better] [--cutoff-pct 0]
+      The order cancels a slow drift. FASTER / SLOWER when every neighbouring pair (A1 B1, A2 B2, ...) points the same way,
+      else NOT SHOWN.
+
+--cutoff-pct is for an owner who wants a floor under what is adopted, in percent of the reference. There is none by default: an exact
+change that is shown to be faster goes in however small, because many small ones add up and none of them costs anything.
+Give milliseconds a decode round, not tokens a second: the latter also moves with the drafter's luck on the text.
+Exit: 0 decided (also NOT SHOWN and WITHIN BAND), 3 INCONCLUSIVE, 2 usage. CPU only.
 """
+from __future__ import annotations
+
 import argparse
 import statistics
 import sys
 
+Verdict = tuple[str, str]
 
-CUTOFF_PCT = 1.8  # the adoption cutoff, percent of the reference (owner, 2026-11-24)
+
+def laps(old: list[float], new: list[float]) -> Verdict:
+    if len(old) != len(new) or len(old) < 3:
+        return "INCONCLUSIVE", f"give three or more laps, each with an old and a new time (got {len(old)} and {len(new)})"
+    spread = max(old) - min(old)
+    if spread == 0:
+        return "INCONCLUSIVE", "every old lap has the very same time: the figures are rounded too far to show anything"
+    saved = [o - n for o, n in zip(old, new)]
+    word = "SHOWN FASTER" if min(saved) > spread else "SHOWN SLOWER" if max(saved) < -spread else "NOT SHOWN"
+    middle = statistics.median(saved)
+    text = (f"{word}: median {statistics.median(old):g} -> {statistics.median(new):g}, saves {middle:.4g} "
+            f"({100 * middle / statistics.median(old):.2f} %) a lap; least {min(saved):.4g}, most {max(saved):.4g}; spread of the old form {spread:.4g}")
+    if word == "NOT SHOWN" and middle > 0:
+        text += (f"; shorter in {sum(x > 0 for x in saved)} of {len(saved)} laps. More replays inside a lap make the spread smaller; so does a whole layer "
+                 "in place of one kernel. Do not repeat the same laps until they pass")
+    return word, text
 
 
-def band(ref, arm, lower_is_better, cutoff_pct=CUTOFF_PCT):
+def blocks(order: list[str], metrics: dict[str, list[float]]) -> Verdict:
+    pairs = [(i, i + 1) for i in range(0, len(order) - 1, 2)]
+    if len(order) % 2 or len(pairs) < 3 or any({order[a], order[b]} != {"off", "on"} for a, b in pairs):
+        return "INCONCLUSIVE", "give six or more blocks as neighbouring pairs of off and on"
+    if not metrics or any(len(v) != len(order) for v in metrics.values()):
+        return "INCONCLUSIVE", "give every metric one value a block"
+    saved = {m: [v[a if order[a] == "off" else b] - v[a if order[a] == "on" else b] for a, b in pairs] for m, v in metrics.items()}
+    shorter = {m: sum(x > 0 for x in s) for m, s in saved.items()}
+    longer = {m: sum(x < 0 for x in s) for m, s in saved.items()}
+    n = len(pairs)
+    lost, won = [m for m in saved if longer[m] == n], [m for m in saved if shorter[m] == n]
+    word = "OFF" if lost else "ON" if won and all(longer[m] * 2 <= n for m in saved) else "INCONCLUSIVE"
+    each = "; ".join(f"{m}: shorter with it in {shorter[m]} of {n} pairs, median saving {statistics.median(s):.4g}" for m, s in saved.items())
+    return word, f"{word}: {each}"
+
+
+def band(ref: list[float], arm: list[float], lower_is_better: bool, cutoff_pct: float = 0) -> Verdict:
     if len(ref) < 2 or not arm:
-        return "INCONCLUSIVE", f"need >= 2 reference runs and >= 1 arm run (got {len(ref)}, {len(arm)})"
-    spread = max(ref) - min(ref)
-    rm, am = statistics.median(ref), statistics.median(arm)
-    cutoff = abs(rm) * cutoff_pct / 100
+        return "INCONCLUSIVE", f"needs two or more reference runs and an arm run (got {len(ref)}, {len(arm)})"
+    spread, r, a = max(ref) - min(ref), statistics.median(ref), statistics.median(arm)
+    cutoff = abs(r) * cutoff_pct / 100
     width = max(spread, cutoff)
-    d = am - rm
-    if abs(d) <= width:
-        word = "WITHIN BAND"
-    else:
-        better = d < 0 if lower_is_better else d > 0
-        word = "FASTER" if better else "SLOWER"
-    source = "the A/A spread" if spread >= cutoff else f"the {cutoff_pct:g} % cutoff"
-    return word, (f"{word}: arm median {am:g} vs reference median {rm:g} (diff {d:+g}); band {width:g} = {source} "
-                  f"(spread {spread:g} from {len(ref)} reference runs, cutoff {cutoff:g})")
+    if width == 0:
+        return "INCONCLUSIVE", "the reference runs have the very same figure: rounded too far, or one run given twice"
+    d = a - r
+    word = "WITHIN BAND" if abs(d) <= width else "FASTER" if (d < 0) == lower_is_better else "SLOWER"
+    source = "what the reference runs differ among themselves" if spread >= cutoff else f"the owner's floor of {cutoff_pct:g} %"
+    return word, f"{word}: arm median {a:g}, reference median {r:g}, difference {d:+.4g} ({100 * d / r:+.2f} %); band {width:.4g} = {source}"
 
 
-def abba(values, lower_is_better, cutoff_pct=CUTOFF_PCT):
+def abba(values: list[float], lower_is_better: bool, cutoff_pct: float = 0) -> Verdict:
     if len(values) < 4 or len(values) % 4:
-        return "INCONCLUSIVE", "ABBA needs blocks of four values: A, B, B, A"
-    deltas, a_values = [], []
-    for i in range(0, len(values), 4):
-        a1, b1, b2, a2 = values[i:i + 4]
-        deltas.append(((b1 + b2) - (a1 + a2)) / 2)
-        a_values += [a1, a2]
-    mean = sum(deltas) / len(deltas)
-    cutoff = abs(sum(a_values) / len(a_values)) * cutoff_pct / 100
-    same = all(x < 0 for x in deltas) or all(x > 0 for x in deltas)
-    good = (mean < 0) == lower_is_better
-    note = "" if len(deltas) < 2 else (" ; every block points the same way" if same else " ; blocks disagree in sign")
-    clears = f"beyond the {cutoff_pct:g} % cutoff ({cutoff:g})" if abs(mean) > cutoff else f"within the {cutoff_pct:g} % cutoff ({cutoff:g}): not adopted"
-    return "ABBA", (f"ABBA: B minus A per block {', '.join(f'{x:+g}' for x in deltas)}; mean {mean:+g} "
-                    f"({'B better' if good and mean != 0 else 'B worse' if mean != 0 else 'no change'}; {clears}){note}")
+        return "INCONCLUSIVE", "needs blocks of four values: A, B, B, A"
+    a = [values[i + k] for i in range(0, len(values), 4) for k in (0, 3)]
+    b = [values[i + k] for i in range(0, len(values), 4) for k in (1, 2)]
+    diffs = [y - x for x, y in zip(a, b)]
+    mean, cutoff = statistics.mean(diffs), abs(statistics.mean(a)) * cutoff_pct / 100
+    agree = all(x < 0 for x in diffs) or all(x > 0 for x in diffs)
+    word = "NOT SHOWN" if not agree or abs(mean) <= cutoff else "FASTER" if (mean < 0) == lower_is_better else "SLOWER"
+    floor = f"; the owner's floor is {cutoff:.4g}" if cutoff else ""
+    return word, f"{word}: B minus A in each pair {', '.join(f'{x:+.4g}' for x in diffs)}; mean {mean:+.4g} ({100 * mean / statistics.mean(a):+.2f} %){floor}"
 
 
-def self_test():
+def self_test() -> int:
     bad = 0
-    cases = [
-        # ref 25.1, 25.3: spread 0.2, median 25.2, cutoff 1.8 % of 25.2 = 0.4536 -> band 0.4536 (the cutoff).
-        # arm 24.6, 24.7: median 24.65, diff -0.55 -> beyond band, lower=better -> FASTER
-        (band([25.1, 25.3], [24.6, 24.7], True), "FASTER", "diff -0.55"),
-        # arm median 25.3: diff +0.1 <= 0.4536 -> WITHIN BAND
-        (band([25.1, 25.3], [25.3], True), "WITHIN BAND", "diff +0.1"),
-        # arm 24.9: diff -0.3, outside the spread 0.2 but inside the cutoff 0.4536 -> WITHIN BAND (not adopted)
-        (band([25.1, 25.3], [24.9], True), "WITHIN BAND", "diff -0.3"),
-        # tok/s, higher better: ref 100, 102 (spread 2, median 101, cutoff 1.818 -> band 2, the spread); arm 97 -> diff -4 -> SLOWER
-        (band([100, 102], [97], False), "SLOWER", "band 2 = the A/A spread"),
-        # ref 100, 100.5 (spread 0.5, median 100.25, cutoff 1.8045 -> band 1.8045); arm 102 -> +1.75 -> WITHIN BAND; arm 102.5 -> +2.25 -> FASTER
-        (band([100, 100.5], [102], False), "WITHIN BAND", "diff +1.75"),
-        (band([100, 100.5], [102.5], False), "FASTER", "band 1.8045 = the 1.8 % cutoff"),
-        # a stricter cutoff on the command line: 3 % of 100.25 = 3.0075 -> arm 102.5 (+2.25) WITHIN BAND
-        (band([100, 100.5], [102.5], False, cutoff_pct=3), "WITHIN BAND", "cutoff 3.0075"),
-        # one reference run -> INCONCLUSIVE
-        (band([100], [97], False), "INCONCLUSIVE", "need >= 2"),
-        # ABBA: A1 30, B1 29.6, B2 29.7, A2 30.1 -> ((29.6+29.7)-(30+30.1))/2 = (59.3-60.1)/2 = -0.4;
-        # cutoff 1.8 % of mean A 30.05 = 0.5409 -> within the cutoff
-        (abba([30, 29.6, 29.7, 30.1], True), "ABBA", "-0.4"),
-        (abba([30, 29.6, 29.7, 30.1], True), "ABBA", "within the 1.8 % cutoff (0.5409)"),
-        # A1 30, B1 29.4, B2 29.5, A2 30.1 -> (58.9-60.1)/2 = -0.6 -> beyond 0.5409
-        (abba([30, 29.4, 29.5, 30.1], True), "ABBA", "beyond the 1.8 % cutoff (0.5409)"),
+    eight = ["off", "on", "on", "off", "off", "on", "on", "off"]
+    cases: list[tuple[Verdict, str, str]] = [
+        # Old 100.0 100.4 100.2: spread 0.4. New is shorter by 0.6, 0.9, 0.5: each more than 0.4. Median saving 0.6.
+        (laps([100.0, 100.4, 100.2], [99.4, 99.5, 99.7]), "SHOWN FASTER", "saves 0.6 (0.60 %)"),
+        # The same, but the last lap saves 0.3 only: under the spread, although it is shorter in 3 of 3.
+        (laps([100.0, 100.4, 100.2], [99.4, 99.5, 99.9]), "NOT SHOWN", "shorter in 3 of 3 laps"),
+        (laps([100.0, 100.4, 100.2], [100.6, 101.0, 100.7]), "SHOWN SLOWER", "least -0.6"),
+        (laps([100.0, 100.4], [99.0, 99.0]), "INCONCLUSIVE", "three or more laps"),
+        (laps([100, 100, 100], [99, 99, 99]), "INCONCLUSIVE", "rounded too far"),
+        # Pairs (off on)(on off)(off on)(on off). Round: 20.0-19.7, 20.1-19.8, 20.0-19.9, 20.2-19.9: shorter in 4 of 4, median 0.3.
+        # Turn: 500-501, 502-500, 500-499, 501-503: longer in 2 of 4, which is not more than half.
+        (blocks(eight, {"round": [20.0, 19.7, 19.8, 20.1, 20.0, 19.9, 19.9, 20.2], "turn": [500, 501, 500, 502, 500, 499, 503, 501]}), "ON", "round: shorter with it in 4 of 4 pairs, median saving 0.3"),
+        # Turn is now longer with it in 3 of 4: more than half.
+        (blocks(eight, {"round": [20.0, 19.7, 19.8, 20.1, 20.0, 19.9, 19.9, 20.2], "turn": [500, 501, 503, 502, 500, 499, 503, 501]}), "INCONCLUSIVE", "turn: shorter with it in 1 of 4"),
+        (blocks(eight, {"round": [20.0, 20.7, 20.8, 20.1, 20.0, 20.9, 20.9, 20.2]}), "OFF", "0 of 4"),
+        (blocks(["off", "off", "on", "on", "off", "on"], {"round": [1, 2, 3, 4, 5, 6]}), "INCONCLUSIVE", "neighbouring pairs"),
+        # Reference 25.1 25.3: spread 0.2, median 25.2. Arm 24.65: 0.55 less. Arm 25.05: 0.15 less, inside 0.2.
+        (band([25.1, 25.3], [24.6, 24.7], True), "FASTER", "difference -0.55"),
+        (band([25.1, 25.3], [25.05], True), "WITHIN BAND", "band 0.2 = what the reference runs differ"),
+        # Tokens a second, more is better: 97 against 101 with a spread of 2.
+        (band([100, 102], [97], False), "SLOWER", "difference -4"),
+        # An owner's floor of 3 % of 100.25 is 3.0075: a gain of 2.25 is not enough there, and is without the floor.
+        (band([100, 100.5], [102.5], False, 3), "WITHIN BAND", "band 3.007"),
+        (band([100, 100.5], [102.5], False), "FASTER", "band 0.5"),
+        (band([100], [97], False), "INCONCLUSIVE", "two or more reference runs"),
+        (band([100, 100], [97], False), "INCONCLUSIVE", "very same figure"),
+        # A1 30, B1 29.6, B2 29.7, A2 30.1: pairs -0.4 and -0.4; mean -0.4; a floor of 1.8 % of 30.05 is 0.5409.
+        (abba([30, 29.6, 29.7, 30.1], True), "FASTER", "mean -0.4 (-1.33 %)"),
+        (abba([30, 29.6, 29.7, 30.1], True, 1.8), "NOT SHOWN", "floor is 0.5409"),
+        # The second pair points the other way.
+        (abba([30, 29.6, 30.2, 30.1], True), "NOT SHOWN", "-0.4, +0.1"),
         (abba([30, 29.6, 29.7], True), "INCONCLUSIVE", "blocks of four"),
     ]
-    for (word, text), want, frag in cases:
-        ok = word == want and frag in text
-        bad += not ok
-        print(f"{'ok  ' if ok else 'FAIL'} {text}")
+    for (word, text), want, part in cases:
+        good = word == want and part in text
+        bad += not good
+        print(f"{'ok  ' if good else 'FAIL'} {text}")
     print("speed_band self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 
 
-def floats(s):
+def floats(s: str) -> list[float]:
     return [float(x) for x in s.split(",") if x.strip()]
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(description="Is a speed difference shown, or is it noise? The full text: head of this file.")
     sub = p.add_subparsers(dest="mode", required=True)
-    b = sub.add_parser("band")
-    b.add_argument("--ref", required=True)
-    b.add_argument("--arm", required=True)
-    b.add_argument("--lower-is-better", action="store_true")
-    b.add_argument("--cutoff-pct", type=float, default=CUTOFF_PCT, help="adoption cutoff, percent of the reference median (default 1.8)")
-    c = sub.add_parser("abba")
-    c.add_argument("--pairs", required=True)
-    c.add_argument("--lower-is-better", action="store_true")
-    c.add_argument("--cutoff-pct", type=float, default=CUTOFF_PCT, help="adoption cutoff, percent of the mean A value (default 1.8)")
+    q = sub.add_parser("laps")
+    q.add_argument("--old", required=True)
+    q.add_argument("--new", required=True)
+    q = sub.add_parser("blocks")
+    q.add_argument("--order", required=True)
+    q.add_argument("--metric", action="append", required=True, metavar="NAME=V,V,...")
+    for name, first in (("band", "--ref"), ("abba", "--pairs")):
+        q = sub.add_parser(name)
+        q.add_argument(first, required=True)
+        if name == "band":
+            q.add_argument("--arm", required=True)
+        q.add_argument("--lower-is-better", action="store_true")
+        q.add_argument("--cutoff-pct", type=float, default=0, help="the owner's floor, percent of the reference; default none")
     a = p.parse_args(argv)
-    word, text = (band(floats(a.ref), floats(a.arm), a.lower_is_better, a.cutoff_pct) if a.mode == "band"
-                  else abba(floats(a.pairs), a.lower_is_better, a.cutoff_pct))
-    print(text)
+    try:
+        if a.mode == "laps":
+            word, text = laps(floats(a.old), floats(a.new))
+        elif a.mode == "blocks":
+            word, text = blocks(a.order.split(","), {m.split("=", 1)[0]: floats(m.split("=", 1)[1]) for m in a.metric})
+        elif a.mode == "band":
+            word, text = band(floats(a.ref), floats(a.arm), a.lower_is_better, a.cutoff_pct)
+        else:
+            word, text = abba(floats(a.pairs), a.lower_is_better, a.cutoff_pct)
+    except (ValueError, IndexError) as e:
+        print(f"cannot read the figures: {e}", file=sys.stderr)
+        return 2
+    print(text if text.startswith(word) else f"{word}: {text}")
     return 3 if word == "INCONCLUSIVE" else 0
 
 

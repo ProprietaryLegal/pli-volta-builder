@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""fill_page.py : one bench fills every page. No figure is typed twice, and no page goes out with a hole in it.
+
+  fill_page.py fill  PAGE.template.md RESULTS.json [MORE.json ...] --out PAGE.md
+      Replaces the marks {{name}} or {{name:FORMAT}} by the figures of the JSON files (bench.py writes results.json; one of your own
+      holds what no bench knows: date, commit, sizes, licence). FORMAT is Python's: {{read_128000_read_per_s:,.0f}} gives 9,189.
+      If a name is unknown nothing is written and every such mark is told with its line.
+  fill_page.py check FILE_OR_FOLDER ...
+      Is a mark still open anywhere? Run it before every push. {{TONIGHT: what is missing}} is an open mark on purpose.
+  fill_page.py --self-test
+
+A figure that changes means: measure, run `fill` for every page again, commit the pages together. Nobody corrects a figure by hand.
+Exit: 0 done, 1 open or unknown marks, 2 usage.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+MARK = re.compile(r"\{\{([^{}\n]+)\}\}")
+TEXT = {".md", ".txt", ".html", ".json", ".yaml", ".yml", ".sh", ".py", ".toml", ".cfg", ""}
+
+
+def fill(text: str, known: dict[str, object]) -> tuple[str, list[str]]:
+    wrong = []
+
+    def one(m: re.Match[str]) -> str:
+        name, _, how = m[1].partition(":")
+        line = text.count("\n", 0, m.start()) + 1
+        if name.strip() not in known:
+            wrong.append(f"line {line}: no file gives a figure named {name.strip()}")
+            return m[0]
+        try:
+            return format(known[name.strip()], how)
+        except (ValueError, TypeError) as e:
+            wrong.append(f"line {line}: {m[0]}: {e}")
+            return m[0]
+
+    return MARK.sub(one, text), wrong
+
+
+def open_marks(paths: list[Path]) -> list[str]:
+    files = [f for p in paths for f in (sorted(x for x in p.rglob("*") if x.is_file() and ".git" not in x.parts) if p.is_dir() else [p])]
+    return [f"{f}:{i}: {m[0]}" for f in files if f.suffix in TEXT and ".template" not in f.name
+            for i, line in enumerate(f.read_text(errors="replace").splitlines(), 1) for m in MARK.finditer(line)]
+
+
+def self_test() -> int:
+    text, wrong = fill("Reads {{read:,.0f}} tokens a second.\nMade on {{date}}, {{speed:.1f}} ms, {{gone}}.\n", {"read": 9189.4, "date": "2026-01-02", "speed": "fast"})
+    cases = [("a figure in its format", "9,189 tokens" in text, True), ("a word", "2026-01-02" in text, True),
+             ("what is wrong is told with its line", wrong, ["line 2: {{speed:.1f}}: Unknown format code 'f' for object of type 'str'", "line 2: no file gives a figure named gone"])]
+    with tempfile.TemporaryDirectory() as folder:
+        (Path(folder) / "a.md").write_text("fine\n{{TONIGHT: the scores}}\n")
+        (Path(folder) / "a.template.md").write_text("{{read}}\n")
+        cases.append(("an open mark is found, a template may have them", [x.split("/")[-1] for x in open_marks([Path(folder)])], ["a.md:2: {{TONIGHT: the scores}}"]))
+    bad = 0
+    for name, got, want in cases:
+        bad += got != want
+        print(f"{'ok  ' if got == want else 'FAIL'} {name}: {got}")
+    print("fill_page self-test:", "PASS" if not bad else f"{bad} FAILED")
+    return 1 if bad else 0
+
+
+def main(argv: list[str]) -> int:
+    if argv == ["--self-test"]:
+        return self_test()
+    if len(argv) >= 5 and argv[0] == "fill" and argv[-2] == "--out":
+        known: dict[str, object] = {}
+        for p in argv[2:-2]:
+            more = json.loads(Path(p).read_text())
+            if twice := set(more) & set(known):
+                print(f"{min(twice)} stands in two files: which one is right?")
+                return 1
+            known |= more
+        text, wrong = fill(Path(argv[1]).read_text(), known)
+        if wrong:
+            print("NOT WRITTEN:\n" + "\n".join(wrong))
+            return 1
+        out = Path(argv[-1])
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)
+        print(argv[-1])
+        return 0
+    if len(argv) >= 2 and argv[0] == "check":
+        found = open_marks([Path(p) for p in argv[1:]])
+        print("\n".join(found) if found else "no open mark")
+        return 1 if found else 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

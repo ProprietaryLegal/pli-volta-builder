@@ -9,7 +9,7 @@ Flags, per file and line:
              .tgz .zip .zst .7z .jsonl)
   gpu-id     a GPU UUID (GPU-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx) or MIG UUID
   ip         an IPv4 address other than 127.0.0.1 and 0.0.0.0
-  email      an e-mail address, except GitHub noreply addresses
+  email      an e-mail address, except GitHub noreply addresses and those of example.org, .com and .net (reserved for examples)
   home-path  an absolute home path (/home/<name>/, /Users/<name>/, C:\\Users\\<name>\\)
   secret     common token shapes (ghp_, github_pat_, hf_, sk-, AKIA..., "PRIVATE KEY")
   deny       any regex from DENY.txt (one per line, case-insensitive; # comments): YOUR host names, people's and
@@ -31,7 +31,7 @@ EXT = {".safetensors", ".gguf", ".bin", ".pt", ".pth", ".npz", ".npy", ".pkl", "
 RULES = [
     ("gpu-id", re.compile(r"\b(GPU|MIG)-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")),
     ("ip", re.compile(r"\b(?!127\.0\.0\.1\b)(?!0\.0\.0\.0\b)(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b")),
-    ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
+    ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com\b|(?:[a-z0-9-]+\.)*example\.(?:com|org|net)\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
     ("home-path", re.compile(r"(/home/[a-z_][\w.-]*/|/Users/[\w.-]+/|C:\\Users\\[\w.-]+\\)")),
     ("secret", re.compile(r"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|\bhf_[A-Za-z0-9]{25,}|\bsk-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16}|PRIVATE KEY-----)")),  # boundary: allow (a planted test value)
 ]
@@ -85,7 +85,7 @@ def self_test():
     planted = {
         "a.md": "the card GPU-1a2b3c4d-1111-2222-3333-444455556666 failed\n",  # boundary: allow (a planted test value)
         "b.md": "reach it on 192.168.1.20 or 127.0.0.1\n",  # boundary: allow (a planted test value)
-        "c.md": "write to someone@example.com; commits as 1+x@users.noreply.github.com\n",  # boundary: allow (a planted test value)
+        "c.md": "write to someone@example.se, not to a@example.org; commits as 1+x@users.noreply.github.com\n",  # boundary: allow (a planted test value)
         "d.md": "the log is in /home/alice/logs\n",  # boundary: allow (a planted test value)
         "e.md": "token ghp_ABCDEFGHIJKLMNOPQRSTUVWX12\n",  # boundary: allow (a planted test value)
         "f.md": "served from host bigbox\n",

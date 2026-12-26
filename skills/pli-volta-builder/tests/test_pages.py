@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""The skill's pages: does an agent find what they name? Front matter, length of the first page, every file named or linked, nothing that no page leads to."""
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parents[1]
+PAGES = [SKILL / "SKILL.md", *sorted((SKILL / "references").rglob("*.md")), *sorted((SKILL / "templates").glob("*.md"))]
+# What a page names that lies in a campaign, a build or a release and not in the skill
+THEIRS = re.compile(r"^(~|/|\.\.?/|state/|STATE/|arms/|bench/|builders/|bundle/|captures?/|docs/|engine/|kit/|research/|reports/|run/|window/|logs/|lib/|tests/test_|documents/|results/|patches/|evals/|examples/|launches/)")
+
+
+def named(text: str) -> set[str]:
+    """Files of this skill that a page names in backticks: references/x.md, scripts/x.py ..., or a bare name.md / name.py / name.sh."""
+    words = {w.strip("`.,;:()") for code in re.findall(r"`([^`\n]+)`", text) for w in code.split()}
+    return {w for w in words if re.fullmatch(r"[A-Za-z0-9_./-]+\.(md|py|sh|json|conf)", w) and not THEIRS.match(w)}
+
+
+class Pages(unittest.TestCase):
+    def test_the_front_matter(self) -> None:
+        text = (SKILL / "SKILL.md").read_text()
+        head = re.match(r"---\nname: ([a-z0-9-]+)\ndescription: \"((?:[^\"\\]|\\.)*)\"\n---\n", text)
+        self.assertTrue(head, "SKILL.md begins with name and a quoted description, nothing else")
+        self.assertEqual(head[1], "pli-volta-builder")
+        self.assertLessEqual(len(head[2]), 1024, "the limit of the Agent Skills format")
+        self.assertLess(text.count("\n"), 500, "SKILL.md is read whole every time: keep it short, details in references")
+
+    def test_every_link_leads_somewhere(self) -> None:
+        for p in PAGES:
+            for target in re.findall(r"\]\((?!https?:|#|mailto:|<)([^)#\s]+)", p.read_text()):
+                self.assertTrue((p.parent / target).exists(), f"{p.relative_to(SKILL)} links to {target}")
+
+    def test_every_file_it_names_is_there(self) -> None:
+        here = {f.name for f in SKILL.rglob("*") if f.is_file()}
+        missing = []
+        for p in PAGES:
+            for w in sorted(named(p.read_text())):
+                if "/" in w and w.split("/")[0] in ("references", "scripts", "templates", "tests", "agents", "phases"):
+                    if not any((base / w).exists() for base in (SKILL, SKILL / "references")):
+                        missing.append(f"{p.relative_to(SKILL)}: {w}")
+                elif "/" not in w and w not in here and w not in THEIR_FILES:
+                    missing.append(f"{p.relative_to(SKILL)}: {w}")
+        self.assertEqual(missing, [], "\n".join(missing))
+
+    def test_nothing_is_an_orphan(self) -> None:
+        said = "\n".join(p.read_text() for p in PAGES) + "\n".join(f.read_text() for f in (SKILL / "scripts").glob("*.py"))
+        for f in [*(SKILL / "references").rglob("*.md"), *(SKILL / "scripts").glob("*.*"), *(SKILL / "templates").glob("*.*")]:
+            if "__pycache__" not in f.parts:
+                self.assertIn(f.name, said, "no page leads to it")
+
+    def test_long_pages_have_contents(self) -> None:
+        long = [p for p in (SKILL / "references").rglob("*.md") if p.read_text().count("\n") > 150]
+        self.assertEqual([p.name for p in long if not re.search(r"(?i)contents", p.read_text()[:1500])], [], "say at the top of a long page what is where")
+
+    def test_the_templates_are_valid(self) -> None:
+        for f in (SKILL / "templates").glob("*.json"):
+            json.loads(f.read_text())
+
+
+# Files a build or a campaign has, made from a template or by a tool
+THEIR_FILES = set("""BUILD-STATE.md HANDOVER.md REPORT.md PROGRESS.md SUMMARY.md results.json DELIVERED.md DELIVERY.json FAULTS.json CASES.json README.md CHANGELOG.md config.json baseline.json
+ BRIEF.md TESTPLAN.md amendments.md climb.json apply.sh rollback.sh halving.json facts.json broken.json RESULTS.json STATE.json PAGE.md PAGE.template.md install.sh check.sh serve.sh start.sh stop.sh launch.sh model.json""".split())
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--list"]:
+        for p in PAGES:
+            print(p.relative_to(SKILL), sorted(named(p.read_text())))
+        sys.exit()
+    unittest.main()
