@@ -259,7 +259,7 @@ scores for a switch that was still off):
 | 11 | the same, with a recorder of every launch on the cards | the server was well. The recorder stopped: it did not know the new name of a program |
 | 12 | the same, turns of many lengths, two chats side by side | the server ended by itself: the first real fault of a switch, in its Python and not in a kernel. A lone chat never comes to that place, nor do several that only read, so every launch before had passed it; and its stand-in on processors had given the last board something that the real one does not have. One line |
 
-No halving was needed: when launch 4 failed, 29 switches lay between it and launch 3, and the two logs side by side
+No halving was needed: when launch 4 failed, 28 switches lay between it and launch 3, and the two logs side by side
 named the one. None of the nine stops was a kernel: they were tools of ours four times, card memory three times, a
 list once, and once a switch that had never met two chats writing. Nothing of that shows when a switch is tested alone
 for its answers and its time. Launches 3 and 4 told in less than half an hour what forty deliveries had not. Launches

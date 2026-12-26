@@ -33,6 +33,7 @@ claude plugin eval . --case is-it-benched --scaffold --ablation none --runs 1 --
     --allow-tools Read Glob Grep Skill Write Edit
 ```
 
+- The first time it asks whether you trust the folder: a suite runs on your machine as you.
 - `--scaffold` lays the request's made-up files into the test's empty folder (`place-files.sh`, three lines).
 - Without `--no-publish` the report also goes to your claude.ai account.
 - `--ablation with-without` runs the same request without the skill beside it.
