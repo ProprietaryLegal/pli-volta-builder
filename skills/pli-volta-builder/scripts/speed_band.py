@@ -147,6 +147,9 @@ def floats(s: str) -> list[float]:
 def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
+    if not argv:
+        print(__doc__)
+        return 2
     p = argparse.ArgumentParser(description="Is a speed difference shown, or is it noise? The full text: head of this file.")
     sub = p.add_subparsers(dest="mode", required=True)
     q = sub.add_parser("laps")

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """The skill's pages: does an agent find what they name? Front matter, length of the first page, every file named or linked, nothing that no page leads to."""
 import json
+import os
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -43,6 +45,28 @@ class Pages(unittest.TestCase):
                 elif "/" not in w and w not in here and w not in THEIR_FILES:
                     missing.append(f"{p.relative_to(SKILL)}: {w}")
         self.assertEqual(missing, [], "\n".join(missing))
+
+    def test_every_section_it_quotes_is_there(self) -> None:
+        plain = lambda text: re.sub(r"[*`]", "", re.sub(r"\s+", " ", text))
+        pages = {p.name: plain(p.read_text()) for p in PAGES}
+        seen = 0
+        for p in PAGES:
+            text = re.sub(r"\s+", " ", p.read_text())
+            quoted = re.findall(r'`?([\w./-]+\.md)`?[),:]* ?\(?"([A-Z][^"]{3,70})"', text) + [(f, t) for t, f in re.findall(r'"([A-Z][^"]{3,70})" in `?([\w./-]+\.md)`?', text)]
+            for file, title in quoted:
+                seen += 1
+                self.assertIn(title.rstrip(".,"), pages.get(Path(file).name, ""), f"{p.name} sends the reader to {file}, {title!r}")
+        self.assertGreater(seen, 8)
+
+    def test_every_tool_prints_its_page_without_arguments(self) -> None:
+        for f in sorted((SKILL / "scripts").glob("*.*")):
+            if f.name == "chat.py":     # only imported
+                continue
+            text = f.read_text()
+            first = re.search(r'"""(.+)', text)[1] if f.suffix == ".py" else next(line[2:] for line in text.splitlines()[1:] if line.startswith("# "))
+            r = subprocess.run([sys.executable if f.suffix == ".py" else "bash", str(f)], capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+            self.assertIn(r.returncode, (2, 9), f"{f.name}: {r.stdout}{r.stderr}")     # usage; 9 in the window driver's own table
+            self.assertIn(first.strip(), r.stdout, f"{f.name} without arguments does not say what it is")
 
     def test_nothing_is_an_orphan(self) -> None:
         said = "\n".join(p.read_text() for p in PAGES) + "\n".join(f.read_text() for f in (SKILL / "scripts").glob("*.py"))

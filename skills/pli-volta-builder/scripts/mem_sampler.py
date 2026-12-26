@@ -115,6 +115,9 @@ def self_test():
 def main(argv):
     if argv == ["--self-test"]:
         return self_test()
+    if not argv:
+        print(__doc__)
+        return 2
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="mode", required=True)
     s = sub.add_parser("sample")

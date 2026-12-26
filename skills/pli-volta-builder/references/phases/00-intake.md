@@ -46,7 +46,7 @@ with what does not hang on the answers; write each answer with the date)
   several requests together, context length, quality.
 - The bars: the decode tok/s needed for one request, the minimum context length that must work, the concurrency wanted
   by default and the single-request cost accepted for it (report that cost every time concurrency is on).
-- What "done" looks like, so the campaign can be closed on the owner's word (SKILL.md, "Closing a campaign").
+- What "done" looks like, so the campaign can be closed on the owner's word (SKILL.md, "Reporting and closing").
 - How reports are wanted (tables, percent changes, by content type) and how often; the owner's usage ceiling for
   agents; the number of helpers allowed.
 

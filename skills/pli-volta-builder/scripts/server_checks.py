@@ -167,6 +167,9 @@ class Checks:
 
 
 def main(argv: list[str]) -> int:
+    if not argv:
+        print(__doc__)
+        return 2
     p = argparse.ArgumentParser(description="Does the server behave? The full text: head of this file.")
     p.add_argument("--url", required=True)
     p.add_argument("--model", default="")

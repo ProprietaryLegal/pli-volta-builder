@@ -113,6 +113,9 @@ def self_test():
 def main(argv):
     if argv == ["--self-test"]:
         return self_test()
+    if not argv:
+        print(__doc__)
+        return 2
     p = argparse.ArgumentParser()
     p.add_argument("tree")
     p.add_argument("--deny")

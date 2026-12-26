@@ -27,6 +27,7 @@
 #   - Never edit this file while a window runs it: install a new copy under a new name and switch the chain.
 #   - Every pattern a boot check applies to a log was first run on a real log (scripts/log_patterns.py certify).
 set -u -o pipefail
+if [ $# = 0 ]; then awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 9; fi
 
 CONF=${1:?usage: window_driver.sh CONF TAG PHASE [ARM]}
 TAG=${2:?TAG}
