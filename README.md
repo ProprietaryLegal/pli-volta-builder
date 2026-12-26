@@ -66,7 +66,8 @@ by itself, or say `/pli-volta-builder`; in Codex `$pli-volta-builder`.
 | "Take over this build." / "Write the handover." | goes on from the state files alone, or writes the page from which another session can |
 | "Publish it, with a model card. Keep the old version in there." | complete pages, every figure from the bench's file, a check for private names; the push waits for your word |
 
-The whole table with the right behaviour for each: `references/requests.md`.
+The whole table with the right behaviour for each:
+[`references/requests.md`](skills/pli-volta-builder/references/requests.md).
 
 ## A campaign from the first idea to the page
 
@@ -85,6 +86,17 @@ in seconds.
 | 7 Publish | code page and weights page, linked both ways, running from a fresh clone |
 | 8 Hand on | the server comes down, all cards go to the next build |
 
+```mermaid
+flowchart LR
+  A["1 Collect:<br/>ideas with sizes"] --> B["2 Fan out:<br/>one builder an idea"]
+  B --> C["3 Prove alone,<br/>on one card"]
+  C -- "delivered, or closed" --> B
+  C -- "exact and faster" --> D["4 Merge<br/>into one list"]
+  D --> E["5 Launch everything,<br/>twice"]
+  E -- "answers differ" --> H["halve down<br/>to the culprit"] --> C
+  E -- "answers equal" --> F["6 One bench,<br/>all else still"] --> G["7 Publish"] --> I["8 Cards to the<br/>next build"]
+```
+
 **See it run, without a card, in half a minute:**
 
 ```bash
@@ -96,6 +108,8 @@ made up). Some of what it prints, shortened:
 
 ```text
 ==== Stage 2: one door to the cards, one builder an idea
+$ campaign.py builder gate rope tiles hop sums
+  gate: builders/gate, engine in worktrees/gate (branch exp/gate at 99af21faec)
 $ cards.py run --who gate --tag bytes -- sleep 6 &
 $ cards.py run --build four --who scores --cards board --tag layer -- sleep 3 &
 $ cards.py status
@@ -167,23 +181,23 @@ start while something is being timed.
 
 | Read first | |
 |---|---|
-| `SKILL.md` | what was asked → where to go; the phases; the campaign; the owner's four gates; the rules |
-| `references/requests.md` | what an owner writes in the middle of a campaign, and what to do |
-| `references/staged-campaign.md` | the eight stages in full, with what goes in and how small it can be |
-| `references/many-builds.md` | several builds on one machine: order, lending, bench pause, handover |
-| `references/at-the-cards.md` | commands of all tools, card errors, times that count, quiet processors |
+| [`SKILL.md`](skills/pli-volta-builder/SKILL.md) | what was asked → where to go; the phases; the campaign; the owner's four gates; the rules |
+| [`references/requests.md`](skills/pli-volta-builder/references/requests.md) | what an owner writes in the middle of a campaign, and what to do |
+| [`references/staged-campaign.md`](skills/pli-volta-builder/references/staged-campaign.md) | the eight stages in full, with what goes in and how small it can be |
+| [`references/many-builds.md`](skills/pli-volta-builder/references/many-builds.md) | several builds on one machine: order, lending, bench pause, handover |
+| [`references/at-the-cards.md`](skills/pli-volta-builder/references/at-the-cards.md) | commands of all tools, card errors, times that count, quiet processors |
 
 | When needed | |
 |---|---|
-| `references/phases/` | one page a phase: intake, hardware, upstream, layout, first launch, harness, time budget, loop, kernels, review, research, publishing |
-| `references/volta-facts.md`, `kernel-building.md` | what the V100 has and lacks; how to write a kernel for it, what a layer does to it, how to time it |
-| `references/testing-method.md`, `decision-table.md`, `lessons.md`, `standing-rules.md` | tests that can fail; what to do at a fork; what went wrong and what it cost; every rule with its reason |
-| `references/upstream-sources.md` | whom to read before building, with licences |
-| `references/workload-weighting.md`, `expert-promotion.md`, `hill-climb-loop.md` | ranking by the users' real task; which experts get the better format; one change a launch, automated |
+| [`references/phases/`](skills/pli-volta-builder/references/phases) | one page a phase: intake, hardware, upstream, layout, first launch, harness, time budget, loop, kernels, review, research, publishing |
+| [`references/volta-facts.md`](skills/pli-volta-builder/references/volta-facts.md), [`kernel-building.md`](skills/pli-volta-builder/references/kernel-building.md) | what the V100 has and lacks; how to write a kernel for it, what a layer does to it, how to time it |
+| [`references/testing-method.md`](skills/pli-volta-builder/references/testing-method.md), [`decision-table.md`](skills/pli-volta-builder/references/decision-table.md), [`lessons.md`](skills/pli-volta-builder/references/lessons.md), [`standing-rules.md`](skills/pli-volta-builder/references/standing-rules.md) | tests that can fail; what to do at a fork; what went wrong and what it cost; every rule with its reason |
+| [`references/upstream-sources.md`](skills/pli-volta-builder/references/upstream-sources.md) | whom to read before building, with licences |
+| [`references/workload-weighting.md`](skills/pli-volta-builder/references/workload-weighting.md), [`expert-promotion.md`](skills/pli-volta-builder/references/expert-promotion.md), [`hill-climb-loop.md`](skills/pli-volta-builder/references/hill-climb-loop.md) | ranking by the users' real task; which experts get the better format; one change a launch, automated |
 
 | Scripts | |
 |---|---|
-| the cards | `cards.py`, `campaign.py` (the settings), `launch_queue.py` |
+| the cards | `cards.py`, `campaign.py` (the settings; a worktree and a folder for each builder), `launch_queue.py` |
 | the switches | `switches.py` (the list, its launches, halving), `take_delivery.py`, `hill_climb.py` |
 | is it right? | `make_broken.py`, `kernel_judge.py`, `identity_judge.py`, `closeness_judge.py`, `server_checks.py` |
 | is it faster? | `speed_band.py`, `bench.py`, `timebudget_parse.py` |

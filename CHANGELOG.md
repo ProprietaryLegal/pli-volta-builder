@@ -9,29 +9,33 @@ The staged campaign: many exact improvements, each proven alone on one card by i
 
 **New**
 - `references/staged-campaign.md`: the eight stages, from the first idea to the cards of the next build.
-- `references/requests.md`: what an owner writes in the middle of a campaign ("what is done", "is it benched", "what is our cutoff", "put ten
-  agents on it", "what did the other build try", "hand it over", "publish it") and what to do for each.
+- `references/requests.md`: what an owner writes in the middle of a campaign (what is done, is it benched, how small a gain still counts, more
+  agents on it, what did the other build try, hand it over, publish it), what to do for each, and how to answer: at once, first the answer, as
+  short as the question.
 - `references/many-builds.md`: several builds on one machine: who goes first, lending idle cards, the pause for a bench, handovers.
 - `references/at-the-cards.md`: the commands of all tools, card errors, times that count, quiet processors.
-- Tools, all tested without a card: `cards.py` (one door to the cards for many programs and several builds), `campaign.py` (one settings
-  file), `launch_queue.py`, `switches.py` (the list of what is on, its pair of launches, halving to a culprit), `take_delivery.py`,
-  `make_broken.py`, `frozen_test.sh`, `suite.py`, `bench.py`, `chat.py`, `server_checks.py`, `fill_page.py`.
+- Tools, all tested without a card: `cards.py` (one door to the cards for many programs and several builds; `healthy` compares every card with
+  the day of setup), `campaign.py` (one settings file; a worktree and a folder for each builder), `launch_queue.py`, `switches.py` (the list of what is on, its
+  pair of launches, halving to a culprit; `said`: which switches does a server's log not show at work?), `take_delivery.py`, `make_broken.py`, `frozen_test.sh`, `suite.py`, `bench.py`, `chat.py`, `server_checks.py`, `fill_page.py`.
 - Templates: settings, list of switches, delivery, ideas, common orders, rule, launches, handover, model card, post, privacy list.
 - `examples/walkthrough.py`: a whole campaign with the real tools on a pretended machine, in half a minute.
-- `check.sh`, `tests/`, this changelog, ten eval cases with files and graders, and how the skill did on them (`evals/README.md`).
+- `check.sh`, `tests/`, this changelog, thirteen eval cases with files and the sentences a good answer must fulfil, and how the skill did on
+  them against the version before (`evals/README.md`).
 
 **Changed**
 - **No percentage cutoff any more.** A change that is exact and shown to be faster goes in however small; "shown" is faster in every lap by
   more than the old form's own spread. `speed_band.py` has a judge for laps and one for blocks on a running server; `--cutoff-pct` is 0 unless
   you set one. `hill_climb.py` follows.
 - Time is judged in a whole replayed layer or step, not on a kernel alone: programs compete for the instruction cache and the memory.
-- `SKILL.md` leads from what was asked to the right page. The description also names the short messages of a campaign, so that the skill
-  loads for them.
+- `SKILL.md` leads from what was asked to the right page. The description names the short messages of a campaign too, so that the skill loads
+  for them, and is still under 300 characters.
 - `install.sh`: `--update`, `--check` with a fingerprint, copies changed by hand are never overwritten without `--force` and then kept.
 - Kernel page: what a layer does to a kernel, first contact with a card, waits between cards, tests that show that they saw something.
-- Facts of the card: what a launch, a load and a wait cost; the memory clock; processor sleep.
+- Facts of the card: what a launch, a load, a wait, a real function call and a program made at its first use cost; the memory clock; processor
+  sleep.
 - Upstream list: new projects, renamed ones, and what each licence allows.
-- Publishing in the order in which it works; figures only from the bench's file; an old version stays as a branch and a tag.
+- Publishing in the order in which it works; figures only from the bench's file; an old version stays as a branch and a tag; notes with private
+  paths lie beside the folder that goes out; commits carry the publishing account's name.
 
 ## 0.2.0 (2026-12-23 to 2026-12-25)
 
