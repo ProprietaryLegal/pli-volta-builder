@@ -34,8 +34,9 @@ def pytest(a: argparse.Namespace, words: list[str], log: Path) -> subprocess.Pop
 
 
 def chunks(tests: list[str], cost: dict[str, float], parts: int) -> list[list[str]]:
-    """About four chunks a process, of equal expected time: few enough that the engine's import does not count, many enough to end together."""
-    n = max(1, min(len(tests), 4 * parts))
+    """About four chunks a process, of equal expected time: few enough that the engine's import does not count, many enough to end together.
+    More where the names of a chunk would not fit on one command line."""
+    n = max(1, min(len(tests), max(4 * parts, sum(map(len, tests)) // 250_000)))
     got: list[tuple[float, list[str]]] = [(0.0, []) for _ in range(n)]
     for t in sorted(tests, key=lambda t: -cost.get(t, 1.0)):
         i = min(range(n), key=lambda i: got[i][0])
@@ -66,9 +67,7 @@ def suite(a: argparse.Namespace) -> int:
     started = 0
     while started < len(todo) or running:
         while started < len(todo) and len(running) < a.parts:
-            names = out / f"chunk-{started}.txt"
-            names.write_text("\n".join(todo[started]) + "\n")
-            running[pytest(a, ["--durations=0", "-rfE", *options, f"@{names}"], out / f"chunk-{started}.log")] = started
+            running[pytest(a, ["--durations=0", "-rfE", *options, *todo[started]], out / f"chunk-{started}.log")] = started
             started += 1
         if gives_way():
             for p in running:
@@ -135,6 +134,9 @@ def self_test() -> int:
 def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
+    if not argv:
+        print(__doc__)
+        return 2
     p = argparse.ArgumentParser(description="A large pytest suite in several processes. The full text: head of this file.")
     p.add_argument("--parts", type=int, required=True)
     p.add_argument("--out", type=Path, required=True)
