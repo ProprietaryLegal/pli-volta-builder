@@ -69,8 +69,9 @@
    page says what the rule was, the figure, and that it was decided afterwards.
 5. Third parties by public handle, linked, with what is theirs stated plainly.
 6. `scripts/boundary_check.py <tree> --deny <private deny list>`, plus one independent privacy read. What is not for
-   the public lies **beside** the folder that goes out, never in it: the list of private words, the push steps with
-   your real paths, notes, open questions. A file that says "do not upload" goes up with the rest one day. Then
+   the public lies **outside** the folder that goes out: the list of private words, the push steps with your real
+   paths, notes, open questions. A folder that the owner has named for the release goes out whole, so they do not lie
+   in it either, not even beside the pages. A file that says "do not upload" goes up with the rest one day. Then
    publish and give the owner the link. Fix wording in follow-up commits; do not hold the release for review rounds.
 7. **Commits** carry the name and address of the account that publishes (set in that clone, not for the whole machine)
    and say what changed. Agents tend to add a line that credits themselves, also in commands they write down for

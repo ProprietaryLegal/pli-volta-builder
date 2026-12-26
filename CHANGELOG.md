@@ -44,7 +44,7 @@ The staged campaign: many exact improvements, each proven alone on one card by i
   (`nvidia-smi -L`, `nvidia-smi nvlink`), the page says so.
 - Upstream list: new projects, renamed ones, and what each licence allows.
 - Publishing in the order in which it works, with a stranger's start before the bench; figures only from the bench's file; an old version stays as a branch and a tag; notes with private
-  paths lie beside the folder that goes out; commits carry the publishing account's name.
+  paths lie outside the folder that goes out; commits carry the publishing account's name.
 
 ## 0.2.0 (2026-12-23 to 2026-12-25)
 
