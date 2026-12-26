@@ -354,10 +354,12 @@ class Door(unittest.TestCase):
         self.assertLessEqual(s["alone"][1], s["then"][0])
 
     def test_a_kernel_log_that_cannot_be_read_is_an_error(self):
-        self.change(kernel_log=["true"])
-        r = self.do(*self.words("blind", 0.1))
-        self.assertEqual(r.returncode, 9)
-        self.assertIn("card faults would go unseen", r.stdout)
+        for log in (["true"], ["echo", "-- No entries --"]):   # the second is journalctl's word for the same, without -q
+            with self.subTest(log):
+                self.change(kernel_log=log)
+                r = self.do(*self.words("blind", 0.1))
+                self.assertEqual(r.returncode, 9)
+                self.assertIn("card faults would go unseen", r.stdout)
 
     def test_processor_work_waits_for_quiet_too(self):
         self.do("quiet", "on")

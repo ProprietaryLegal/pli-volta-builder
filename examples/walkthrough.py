@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -133,8 +134,10 @@ A text of 8,000 tokens is read at **{{read_8000_read_per_s:,.0f}} tokens a secon
 class Walk:
     def __init__(self, home: Path) -> None:
         self.home = home
-        self.env = {**os.environ, "VOLTA_CAMPAIGN": str(home / "campaign.json"), "STAND_IN": str(SKILL / "tests"), "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1",
-                    "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "a builder", "GIT_AUTHOR_EMAIL": "builder@example.org", "GIT_COMMITTER_NAME": "a builder", "GIT_COMMITTER_EMAIL": "builder@example.org"}
+        # Without the settings of whoever starts it: git's (a signature on every commit; the repository of a git hook), the tools', a proxy.
+        own = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k not in ("KEEP", "FROZEN_DIR")}
+        self.env = {**own, "VOLTA_CAMPAIGN": str(home / "campaign.json"), "STAND_IN": str(SKILL / "tests"), "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1",
+                    "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "a builder", "GIT_AUTHOR_EMAIL": "builder@example.org", "GIT_COMMITTER_NAME": "a builder", "GIT_COMMITTER_EMAIL": "builder@example.org"}
 
     def words(self, command: str) -> list[str]:
         """A line as a person types it: the tools by their names."""
@@ -175,7 +178,8 @@ def walk(home: Path) -> None:
     w.write("engine/serve.py", ENGINE)
     w.write("engine/switches/README", "one file for each switch\n")
     w.write("launch.py", LAUNCH)
-    w.git("init", "-q", "-b", "main")
+    w.git("init", "-q")
+    w.git("symbolic-ref", "HEAD", "refs/heads/main")
     w.git("add", "serve.py", "switches/README")
     w.git("commit", "-qm", "the engine as it serves")
 
@@ -292,6 +296,8 @@ if __name__ == "__main__":
     if len(sys.argv) > 2 or sys.argv[1:2] in (["-h"], ["--help"]):
         print(__doc__)
         sys.exit(2)
+    if shutil.which("git") is None:
+        sys.exit("the walk-through needs git, and there is none here")
     if len(sys.argv) == 2:
         place = Path(sys.argv[1]).resolve()
         if place.exists() and any(place.iterdir()):

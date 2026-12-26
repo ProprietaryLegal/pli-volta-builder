@@ -1,7 +1,7 @@
 #!/bin/bash
 # check.sh [quick] [--deny FILE]
 #   Is this repository fit to be pushed? Every tool's tests, the installer, the walk-through, links and file names, open marks, private
-#   names. No card and no server; about three minutes, `quick` half a minute.
+#   names. No card and no server, but git and pytest; about four minutes, `quick` one.
 #   --deny FILE   your own list of private names (hosts, people, paths, projects), one pattern a line. Keep it outside the repository.
 #                 Without it only the general patterns are looked for (tokens, addresses, home folders, card identifiers, weights).
 # Exit: 0 all right; 1 something failed.
@@ -24,7 +24,8 @@ step() { # name, command ...
 step "the tools" bash $S/tests/run_all.sh $quick
 step "the installer" bash tests/test_install.sh
 step "the repository's pages" python3 tests/test_repository.py
-[ -n "$quick" ] || step "the walk-through" python3 examples/walkthrough.py
+# As a git hook starts it, with settings of somebody else; tests/run_all.sh does the same with the tools.
+[ -n "$quick" ] || step "the walk-through" env GIT_DIR="$T/theirs" KEEP=1 FROZEN_DIR=/nowhere http_proxy=http://127.0.0.1:9 no_proxy=.example.org python3 examples/walkthrough.py
 step "open marks" python3 $S/scripts/fill_page.py check README.md CHANGELOG.md CREDITS.md evals $S/SKILL.md $S/references
 find . -name __pycache__ -type d -prune -exec rm -rf {} +
 step "nothing private" python3 $S/scripts/boundary_check.py . "${deny[@]}"

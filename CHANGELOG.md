@@ -3,6 +3,41 @@
 What changed for somebody who uses the skill. The version stands in `.claude-plugin/plugin.json`; `./install.sh --check` shows which one is
 installed.
 
+## 0.3.1 (2026-12-26)
+
+Repairs of 0.3.0. Whoever uses `suite.py` or `boundary_check.py`, or has a `window.conf` made from the template, should take this one.
+
+**A judge that has seen nothing is no longer a pass**
+- `suite.py` ran no test and ended with 0, as if all had passed, when pytest's settings (`PYTEST_ADDOPTS`, the engine's `addopts`) held a `-q` or
+  `-v` of their own; its output then says `0 tests in 0 chunks`. Which tests there are and what became of each is now written down by a small
+  pytest plugin of its own, and pytest's print is no longer read. No list of the tests, none that ran, or one without a result: INCONCLUSIVE,
+  exit 3. A test whose clearing up fails has not passed, nor has one with a failing subtest. A known failure no longer hides another test whose
+  name begins like its own. No process is started without a name any more; pytest would run the whole folder.
+- `suite.py --rest` goes on only at the same commit, with nothing changed and no file that git does not know. A run from which it will not be
+  able to go on says so, and needs no git.
+- `boundary_check.py` called a folder that is not there clean, and a list of private names without a name checked. Both are INCONCLUSIVE now,
+  exit 3, and CLEAN says how many files it read. New: it finds links that lead out of the tree.
+- `templates/window.conf`: two commands gave the good answer when they saw nothing: no card error for a user who may not read the kernel's log,
+  and empty cards when `nvidia-smi` names none. **Copy the two new lines (`XID_COUNT_CMD`, `CARDS_EMPTY_CMD`) into your own file.**
+- `window_driver.sh` said that every line passed when there was no line, when one had no command, when the last one had no end, and when a command
+  that reads its input (`ssh` does) had swallowed the lines below it. The first two are INCONCLUSIVE now, the others are judged. Without one boot
+  check nothing is booted.
+- Also INCONCLUSIVE now, exit 3: `fill_page.py check` where there is no page; `serving_record.py` for a configuration that names nothing or has a
+  misspelled field; `mem_sampler.py judge` after a single look at the cards; `identity_judge.py` and `closeness_judge.py` when the reference
+  answered nothing; `log_patterns.py` on a log of empty lines or with two patterns of one name; `timebudget_parse.py` when the marker matches
+  nothing (it summed the whole trace) or the trace holds no work of a card; `launch_queue.py` and `switches.py` with an empty list, and
+  `switches.py said` when nothing was on; `bench.py` without a figure. A file that a judge cannot read is 3 too; it was 1, as if the thing had
+  failed.
+- `make_broken.py` without a fault and `hill_climb.py` without a metric refuse to work, `server_checks.py --callers` asks for two or more,
+  `speed_band.py` takes no `nan` for a figure, and `cards.py` knows journalctl's `-- No entries --` for what it is.
+
+**The tools' own tests keep away from what belongs to whoever runs them**
+- `./install.sh --test` and `check.sh` failed for somebody whose git signs every commit or has hooks, or who has options of their own for pytest;
+  and when a git hook started them they made their commits in the repository it belongs to. They have a git of their own now, and
+  `tests/run_all.sh` starts every test with somebody else's settings.
+- `campaign.py builder`, `take_delivery.py`, `frozen_test.sh` and the walk-through name a missing git in one sentence.
+- The tools start where `PYTHONSAFEPATH` is set.
+
 ## 0.3.0 (2026-12-26)
 
 The staged campaign: many exact improvements, each proven alone on one card by its own builder, all launched together once.

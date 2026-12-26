@@ -6,6 +6,7 @@
                                         merged now) and builders/NAME beside the settings, with RULE.md, DELIVERY.json and PROGRESS.md to fill in.
                                         What is there already stays as it is
   campaign.py --self-test
+`builder` and the self-test need git.
 
 Every tool finds the file the same way: --campaign FILE, else the variable VOLTA_CAMPAIGN, else ./campaign.json.
 templates/campaign.json explains every field; `cards.py setup` writes a first one from what the machine shows.
@@ -17,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -175,6 +177,23 @@ def ledger(c: Campaign, event: str, cards: str, who: str, words: str) -> None:
         os.close(fd)
 
 
+def git(where: Path, *words: str) -> subprocess.CompletedProcess[str]:
+    if shutil.which("git") is None:
+        raise SettingsError("this needs git, and there is none here")
+    return subprocess.run(["git", "-C", str(where), *words], capture_output=True, text=True)
+
+
+def own_git() -> None:
+    """First of all in a self-test that makes commits: git without the settings of whoever runs it (a signature on every commit, hooks, a
+    name for the first branch), and in no repository but the test's own, also when a git hook started the test."""
+    if shutil.which("git") is None:
+        sys.exit("this self-test needs git, and there is none here")
+    for name in [n for n in os.environ if n.startswith("GIT_")]:
+        del os.environ[name]
+    os.environ.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
+    os.environ.update({f"GIT_{who}_{what}": words for who in ("AUTHOR", "COMMITTER") for what, words in (("NAME", "t"), ("EMAIL", "t@example.org"))})
+
+
 def builder(c: Campaign, name: str) -> str:
     if c.engine is None:
         raise SettingsError("the settings have no `engine` part: a builder's worktree is made from engine.worktree")
@@ -182,15 +201,14 @@ def builder(c: Campaign, name: str) -> str:
         raise SettingsError(f"a builder's name has small letters, numbers and -, not {name!r}")
     tree, folder = c.engine.worktree.parent / "worktrees" / name, c.file.parent / "builders" / name
 
-    def git(where: Path, *words: str) -> str:
-        r = subprocess.run(["git", "-C", str(where), *words], capture_output=True, text=True)
-        if r.returncode:
+    def done(where: Path, *words: str) -> str:
+        if (r := git(where, *words)).returncode:
             raise SettingsError(f"{name}: git {words[0]} in {where}: {r.stderr.strip()[-300:]}")
         return r.stdout.strip()
 
     if not tree.exists():
-        git(c.engine.worktree, "worktree", "add", "-b", f"exp/{name}", str(tree), "HEAD")
-    branch, commit = git(tree, "rev-parse", "--abbrev-ref", "HEAD"), git(tree, "rev-parse", "--short=10", "HEAD")
+        done(c.engine.worktree, "worktree", "add", "-b", f"exp/{name}", str(tree), "HEAD")
+    branch, commit = done(tree, "rev-parse", "--abbrev-ref", "HEAD"), done(tree, "rev-parse", "--short=10", "HEAD")
     folder.mkdir(parents=True, exist_ok=True)
     templates = Path(__file__).resolve().parent.parent / "templates"
     delivery = json.loads((templates / "DELIVERY.json").read_text()) | {"builder": name}
@@ -206,6 +224,7 @@ EXAMPLE = {"state": "state", "cards": {"boards": {"A": [0, 1, 2, 3], "B": [4, 5]
 
 
 def self_test() -> int:
+    own_git()
     bad = 0
     with tempfile.TemporaryDirectory() as folder:
         file = Path(folder) / "campaign.json"
@@ -238,19 +257,28 @@ def self_test() -> int:
             bad += 1
         except SettingsError as e:
             print("ok   " + str(e)[:40] + "...")
-        home, git = Path(folder) / "place", ["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-C", str(Path(folder) / "place/engine")]
+        home = Path(folder) / "place"
         (home / "engine").mkdir(parents=True)
         for words in (["init", "-q"], ["commit", "-q", "--allow-empty", "-m", "the engine"]):
-            subprocess.run([*git, *words], check=True)
+            git(home / "engine", *words).check_returncode()
         file = home / "campaign.json"
         file.write_text(json.dumps(EXAMPLE | {"engine": {"worktree": "engine", "libraries": "l", "switches": "s.json", "delivered": "D.md"}}))
         builder(load(file), "gate")
         (home / "builders/gate/RULE.md").write_text("the rule of the gate")
         builder(load(file), "gate")
-        branch = subprocess.run([*git[:-1], str(home / "worktrees/gate"), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip()
+        branch = git(home / "worktrees/gate", "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
         ok = branch == "exp/gate" and (home / "builders/gate/RULE.md").read_text() == "the rule of the gate" and json.loads((home / "builders/gate/DELIVERY.json").read_text())["builder"] == "gate" and (home / "builders/gate/PROGRESS.md").exists()
         bad += not ok
         print(("ok   " if ok else "FAIL ") + "a builder's place is made once; a second call leaves what the builder wrote")
+        path, os.environ["PATH"] = os.environ["PATH"], ""
+        try:
+            got = builder(load(file), "rope")
+        except SettingsError as e:
+            got = str(e)
+        os.environ["PATH"] = path
+        ok = "needs git" in got
+        bad += not ok
+        print(("ok   " if ok else "FAIL ") + f"where git is missing it says so: {got}")
     print("campaign self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 

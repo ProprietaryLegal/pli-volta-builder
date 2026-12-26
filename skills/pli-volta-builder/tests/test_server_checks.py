@@ -6,7 +6,8 @@ import sys
 import unittest
 from pathlib import Path
 
-from stub_server import Stub
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # Python leaves it out where PYTHONSAFEPATH is set
+from stub_server import Stub  # noqa: E402
 
 CHECKS = str(Path(__file__).resolve().parents[1] / "scripts/server_checks.py")
 
@@ -54,6 +55,11 @@ class ServerChecks(unittest.TestCase):
         code, text = self.run_it("--only", "sizes", "--sizes", "500,600-620:10", wrong_rows=(128, 257))
         self.assertEqual(code, 0, text)
         self.assertIn("6 lengths", text)   # these four and the two by which it learns how long its words are
+
+    def test_one_caller_is_not_several(self) -> None:
+        code, text = self.run_it("--only", "callers", "--callers", "1", mixes_chats=True)
+        self.assertEqual(code, 2, text)
+        self.assertNotIn("PASS", text)
 
     def test_two_errors_are_not_the_same_answer(self) -> None:
         code, text = self.run_it(dead=True)

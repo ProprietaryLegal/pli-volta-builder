@@ -16,7 +16,8 @@ owner may want to try as measured levers.
   it under load: idle cards drop their link speed).
 - **NVLink:** `nvidia-smi nvlink -s` (link state and speed per link) and `nvidia-smi nvlink -e` (error counters, if
   supported); `nvidia-smi topo -m` for which cards share a board.
-- **Faults so far:** `journalctl -k | grep -i xid` (Xid errors, with their numbers), cards missing from
+- **Faults so far:** `journalctl -k | grep -i xid` (Xid errors, with their numbers; when `journalctl -k` alone shows no
+  line either, you may not read the log: that is not "no faults"), cards missing from
   `nvidia-smi --query-gpu=index,name,memory.total --format=csv` compared with the count expected, ECC counters
   (`nvidia-smi -q -d ECC`). `nvidia-smi -L` and `nvidia-smi nvlink` print every card's identifier: not into a file, a
   log or a page.

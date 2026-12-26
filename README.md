@@ -47,8 +47,10 @@ As a Claude Code plugin instead:
 ```
 
 Any other agent: point it at `skills/pli-volta-builder/SKILL.md`. Everything else is Markdown that it opens when it
-needs it, and scripts. The scripts need Linux, Python 3.10 or later and bash, nothing else (`take_delivery.py` and
-`frozen_test.sh` also need git; `suite.py` needs pytest, tried with 6.2, 7.4 and 9.0). Nothing runs on a card until you or your agent start it there.
+needs it, and scripts. The scripts need Linux, Python 3.10 or later and bash. Four things need git too, and say so where
+it is missing: the builders' places (`campaign.py builder`), `take_delivery.py`, `frozen_test.sh` and the walk-through.
+`suite.py` needs pytest (tried with 6.2, 7.4 and 9), and git only to go on after a suite that was ended. Nothing runs on
+a card until you or your agent start it there.
 
 ## What to say
 
@@ -240,8 +242,8 @@ on after a program's own mistake on healthy cards. It writes no password, card i
 ## Tests, evals, changes
 
 ```bash
-./check.sh quick          # half a minute: every tool's own test, the installer, links, open marks, private names
-./check.sh                # about three minutes: also the door with several builds at once, the bench, the walk-through
+./check.sh quick          # a minute: every tool's own test, the installer, links, open marks, private names
+./check.sh                # about four minutes: also the door with several builds at once, the bench, the walk-through
 ```
 
 [`evals/`](evals/README.md) holds realistic requests with what a good answer must contain, and how the skill did on

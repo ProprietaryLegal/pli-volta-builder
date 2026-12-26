@@ -10,7 +10,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from stub_server import Stub
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # Python leaves it out where PYTHONSAFEPATH is set
+from stub_server import Stub  # noqa: E402
 
 BENCH = str(Path(__file__).resolve().parents[1] / "scripts/bench.py")
 sys.path.insert(0, str(Path(BENCH).parent))
@@ -136,6 +137,13 @@ class Bench(unittest.TestCase):
                 got = json.loads((self.out / f"{silent}/results.json").read_text())["read_60000_read_per_s"]
                 self.assertLess(got, 210_000, "the server reads 200,000 a second: more than that came from its cache")
                 self.assertEqual("does not say how many tokens" in (self.out / f"{silent}/SUMMARY.md").read_text(), silent)
+
+    def test_a_bench_without_a_figure_says_so(self) -> None:
+        r = self.run_it(Stub(), "--reads", "", "--turns", "", "--contexts", "", "--chats", "")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        for folder in ("b", "never"):
+            r = subprocess.run([sys.executable, BENCH, "summary", str(self.out / folder)], capture_output=True, text=True, timeout=60)
+            self.assertEqual((r.returncode, "NO FIGURE" in r.stdout), (3, True), r.stdout + r.stderr)
 
     def test_a_read_from_the_cache_is_no_cold_read(self) -> None:
         r = self.run_it(Stub(always_cached=True), "--passes", "1")

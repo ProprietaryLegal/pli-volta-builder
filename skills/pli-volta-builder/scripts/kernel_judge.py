@@ -16,7 +16,7 @@ is scaled by the case's own output, because a fixed one passes all zeros when th
 
   FAIL          a candidate has a wrong element or the wrong size, or a repeat is not bit-identical to it
   INCONCLUSIVE  no mutants were given; a mutant passed every case it was run on (this test cannot see that fault);
-                no repeats; a reference is empty, all zero or not finite. Never a pass.
+                no repeats; a reference is empty, all zero or not finite; no case, or a file that cannot be read. Never a pass.
   PASS          every candidate holds, every repeat is identical, every mutant was caught at least once
 
 It prints, per case, the largest absolute and relative error, the norm ratio (a wrong scale moves it and leaves cosine at
@@ -31,6 +31,7 @@ import math
 import os
 import struct
 import sys
+import tempfile
 
 CODE = {"f16": "e", "f32": "f", "f64": "d"}
 
@@ -66,18 +67,18 @@ def errors(ref, new, tol):
 def judge(cases, tol, dtype, read):
     """(verdict, lines). read(path) gives the bytes of one buffer."""
     lines, fails, unsure, caught, tried = [], [], [], {}, set()
-    if not cases:
+    if not isinstance(cases, list) or not cases:
         return "INCONCLUSIVE", ["no cases"]
-    for c in cases:
-        name = c["case"]
 
-        def load(path):
-            raw = read(path)
-            return raw, numbers(raw, dtype)
+    def load(path):
+        raw = read(path)
+        return raw, numbers(raw, dtype)
+
+    def one(name, c):
         ref = load(c["reference"])
         if not ref[1] or not all(map(math.isfinite, ref[1])) or not any(ref[1]):
             unsure.append(f"{name}: the reference is empty, all zero or not finite")
-            continue
+            return
         new = load(c["candidate"])
         wrong, text = errors(ref, new, tol)
         lines.append(f"{'FAIL' if wrong else 'ok  '} {name}: {text}")
@@ -93,6 +94,13 @@ def judge(cases, tol, dtype, read):
             tried.add(m)
             if errors(ref, load(path), tol)[0]:
                 caught.setdefault(m, []).append(name)
+
+    for i, c in enumerate(cases, 1):
+        name = c.get("case", f"case {i}") if isinstance(c, dict) else f"case {i}"
+        try:
+            one(name, c)
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            unsure.append(f"{name}: cannot be read: {type(e).__name__} {e}")
     for m in sorted(tried):
         lines.append(f"mutant '{m}': " + (f"caught by {len(caught[m])} case(s)" if m in caught else "PASSED EVERY CASE"))
         if m not in caught:
@@ -135,6 +143,15 @@ def self_test():
     check("short output", "FAIL", ok, "size 3 values", reference=ref, candidate=f32(3, 4, 0), repeats=[], mutants=m)
     check("dead reference", "INCONCLUSIVE", ok, "all zero", reference=zeros, candidate=zeros, repeats=[zeros], mutants={"x": ref})
     check("no cases", "INCONCLUSIVE", ok, "no cases")
+    check("a case without its reference", "INCONCLUSIVE", ok, "cannot be read: KeyError 'reference'", candidate=ref, repeats=[ref], mutants=m)
+    check("a candidate cut in a number", "INCONCLUSIVE", ok, "not a whole number", reference=ref, candidate=ref[:-1], repeats=[ref], mutants=m)
+    with tempfile.TemporaryDirectory() as d:
+        for name, text, want in (("a buffer that is not there", json.dumps([{"case": "c", "reference": "gone.bin"}]), 3), ("half a list", '[{"case": ', 3), ("no list", '{"case": "c"}', 3)):
+            with open(os.path.join(d, "cases.json"), "w") as f:
+                f.write(text)
+            got = main([os.path.join(d, "cases.json"), "--bitwise"])
+            bad += got != want
+            print(f"{'ok  ' if got == want else 'FAIL'} {name}: exit {got}, want {want}")
     print("kernel_judge self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 
@@ -159,8 +176,12 @@ def main(argv):
     def read(path):
         with open(os.path.join(here, path), "rb") as f:
             return f.read()
-    with open(a.cases) as f:
-        cases = json.load(f)
+    try:
+        with open(a.cases) as f:
+            cases = json.load(f)
+    except (OSError, ValueError) as e:
+        print(f"KERNEL INCONCLUSIVE: the cases cannot be read: {e}")
+        return 3
     print(f"applied: {'bitwise' if a.bitwise else f'rtol {a.rtol}, atol {a.atol_rms} of rms'}, {a.dtype}")
     verdict, lines = judge(cases, None if a.bitwise else (a.rtol, a.atol_rms), a.dtype, read)
     print("\n".join(lines))

@@ -33,7 +33,8 @@ THE GATES (what an automatic hill-climb lacks for a serving build, and the PLI c
   4. A speed difference counts only beyond the run's band, which is the run's own A/A spread; inside it the word is
      WITHIN BAND. There is no percentage floor: a shown gain goes in however small. An owner who wants a floor sets
      `cutoff_pct` (percent of the reference).
-  5. Every metric the config names must be present in every arm; a missing one is INCONCLUSIVE.
+  5. Every metric the config names must be present in every arm; a missing one, or one that is no number, is INCONCLUSIVE.
+     A config that names no metric is refused.
   6. Adopt only what passed alone AND passed again together (`adopt`), with no metric worse beyond its band.
   7. Losses are recorded with their numbers; a tried (base, change) pair is never run again unless the config
      marks the condition as changed (`retry_reason`).
@@ -63,6 +64,7 @@ accepted capture, stops the arm, and prints ONE JSON line:
 A non-zero exit, unparseable output, "contended": true (another user's traffic during the arm) are INCONCLUSIVE.
 """
 import json
+import math
 import os
 import shlex
 import subprocess
@@ -123,6 +125,8 @@ class Climb:
     def __init__(self, folder, measure=None):
         self.dir = folder
         self.cfg = json.load(open(os.path.join(folder, "climb.json")))
+        if not self.cfg.get("metrics"):
+            raise SystemExit(f"REFUSED: {folder}/climb.json names no metric, so no candidate could win or lose")
         sp = os.path.join(folder, "state.json")
         self.state = json.load(open(sp)) if os.path.exists(sp) else {
             "base": dict(self.cfg["base"]), "next": 0, "ruled": [], "passed": [], "tried": [], "adoptions": 0}
@@ -201,8 +205,8 @@ class Climb:
         for m, w in self.cfg["metrics"].items():
             r = [x.get(m) for x in res["ref"]]
             c = [x.get(m) for x in res[cand_arm]]
-            if any(v is None for v in r + c):
-                return "INCONCLUSIVE", {"why": f"metric {m} missing in an arm"}
+            if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in r + c):
+                return "INCONCLUSIVE", {"why": f"metric {m} missing in an arm, or no number"}
             spread = (max(r) - min(r)) if order == "ABBA" else self.cfg.get("bands", {}).get(m)
             if spread is None:
                 return "INCONCLUSIVE", {"why": f"no band for {m}: order AB needs bands from an A/A run"}
@@ -307,6 +311,7 @@ def self_test():
       D  x=5      -> t(5,0) = 15: 5 s/task, same key as A, smaller: passes alone but A stays in the set
       E  POWER_W  -> the owner's key: not run                                              WAITING-OWNER
       F  BROKEN=1 -> the measure omits the metric                                          INCONCLUSIVE
+      L  NAN=1    -> the measure gives no number for it                                    INCONCLUSIVE (checked separately below)
       G  x=3 again on the same base                                                        SKIPPED-TRIED
       H  z=1      -> no effect: delta 0 within the band                                    WITHIN BAND
       I  KV=1     -> breaks the rail KV >= 2                                                UNSAFE
@@ -319,6 +324,8 @@ def self_test():
         x, y = int(s.get("x", 0)), int(s.get("y", 0))
         if s.get("BROKEN") == "1" and arm != "ref":
             return {"boot": "ok", "quality": "PASS", "metrics": {}}
+        if s.get("NAN") == "1" and arm != "ref":
+            return {"boot": "ok", "quality": "PASS", "metrics": {"t_ms": float("nan")}}
         if y == 2:
             return {"boot": "ok", "quality": "FAIL", "metrics": {"t_ms": 5.0}}
         t = 10 + (x - 3) ** 2 + (y - 1) ** 2 - 0.3 * (s.get("w") == "1")
@@ -369,6 +376,18 @@ def self_test():
         ok = out.split(":")[0] == "PASS-ALONE" and "floor" not in open(os.path.join(dk, "amendments.md")).read()
         bad += not ok
         print(("ok   " if ok else "FAIL ") + f"K (0.3 ms, no floor): {out[:60]}")
+        # a figure that is no number, and a config that names none: nothing was measured
+        dl = os.path.join(d, "nan"); os.mkdir(dl)
+        json.dump(dict(cfg, candidates=[{"id": "L", "key": "NAN", "value": "1"}]), open(os.path.join(dl, "climb.json"), "w"))
+        cl = Climb(dl, measure); cl.rule(); out = cl.step()
+        json.dump(dict(cfg, metrics={}), open(os.path.join(dl, "climb.json"), "w"))
+        try:
+            none = Climb(dl, measure).step()
+        except SystemExit as e:
+            none = str(e)
+        ok = out.split(":")[0] == "INCONCLUSIVE" and "names no metric" in none
+        bad += not ok
+        print(("ok   " if ok else "FAIL ") + f"L (no number): {out[:60]}; no metric: {none[-60:]}")
         # an owner's floor: with cutoff_pct 6 the band is 1.2 ms of the reference 20, so B's 1 ms gain is WITHIN BAND
         cfg6 = dict(cfg, cutoff_pct=6, candidates=[{"id": "J", "key": "y", "value": "1", "predict": {"t_ms": -1}}])
         d6 = os.path.join(d, "cutoff6"); os.mkdir(d6)

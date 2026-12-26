@@ -7,6 +7,7 @@ Flags, per file and line:
              path and sha256)
   extension  weight, archive, array and capture formats (.safetensors .gguf .bin .pt .pth .npz .npy .pkl .tar .gz
              .tgz .zip .zst .7z .jsonl)
+  link       a link with an absolute path, out of the tree or to nothing: the path itself goes out, what it leads to does not
   gpu-id     a GPU UUID (GPU-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx) or MIG UUID
   ip         an IPv4 address other than 127.0.0.1 and 0.0.0.0
   email      an e-mail address, except GitHub noreply addresses and those of example.org, .com and .net (reserved for examples)
@@ -17,10 +18,14 @@ Flags, per file and line:
              OF THE REPOSITORY: it is itself private.
 A line that contains the marker "boundary: allow" is skipped (use it sparingly, in documentation of the rule only).
 
-Exit 0 CLEAN, 1 HITS (every hit printed), 2 usage. The tree is walked whole (hidden folders too, but not .git).
+Exit 0 CLEAN (it says how many files it read), 1 HITS (every hit printed), 2 usage, 3 INCONCLUSIVE: TREE is no folder, there
+is nothing to read in it or a folder that cannot be read, or DENY.txt cannot be read or holds no pattern. Never a pass.
+The tree is walked whole (hidden folders too, but not .git).
 `--self-test` builds a temporary tree with one planted item per rule and checks each is found.
 """
 import argparse
+import contextlib
+import io
 import os
 import re
 import sys
@@ -39,25 +44,34 @@ ALLOW = "boundary: allow"
 
 
 def scan(tree, deny, max_bytes):
-    hits = []
-    for root, dirs, files in os.walk(tree):
+    """(hits, how many files with something in them were read, the folders that could not be)"""
+    hits, seen, unread = [], 0, []
+    inside = os.path.join(os.path.realpath(tree), "")
+    for root, dirs, files in os.walk(tree, onerror=lambda e: unread.append(f"{e.filename}: {e.strerror}")):
+        links = [d for d in dirs if os.path.islink(os.path.join(root, d))]   # os.walk does not go into these
         dirs[:] = [d for d in dirs if d != ".git"]
-        for name in files:
+        for name in files + links:
             path = os.path.join(root, name)
             rel = os.path.relpath(path, tree)
+            for rx in deny:
+                if rx.search(rel):
+                    hits.append(f"{rel}: deny (in the path) {rx.pattern}")
+            if os.path.islink(path) and (os.path.isabs(os.readlink(path)) or not os.path.exists(path) or not os.path.realpath(path).startswith(inside)):
+                hits.append(f"{rel}: link to {os.readlink(path)}")
+                continue
+            if name in links:
+                continue   # a folder of this tree, looked at where it lies
             if os.path.getsize(path) > max_bytes:
                 hits.append(f"{rel}: size {os.path.getsize(path)} bytes")
             if os.path.splitext(name)[1].lower() in EXT:
                 hits.append(f"{rel}: extension")
-            for rx in deny:
-                if rx.search(rel):
-                    hits.append(f"{rel}: deny (in the path) {rx.pattern}")
             try:
                 with open(path, encoding="utf-8") as f:
                     lines = f.readlines()
             except (UnicodeDecodeError, OSError):
                 hits.append(f"{rel}: not readable as text (binary?)")
                 continue
+            seen += bool(lines)
             for n, line in enumerate(lines, 1):
                 if ALLOW in line:
                     continue
@@ -67,17 +81,21 @@ def scan(tree, deny, max_bytes):
                 for rx in deny:
                     if rx.search(line):
                         hits.append(f"{rel}:{n}: deny {rx.pattern}")
-    return hits
+    return hits, seen, unread
 
 
 def load_deny(path):
-    if not path:
-        return []
+    with open(path, encoding="utf-8-sig") as f:   # -sig: a list from Windows begins with a mark that would belong to the first name
+        lines = [line.strip() for line in f]
     out = []
-    for line in open(path):
-        line = line.strip()
+    for line in lines:
         if line and not line.startswith("#"):
-            out.append(re.compile(line, re.I))
+            try:
+                out.append(re.compile(line, re.I))
+            except re.error as e:
+                raise ValueError(f"{line!r} is no pattern: {e}") from None
+    if not out:
+        raise ValueError(f"{path} holds no pattern")
     return out
 
 
@@ -98,16 +116,47 @@ def self_test():
         for k, v in planted.items():
             open(os.path.join(d, k), "w").write(v)
         open(os.path.join(d, "big.txt"), "w").write("x" * 2000)
-        hits = set(scan(d, [re.compile("bigbox", re.I)], 1000))
+        for name, to in (("out.md", ".."), ("gone.md", "gone"), ("whole.md", os.path.join(d, "ok.md")), ("fine.md", "ok.md")):
+            os.symlink(to, os.path.join(d, name))
+            want |= set() if name == "fine.md" else {f"{name}: link to {to}"}
+        hits = set(scan(d, [re.compile("bigbox", re.I)], 1000)[0])
+        ends = without_a_pass(os.path.join(d, "new"))
     want.add("big.txt: size 2000 bytes")
     missing, extra = want - hits, hits - want
     for h in sorted(want):
         print(("ok   found " if h in hits else "FAIL missed ") + h)
     for h in sorted(extra):
         print("FAIL unexpected " + h)
-    ok = not missing and not extra
+    for words, good, seen in ends:
+        print(("ok   " if good else "FAIL ") + words + ("" if good else f": {seen}"))
+    ok = not missing and not extra and all(good for _, good, _ in ends)
     print("boundary_check self-test:", "PASS" if ok else "FAILED")
     return 0 if ok else 1
+
+
+def without_a_pass(d):
+    """[(words, as it should be, what was seen)]: who looks at nothing does not call it clean."""
+    os.makedirs(os.path.join(d, "tree/deep"))
+    os.makedirs(os.path.join(d, "empty/deep"))
+    tree, names = os.path.join(d, "tree"), os.path.join(d, "names")
+    open(os.path.join(tree, "deep/ok.md"), "w").write("nothing private here\n")
+    open(names, "w").write("# my names\n\n")
+    open(os.path.join(d, "empty/deep/nothing.md"), "w").close()
+    asked = [("a clean tree says how many files it read", [tree], 0, "BOUNDARY CLEAN: 1 file read"),
+             ("a tree that is not there is not clean", [os.path.join(d, "gone")], 3, "gone: "),
+             ("nor is one with nothing to read in it", [os.path.join(d, "empty")], 3, "nothing to read"),
+             ("nor a file given as the tree", [os.path.join(tree, "deep/ok.md")], 3, "ok.md: "),
+             ("a list without a name has checked no name", [tree, "--deny", names], 3, "holds no pattern"),
+             ("nor has a list that is not there", [tree, "--deny", names + "2"], 3, "names2")]
+    if os.geteuid():   # root may read everything
+        os.mkdir(os.path.join(d, "shut"), 0)
+        asked.append(("a folder that cannot be read is not clean", [d], 3, "shut: "))
+    got = []
+    for words, argv, code, part in asked:
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            end = main(argv)
+        got.append((words, end == code and part in said.getvalue(), (end, said.getvalue())))
+    return got
 
 
 def main(argv):
@@ -121,13 +170,21 @@ def main(argv):
     p.add_argument("--deny")
     p.add_argument("--max-bytes", type=int, default=1048576)
     a = p.parse_args(argv)
-    hits = scan(a.tree, load_deny(a.deny), a.max_bytes)
-    for h in hits:
-        print(h)
+    try:
+        deny = load_deny(a.deny) if a.deny else []
+    except (OSError, ValueError) as e:
+        print(f"BOUNDARY INCONCLUSIVE: your private names cannot be checked: {e}")
+        return 3
+    hits, seen, unread = scan(a.tree, deny, a.max_bytes)
+    print("".join(f"{h}\n" for h in hits) + "".join(f"NOT LOOKED AT {u}\n" for u in unread), end="")
     if hits:
         print(f"BOUNDARY HITS: {len(hits)}; fix each before any commit or publish")
         return 1
-    print("BOUNDARY CLEAN" + ("" if a.deny else " (no deny list given: your private names were NOT checked)"))
+    if unread or not seen:
+        why = f"{len(unread)} folder{'s' * (len(unread) != 1)} could not be read" if unread else f"there is nothing to read in {a.tree}"
+        print(f"BOUNDARY INCONCLUSIVE: {why}; this is not a pass")
+        return 3
+    print(f"BOUNDARY CLEAN: {seen} file{'s' * (seen != 1)} read" + ("" if a.deny else " (no deny list given: your private names were NOT checked)"))
     return 0
 
 

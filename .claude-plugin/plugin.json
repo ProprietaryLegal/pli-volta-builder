@@ -1,6 +1,6 @@
 {
   "name": "pli-volta-builder",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Build, run, speed up, bench and publish a large language model server on old NVIDIA cards (Tesla V100 / Volta first): phases from the first launch on, a staged campaign with many builders at once, the tools for it, and the gates PLI Labs used for its Volta builds.",
   "author": {
     "name": "PLI Labs",

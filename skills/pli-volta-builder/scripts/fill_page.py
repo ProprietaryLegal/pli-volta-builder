@@ -7,10 +7,11 @@
       If a name is unknown nothing is written and every such mark is told with its line.
   fill_page.py check FILE_OR_FOLDER ...
       Is a mark still open anywhere? Run it before every push. {{TONIGHT: what is missing}} is an open mark on purpose.
+      Templates may have them and are left out. Where there is no page to look at, it says so and ends with 3.
   fill_page.py --self-test
 
 A figure that changes means: measure, run `fill` for every page again, commit the pages together. Nobody corrects a figure by hand.
-Exit: 0 done, 1 open or unknown marks, 2 usage.
+Exit: 0 done, 1 open or unknown marks, 2 usage, 3 INCONCLUSIVE: nothing to look at in one of the places.
 """
 from __future__ import annotations
 
@@ -42,10 +43,23 @@ def fill(text: str, known: dict[str, object]) -> tuple[str, list[str]]:
     return MARK.sub(one, text), wrong
 
 
-def open_marks(paths: list[Path]) -> list[str]:
-    files = [f for p in paths for f in (sorted(x for x in p.rglob("*") if x.is_file() and ".git" not in x.parts) if p.is_dir() else [p])]
-    return [f"{f}:{i}: {m[0]}" for f in files if f.suffix in TEXT and ".template" not in f.name
-            for i, line in enumerate(f.read_text(errors="replace").splitlines(), 1) for m in MARK.finditer(line)]
+def pages(place: Path) -> list[Path]:
+    """What goes out from there and can hold a mark: files of text, and no template."""
+    files = sorted(x for x in place.rglob("*") if x.is_file() and ".git" not in x.parts) if place.is_dir() else [place] if place.is_file() else []
+    return [f for f in files if f.suffix in TEXT and ".template" not in f.name]
+
+
+def open_marks(files: list[Path]) -> list[str]:
+    return [f"{f}:{i}: {m[0]}" for f in files for i, line in enumerate(f.read_text(errors="replace").splitlines(), 1) for m in MARK.finditer(line)]
+
+
+def check(places: list[str]) -> tuple[int, str]:
+    files = {p: pages(Path(p)) for p in places}
+    if found := open_marks([f for some in files.values() for f in some]):
+        return 1, "\n".join(found)
+    if nothing := [p for p, some in files.items() if not some]:
+        return 3, f"INCONCLUSIVE: no page to look at in {', '.join(nothing)}. Pages end with {' '.join(sorted(TEXT - {''}))}, or have no ending"
+    return 0, f"no open mark in {(n := sum(map(len, files.values())))} file{'s' * (n != 1)}"
 
 
 def self_test() -> int:
@@ -55,7 +69,13 @@ def self_test() -> int:
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "a.md").write_text("fine\n{{TONIGHT: the scores}}\n")
         (Path(folder) / "a.template.md").write_text("{{read}}\n")
-        cases.append(("an open mark is found, a template may have them", [x.split("/")[-1] for x in open_marks([Path(folder)])], ["a.md:2: {{TONIGHT: the scores}}"]))
+        (Path(folder) / "b.md").write_text("fine\n")
+        (Path(folder) / "c.pdf").write_text("{{read}}\n")
+        at = lambda *names: check([f"{folder}/{n}" for n in names])
+        cases += [("an open mark is found, a template may have them", (at("")[0], at("")[1].split("/")[-1]), (1, "a.md:2: {{TONIGHT: the scores}}")),
+                  ("a page without one", at("b.md"), (0, "no open mark in 1 file")),
+                  *((f"nothing to look at, {words}", (at("b.md", name)[0], at("b.md", name)[1].startswith(f"INCONCLUSIVE: no page to look at in {folder}/{name}.")), (3, True))
+                    for words, name in (("a name that is not there", "README.md"), ("a template alone", "a.template.md"), ("a file it does not read", "c.pdf")))]
     bad = 0
     for name, got, want in cases:
         bad += got != want
@@ -85,9 +105,9 @@ def main(argv: list[str]) -> int:
         print(argv[-1])
         return 0
     if len(argv) >= 2 and argv[0] == "check":
-        found = open_marks([Path(p) for p in argv[1:]])
-        print("\n".join(found) if found else "no open mark")
-        return 1 if found else 0
+        code, words = check(argv[1:])
+        print(words)
+        return code
     print(__doc__)
     return 2
 

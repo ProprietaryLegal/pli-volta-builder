@@ -54,6 +54,8 @@ def machine_code(d: dict, src: Path, out: Path, home: Path) -> str | None:
 
 def make(file: Path, outdir: Path, names: list[str]) -> dict[str, dict]:
     d = json.loads(file.read_text())
+    if not d["faults"]:
+        raise Useless(f"{file.name} names no fault: a test that met no broken build has shown nothing")
     if len({f["name"] for f in d["faults"]}) != len(d["faults"]):
         raise Useless("two faults have the same name")
     if unknown := set(names) - {f["name"] for f in d["faults"]}:
@@ -107,6 +109,10 @@ def self_test() -> int:
             good = want in got
             bad += not good
             print(f"{'ok  ' if good else 'FAIL'} {words}: {got[:120]}")
+        (root / "F.json").write_text(json.dumps({**base, "faults": []}))
+        good = main([str(root / "F.json"), str(root / "none")]) == 1 and not (root / "none").exists()
+        bad += not good
+        print(f"{'ok  ' if good else 'FAIL'} a list without a fault is refused, and nothing is written")
     print("make_broken self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 

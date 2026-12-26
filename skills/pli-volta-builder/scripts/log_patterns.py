@@ -13,7 +13,7 @@ PATTERNS.json is a list of patterns the driver or a witness uses:
 certify prints, per log and pattern, the count and up to three matching lines, and ends
     CERTIFIED     every pattern met its expectation on every log
     NOT CERTIFIED with the patterns that did not (exit 1)
-    INCONCLUSIVE  a log is empty or unreadable, or no pattern file entry (exit 3)
+    INCONCLUSIVE  a log is empty or cannot be read, or so is the list of patterns, or two patterns have one name (exit 3)
 A pattern that has never matched a real log line is listed as UNTESTED unless its expectation is 0, so a
 pattern that can never fire is visible.
 
@@ -26,8 +26,26 @@ failed a witness. Each cost a boot. Run this on copies of real logs, on a machin
 `--self-test` runs hand-made logs through hand-counted patterns.
 """
 import json
+import os
 import re
 import sys
+import tempfile
+
+
+def read_patterns(path):
+    with open(path) as f:
+        patterns = json.load(f)
+    if not isinstance(patterns, list) or not all(isinstance(p, dict) and isinstance(p.get("name"), str) and isinstance(p.get("regex"), str) for p in patterns):
+        raise ValueError("a list of patterns is needed, each with a name and a regex")
+    if twice := {p["name"] for i, p in enumerate(patterns) if p["name"] in {q["name"] for q in patterns[:i]}}:
+        raise ValueError(f"two patterns are called {min(twice)}: one of them could be untested unseen")
+    for p in patterns:
+        for part in ("regex", "except"):
+            try:
+                re.compile(p.get(part) or "")
+            except re.error as e:
+                raise ValueError(f"{p['name']}: {part} is no pattern: {e}") from None
+    return patterns
 
 
 def count(pattern, lines):
@@ -51,8 +69,8 @@ def certify(patterns, logs):
     if not patterns:
         return "INCONCLUSIVE", ["no patterns given"]
     for name, lines in logs.items():
-        if not lines:
-            return "INCONCLUSIVE", [f"{name}: empty or unreadable log"]
+        if not any(line.strip() for line in lines):
+            return "INCONCLUSIVE", [f"{name}: the log is empty or cannot be read"]
     failed, ever = [], {p["name"]: 0 for p in patterns}
     for lname, lines in logs.items():
         for p in patterns:
@@ -109,6 +127,25 @@ def self_test():
     v, _ = certify([{"name": "x", "regex": "x"}], {"boot": []})
     bad += v != "INCONCLUSIVE"
     print("ok  " if v == "INCONCLUSIVE" else "FAIL", "empty log -> INCONCLUSIVE")
+    with tempfile.TemporaryDirectory() as d:
+        real, blank, patterns = os.path.join(d, "boot.log"), os.path.join(d, "blank.log"), os.path.join(d, "patterns.json")
+        with open(real, "w") as f:
+            f.writelines(log)
+        with open(blank, "w") as f:
+            f.write("\n\n")
+        limit = {"name": "limit", "regex": "card limit", "expect": 1}
+        for words, listed, asked, want in (("a real log", [limit], real, 0), ("a log of empty lines", [{"name": "oom", "regex": "out of memory", "expect": 0}], blank, 3),
+                                           ("a log that is not there", [limit], real + "2", 3), ("no pattern", [], real, 3), ("a pattern without a name", [{"regex": "x"}], real, 3),
+                                           ("two patterns of one name", [limit, {"name": "limit", "regex": "never", "expect": "any"}], real, 3), ("a pattern that is none", [{**limit, "regex": "("}], real, 3),
+                                           ("no list of patterns", None, real, 3)):
+            if listed is None:
+                os.remove(patterns)
+            else:
+                with open(patterns, "w") as f:
+                    json.dump(listed, f)
+            got = main(["certify", patterns, asked])
+            bad += got != want
+            print("ok  " if got == want else "FAIL", f"{words}: exit {got}, want {want}")
     print("log_patterns self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 
@@ -119,7 +156,11 @@ def main(argv):
     if len(argv) < 3 or argv[0] != "certify":
         print(__doc__)
         return 2
-    patterns = json.load(open(argv[1]))
+    try:
+        patterns = read_patterns(argv[1])
+    except (OSError, ValueError) as e:
+        print(f"INCONCLUSIVE: {argv[1]} cannot be used: {e}")
+        return 3
     logs = {}
     for path in argv[2:]:
         try:
@@ -127,7 +168,7 @@ def main(argv):
         except OSError:
             logs[path] = []
     v, lines = certify(patterns, logs)
-    print("\n".join(lines))
+    print("\n".join(lines) + ("\nINCONCLUSIVE: this is not a pass" if v == "INCONCLUSIVE" else ""))
     return {"CERTIFIED": 0, "NOT CERTIFIED": 1, "INCONCLUSIVE": 3}[v]
 
 

@@ -101,12 +101,20 @@ make_broken.py FAULTS.json broken/                                              
 kernel_judge.py CASES.json --bitwise                                                           # no PASS until the broken ones have failed
 ```
 
+`frozen_test.sh` needs git. `suite.py` needs pytest, and git only to go on with `--rest`: what has passed counts for one
+commit alone, so the tests must lie in one, with nothing changed since and no file beside them that git does not know.
+A run from which it will not be able to go on says so, and is as good as any other. Which tests there are and what
+became of each is written down by a small plugin of its own that it gives to pytest; what pytest prints is not read,
+for your settings and other plugins change it. It ends with 0 when nothing new fails, with 1 when something new does,
+with 3 when it could not tell (no list of the tests, none ran, or one has no result: a process that died is no pass),
+with 75 when it gave way. What pytest printed lies in the `--out` folder, in `collect.log` and `chunk-N.log`.
+
 What a suite of some seven thousand tests on two machines taught us:
 
 - **A test without a recorded time is not a quick one.** Ours were the ones that had never come to their end: they
   stand in for four cards with four busy threads, and got one processor thread each. Such a test needs four; run fewer
   parts beside it. `suite.py` puts tests without a time first.
-- **What has passed stays passed** at the same commit: `suite.py --rest` goes on where an ended suite stopped.
+- **What has passed stays passed** as long as no file changes: `suite.py --rest` goes on where an ended suite stopped.
 - **One list for all:** each process takes the next whole file when it is free. `suite.py` does it on one machine; two
   machines share a list when each claims a piece by renaming its file.
 - **A test that fails on another machine only** runs once more on the one that serves, before anybody looks for a
@@ -203,4 +211,5 @@ Look at `vmstat 1` once an hour: the first column (runnable) should stay under t
 
 `cards.py run`: the program's own; 9 refused or a new card error; 75 not now; 124 time; 125 heat or health; 2 usage.
 The judges: 0 decided or passed, 1 failed, 3 INCONCLUSIVE, 2 usage. 75 from any tool means "not now, nothing was
-measured", never "failed". A tool that could not decide never answers 0.
+measured", never "failed". A tool that could not decide never answers 0, nor does one that had nothing to judge: an
+empty list, a folder that is not there and a file that it cannot read are 3.

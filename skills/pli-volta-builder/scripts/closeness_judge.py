@@ -23,8 +23,9 @@ Lines (thresholds are fixed in the plan BEFORE the data; pass them on the comman
          something (this is how a scheduling defect showed: junk from token 1). Verdict FAIL.
   HOLDS  median first divergence >= --need-first AND median mean |dlp| <= --max-dlp. Verdict PASS.
   else   FAIL.
-Strict completeness first, as identity_judge.py: missing/extra/repeated ids, misaligned or non-finite arrays,
-different prompts -> INCONCLUSIVE (exit 3), never a figure, never a pass.
+Strict completeness first, as identity_judge.py: missing/extra/repeated ids, misaligned or non-finite arrays, a
+reference answer without a token, different prompts, a file that cannot be read -> INCONCLUSIVE (exit 3), never a
+figure, never a pass.
 
 Know what the reference is. A reference captured in the OLD arithmetic cannot judge a change that alters the
 arithmetic on purpose: a fair line needs a reference in the arm's own arithmetic, or an independent higher-precision
@@ -42,7 +43,10 @@ import sys
 
 def load(path):
     with open(path) as f:
-        doc = json.load(f)
+        try:
+            doc = json.load(f)
+        except ValueError as e:
+            raise ValueError(f"{path} is no JSON: {e}") from None
     return doc["prompts"] if isinstance(doc, dict) and "prompts" in doc else doc
 
 
@@ -55,6 +59,8 @@ def record_gaps(name, it):
     t = it.get("token_ids")
     if not isinstance(t, list) or not all(isinstance(v, int) for v in t):
         return [f"{name} {k!r}: token_ids missing"]
+    if not t and name == "reference":
+        return [f"{name} {k!r}: an answer without a token: there is nothing to follow"]
     out = []
     if not isinstance(it.get("prompt_sha256"), str):
         out.append(f"{name} {k!r}: prompt_sha256 missing")
@@ -168,6 +174,13 @@ def self_test():
     a = rec("x", [1] * 5, [-0.1] * 5, [T] * 5)
     del a["logprobs"]
     check("incomplete", [a], 4, 0.05, "INCONCLUSIVE")
+    # The reference answered nothing: a line of 0 would hold for any arm -> INCONCLUSIVE
+    got, lines = judge([rec("x", [], [], [])], [rec("x", [], [], [])], 0, 0.05)
+    bad += got != "INCONCLUSIVE"
+    print(f"{'ok  ' if got == 'INCONCLUSIVE' else 'FAIL'} no answer in the reference: want INCONCLUSIVE, got {got}: {lines[-1]}")
+    got = main(["/nowhere/ref.json", "/nowhere/arm.json", "--need-first", "4", "--max-dlp", "0.05"])
+    bad += got != 3
+    print(f"{'ok  ' if got == 3 else 'FAIL'} no file: want exit 3, got {got}")
     # JUNK: three prompts all parting at token 1 with gap 2.4; max_early 2 -> FAIL JUNK
     ref3 = [rec(k, [1] * 5, [-0.1] * 5, [T] * 5) for k in "abc"]
     arm3 = [rec(k, [1, 2, 1, 1, 1], [-0.1] * 5, [T] * 5) for k in "abc"]
@@ -194,7 +207,12 @@ def main(argv):
     p.add_argument("--gap", type=float, default=0.9)
     p.add_argument("--max-early", type=int, default=2)
     a = p.parse_args(argv)
-    verdict, lines = judge(load(a.ref), load(a.arm), a.need_first, a.max_dlp, a.early, a.gap, a.max_early)
+    try:
+        ref, arm = load(a.ref), load(a.arm)
+    except (OSError, ValueError) as e:
+        print(f"CLOSENESS INCONCLUSIVE: a capture cannot be read: {e}")
+        return 3
+    verdict, lines = judge(ref, arm, a.need_first, a.max_dlp, a.early, a.gap, a.max_early)
     for line in lines:
         print(line)
     if verdict == "INCONCLUSIVE":

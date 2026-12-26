@@ -224,6 +224,8 @@ def main(argv: list[str]) -> int:
     p.add_argument("--moves", action="store_true")
     p.add_argument("--only", default="")
     a = p.parse_args(argv)
+    if a.callers < 2:
+        p.error("--callers: two or more, or nobody is there at the same time")
     try:
         c = Checks(a)
     except (ServerError, OSError, ValueError, KeyError) as e:

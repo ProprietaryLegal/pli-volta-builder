@@ -18,7 +18,7 @@ on, and a terminal multiplexer may wake the stopped queue at once.
 
 Beside LIST it writes LIST.log (one line for each beginning and end) and LIST.out/NAME (the launch's words).
 --stay: wait for more lines until one says `end`; without it the queue ends at such a line or when nothing is left.
-Exit: 0 every line ended with 0; 1 one did not, or was skipped; 2 a line cannot be read (nothing more is run).
+Exit: 0 every line ended with 0; 1 one did not, or was skipped; 2 a line cannot be read (nothing more is run); 3 the list names no launch.
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ import tempfile
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # Python leaves it out where PYTHONSAFEPATH is set
 from campaign import utc
 
 
@@ -82,6 +83,9 @@ def queue(path: Path, stay: bool, pause: float = 2.0) -> int:
         with (out / name).open("ab") as f:
             code = subprocess.run(["bash", "-c", command], stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL).returncode
         say(f"{name} ended {code}")
+    if not names:
+        print("QUEUE INCONCLUSIVE: the list names no launch, nothing ran")
+        return 3
     bad = [f"{n}: {r}" for n, r in results(log).items() if n in names and r != "0"]
     print("QUEUE DONE" + (", but not with 0: " + "; ".join(bad) if bad else ", every line ended with 0"))
     return 1 if bad else 0
@@ -112,6 +116,8 @@ def self_test() -> int:
         path.write_text(held.replace("end\n", ""))
         queue(path, False)
         same("and without it the same command goes on there", Path(d, "ran").read_text().split(), ["one", "four", "five", "six"])
+        (none := Path(d) / "none").write_text("# nothing yet\n")
+        same("a list without a launch is no list that ended well", queue(none, False), 3)
         for text, want in (("x | y | true\n", "line 1 needs y"), ("x | - \n", "line 1 is not NAME"), ("x | - | true\nx | - | true\n", "line 2: the name x")):
             other = Path(d) / "other"
             Path(f"{other}.log").unlink(missing_ok=True)

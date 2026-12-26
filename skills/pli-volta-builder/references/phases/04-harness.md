@@ -27,8 +27,9 @@ optimization window after this uses it.
 ## Do
 
 1. Fill `window.conf` for this server: start and stop commands for an arm on the test port and for serving, the health
-   command, the command that counts Xid lines (`journalctl -k | grep -c Xid`, or `dmesg`), the check that the cards
-   are empty, timeouts measured from real boots (a timeout is a failure, not a value to raise).
+   command, the command that counts Xid lines and the check that the cards are empty (both must fail where there is
+   nothing to read, as the template's do: a plain `grep -c` says 0 to a user who may not see the kernel's log), timeouts
+   measured from real boots (a timeout is a failure, not a value to raise).
 2. Write the boot checks and certify every pattern on the real boot logs of phase 3 (`log_patterns.py certify`).
 3. Write the capture tool and take the ACCEPTED CAPTURE of the standing configuration: long public prompts at several
    sizes, greedy, whole answers with finish reasons. Take it twice in one boot and check the two are identical (if

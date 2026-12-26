@@ -23,6 +23,7 @@ What the numbers mean
 A bench is made once, on the finished build, with nothing else on the machine: `cards.py quiet on` pauses all other work and makes
 the file that --quiet-file names. If the file goes away the bench stops. Without it the summary says that nobody kept the machine quiet.
 Only numbers and short digests of the answers are kept, no text. All prompts are public text (the sources of Python's library).
+Exit: 0 measured, 1 some figures failed and are missing, 2 usage, 3 there is not one figure, 75 the machine is not quiet.
 """
 from __future__ import annotations
 
@@ -194,7 +195,9 @@ class Bench:
             write_whole(file(p, name), json.dumps(row, indent=1) + "\n")
             print(f"{utc()} {name} ({p}): " + ", ".join(f"{k} {v:.4g}" if isinstance(v, float) else f"{k} {v}" for k, v in values.items()), flush=True)
         self.cards.close()
-        summary(a.out)
+        if not summary(a.out) and not failed:
+            print("NO FIGURE: nothing was asked for")
+            return 3
         print(f"{a.out / 'SUMMARY.md'}" + (f"; {failed} figures FAILED and are missing in it: run it again" if failed else ""))
         return 1 if failed else 0
 
@@ -203,7 +206,8 @@ def number(x: float) -> str:
     return f"{x:,.0f}" if abs(x) >= 1000 else f"{x:.0f}" if abs(x) >= 200 else f"{x:.1f}" if abs(x) >= 10 else f"{x:.2f}"
 
 
-def summary(out: Path) -> None:
+def summary(out: Path) -> int:
+    """Writes the two files, and gives the number of runs they rest on."""
     about = json.loads((out / "about.json").read_text())
     rows = [json.loads(p.read_text()) for p in sorted((out / "groups").glob("*.json"))]
     by: dict[str, list[dict]] = collections.defaultdict(list)
@@ -246,6 +250,7 @@ def summary(out: Path) -> None:
         text += [f"Not measured {wanted} times: {', '.join(short)}.", ""]
     write_whole(out / "SUMMARY.md", "\n".join(text))
     write_whole(out / "results.json", json.dumps(flat, indent=1) + "\n")
+    return len(rows)
 
 
 def whole(text: str) -> list[int]:
@@ -254,7 +259,9 @@ def whole(text: str) -> list[int]:
 
 def main(argv: list[str]) -> int:
     if len(argv) == 2 and argv[0] == "summary":
-        summary(Path(argv[1]))
+        if not (Path(argv[1]) / "about.json").exists() or not summary(Path(argv[1])):
+            print(f"NO FIGURE: nothing was measured in {argv[1]}")
+            return 3
         print(Path(argv[1]) / "SUMMARY.md")
         return 0
     if not argv or argv[0] != "run":

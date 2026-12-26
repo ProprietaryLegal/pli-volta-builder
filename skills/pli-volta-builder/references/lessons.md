@@ -36,6 +36,13 @@ Five stops of this kind in one campaign. A CPU test with synthetic logs found no
   a mixed-turn aggregate counted turns of unknown prefix status as hits; a repeat check compared text digests instead
   of token ids. Fixed by a full expected key set per variant and "unknown is INCONCLUSIVE".
 - **A speed floor accepted one pass of two.** The floor must say which passes it needs.
+- **A judge that has seen nothing is never a pass.** `suite.py`, as first published, read the names of the tests from
+  what pytest prints. With a `-v` among a person's own pytest settings it read no name, ran no test and said that
+  nothing new fails. So every tool here that judges was asked what it says when there is nothing to judge, and more
+  than a dozen said that all is well: the privacy check of a folder that is not there, a window whose file held no
+  acceptance line, a memory check of a single look at the cards, a count of card errors in a log that the user may not
+  read. Now such a tool says INCONCLUSIVE and ends with 3, and says how much it has looked at; its own test asks it
+  about nothing. Do the same with every check you write: hand it an empty file first.
 - **A test that could not see the part it judged** (UPSTREAM,
   [KernelBench](https://github.com/Infatoshi/kernelbench.com)). Attention moved the output of its decode problem by
   about 0.1 %, so kernels with wrong attention passed. Cases in which attention carries the output failed 11 of 40.
@@ -91,6 +98,7 @@ What went wrong in the first staged campaign, and what `staged-campaign.md` and 
 | A comparison of two settings asked at the same place of a chat again and again. The server does not keep every earlier place of a chat, and read all of it each time | the first half of that comparison | a timed turn lets the chat grow |
 | A finished test lay unread for nearly fifteen hours. It said "go" to the largest step for the answers that was left | the step waits for the next version | whoever starts a long test writes down who reads it, and when |
 | The rule for small gains changed in the middle of the day | finished gains had been put aside as too small | one page of common orders, changes at its top, and what the old rule threw out is looked at again |
+| The tools' own tests had run on our machines only, with our settings | tests that a git hook started made their commits in the repository that the hook belongs to; for somebody whose git signs, or who has options of their own for pytest, they failed or saw nothing | a tool's test touches neither the repository nor the settings nor the home of whoever runs it, and `tests/run_all.sh` starts every one of them with somebody else's |
 | A checker ran on a board while a trace of another board was taken; both hang on one PCIe switch | a trace in which the links took two to eight times as long, and a search for a broken link | timed runs keep the neighbour board empty |
 
 ## The same kernel, alone and in a layer

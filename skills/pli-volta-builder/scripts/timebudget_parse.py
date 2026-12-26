@@ -33,13 +33,19 @@ coincided with the cards working: the honest ceiling was about 9 %. The change w
 the same campaign first weighted its candidates by requests x median answer length and ranked decode too low; the
 workload's generated tokens per task, counted directly, made one request's decode round the largest item.
 
+Exit: 0 figures printed, 3 INCONCLUSIVE: a marker that matches no step, a trace without any work of a card in it (it would show
+idle cards), an empty list of candidates. 2 usage.
 `--self-test` checks the interval arithmetic and the ranking on hand-worked numbers.
 """
 import argparse
+import contextlib
+import io
 import json
+import os
 import re
 import statistics
 import sys
+import tempfile
 
 GPU_CATS = ("kernel", "gpu_memcpy", "gpu_memset")
 
@@ -110,7 +116,7 @@ def kinds(ev, kmap, marker=None):
     for x in ev:
         if x.get("cat") != "kernel":
             continue
-        if win and not any(s <= x["ts"] < e for s, e in win):
+        if win is not None and not any(s <= x["ts"] < e for s, e in win):
             continue
         k = next((k for k, r in rx if r.search(x.get("name", ""))), "other")
         out[k] = out.get(k, 0) + x["dur"]
@@ -153,6 +159,23 @@ def self_test():
     ok = [x[2] for x in rk] == ["B", "A"] and abs(rk[0][0] - 5) < 1e-9 and abs(rk[1][1] - 2.5) < 1e-9
     bad += not ok
     print("ok  " if ok else "FAIL", "rank:", [(x[2], round(x[0], 3), round(x[1], 3)) for x in rk])
+    with tempfile.TemporaryDirectory() as d:
+        def ends(words, want, part, *argv, **files):
+            nonlocal bad
+            for name, doc in files.items():
+                with open(os.path.join(d, name), "w") as f:
+                    json.dump(doc, f)
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                got = main([os.path.join(d, x) if x in files else x for x in argv])
+            good = got == want and part in said.getvalue()
+            bad += not good
+            print("ok  " if good else "FAIL", f"{words}: exit {got}, want {want}" + ("" if good else f"\n{said.getvalue()}"))
+        ends("the steps of a trace", 0, "step 0: step 0.10 ms, gpu_busy 0.07 ms", "steps", "trace", "--marker", "prefill", trace=ev)
+        ends("a call that the trace does not have is not called free", 0, "NOT SEEN: no call named cudaMallocc in this trace", "steps", "trace", "--marker", "prefill", "--host-calls", "cudaMallocc", trace=ev)
+        ends("a trace without the cards' work does not show idle cards", 3, "no work of a card", "steps", "trace", "--marker", "prefill", trace=[x for x in ev if x["cat"] not in GPU_CATS])
+        ends("the kernels of the steps", 0, "experts: 0.03 ms", "kinds", "trace", "--map", "map", "--marker", "prefill", trace=ev, map={"experts": "moe"})
+        ends("a marker that matches nothing does not sum the whole trace", 3, "in a step that matches 'decode'", "kinds", "trace", "--map", "map", "--marker", "decode", trace=ev, map={"experts": "moe"})
+        ends("an empty list has no first", 3, "names no candidate", "rank", "list", list=[])
     print("timebudget_parse self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 
@@ -177,10 +200,16 @@ def main(argv):
     r.add_argument("candidates")
     a = p.parse_args(argv)
     if a.mode == "steps":
-        rows = steps(events(a.trace), a.marker, set(a.host_calls.split(",")))
+        ev, calls = events(a.trace), set(a.host_calls.split(","))
+        rows = steps(ev, a.marker, calls)
         if not rows:
             print(f"TIMEBUDGET INCONCLUSIVE: no annotation matches {a.marker!r} in this trace")
             return 3
+        if not any(row["gpu_busy"] for row in rows):
+            print(f"TIMEBUDGET INCONCLUSIVE: no work of a card ({', '.join(GPU_CATS)}) in these steps: it was not recorded, or this trace calls it something else")
+            return 3
+        if not any(x.get("name") in calls for x in ev):
+            print(f"NOT SEEN: no call named {' or '.join(sorted(calls))} in this trace; its 0 ms below say nothing about what they cost")
         for i, row in enumerate(rows):
             print(f"step {i}: " + ", ".join(f"{k} {v / 1000:.2f} ms" for k, v in row.items()))
         print("medians: " + ", ".join(f"{k} {statistics.median(r[k] for r in rows) / 1000:.2f} ms" for k in rows[0]))
@@ -188,13 +217,17 @@ def main(argv):
     if a.mode == "kinds":
         out = kinds(events(a.trace), json.load(open(a.map)), a.marker)
         if not out:
-            print("TIMEBUDGET INCONCLUSIVE: no kernel events")
+            print("TIMEBUDGET INCONCLUSIVE: no kernel events" + (f" in a step that matches {a.marker!r}" if a.marker else ""))
             return 3
         tot = sum(out.values())
         for name, us in sorted(out.items(), key=lambda x: -x[1]):
             print(f"{name}: {us / 1000:.2f} ms ({100 * us / tot:.1f} %)")
         return 0
-    for per_task, per_day, name, basis in rank(json.load(open(a.candidates))):
+    ranked = rank(json.load(open(a.candidates)))
+    if not ranked:
+        print("TIMEBUDGET INCONCLUSIVE: the list names no candidate")
+        return 3
+    for per_task, per_day, name, basis in ranked:
         print(f"{name}: {per_task:.2f} s per task, {per_day:.2f} s per task per effort-day ({basis})")
     return 0
 

@@ -60,7 +60,8 @@ this skill comes from set it after watching the work. The failures behind the ru
     recorded as wrong. *Why:* a line written after the data fits the data.
 11. **INCONCLUSIVE is not a pass.** A check that cannot decide says INCONCLUSIVE, loudly, with the missing input
     named. "No violation found" and "could not check" are different results. Judges are strict: equal length, the full
-    key set, a missing or repeated cell is INCONCLUSIVE.
+    key set, a missing or repeated cell is INCONCLUSIVE. So is a judge that has seen nothing: an empty list, a file it
+    could not read, a folder that is not there. It says how much it looked at.
 12. **Fail fast; no retries, no fallbacks, no raised timeouts.** A timeout means something did not happen: find it. A
     failed boot is stopped and not booted again in the same window ("nothing is booted twice").
 13. **Every pattern meets a real log first.** Before a check guards a window, every regex it applies to a boot's log

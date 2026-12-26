@@ -3,7 +3,7 @@
 
   take_delivery.py check DELIVERY.json     is it complete, and does it fit what is there? The builder runs this before reporting
   take_delivery.py take  DELIVERY.json     the owner: merges the commit, freezes the libraries, adds the switches to the list
-  take_delivery.py --self-test             (needs git)
+  take_delivery.py --self-test
      --campaign campaign.json              its `engine` part names worktree, libraries, switches and delivered
 
 DELIVERY.json (templates/DELIVERY.json shows one):
@@ -17,7 +17,7 @@ Taken in this order, and stopped with nothing changed at the first fault: the de
 library is the file the builder tested (sha256); the list with the new switches could be launched (scripts/switches.py check); the
 commit merges without a conflict. Then the libraries are put in place, then the list, then one line in the record of deliveries.
 A switch that is there already is replaced by the new delivery. A commit merged by hand before is not merged again.
-Exit: 0 done or fits, 1 refused (nothing changed), 2 usage.
+It needs git. Exit: 0 done or fits, 1 refused (nothing changed), 2 usage.
 """
 from __future__ import annotations
 
@@ -25,13 +25,13 @@ import fcntl
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from campaign import EngineSettings, SettingsError, load as load_campaign, utc, write_whole
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # Python leaves it out where PYTHONSAFEPATH is set
+from campaign import EngineSettings, SettingsError, git, load as load_campaign, own_git, utc, write_whole
 from switches import FIELDS, ListError, Switches, check, digest, parse
 
 
@@ -77,15 +77,11 @@ def read(file: Path) -> Delivery:
     return Delivery(d["builder"], d["commit"], d["words"], d["doubts"], libraries, tuple(d["switches"]))
 
 
-def git(e: EngineSettings, *words: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", "-C", str(e.worktree), *words], capture_output=True, text=True)
-
-
 def fits(e: EngineSettings, d: Delivery) -> tuple[Switches, dict, bool]:
     """The list as it will be, its text, and whether the commit has to be merged. Looks only."""
-    if (r := git(e, "status", "--porcelain", "--untracked-files=no")).returncode or r.stdout.strip():
+    if (r := git(e.worktree, "status", "--porcelain", "--untracked-files=no")).returncode or r.stdout.strip():
         raise Refused(f"{e.worktree} is not a clean worktree: {(r.stderr or r.stdout).strip()[:200]}")
-    if git(e, "rev-parse", "--verify", "-q", f"{d.commit}^{{commit}}").returncode:
+    if git(e.worktree, "rev-parse", "--verify", "-q", f"{d.commit}^{{commit}}").returncode:
         raise Refused(f"the commit {d.commit} is not in {e.worktree}")
     for name, (path, noted) in d.libraries.items():
         if not path.is_file():
@@ -107,7 +103,7 @@ def fits(e: EngineSettings, d: Delivery) -> tuple[Switches, dict, bool]:
         raise Refused(f"the list {e.switches}: {err}") from None
     if wrong := check(new, frozenset(place.values())):
         raise Refused("the list could not be launched with it:\n  " + "\n  ".join(wrong))
-    return new, text, git(e, "merge-base", "--is-ancestor", d.commit, "HEAD").returncode != 0
+    return new, text, git(e.worktree, "merge-base", "--is-ancestor", d.commit, "HEAD").returncode != 0
 
 
 def take(e: EngineSettings, d: Delivery) -> str:
@@ -121,16 +117,16 @@ def take(e: EngineSettings, d: Delivery) -> str:
             shutil.copy2(path, waiting[name])
             if digest(waiting[name]) != noted:
                 raise Refused(f"{name} changed while it was copied")
-        if merge and (r := git(e, "merge", "--no-ff", "-q", "-m", f"merge: {d.words} ({d.builder})", d.commit)).returncode:
-            files = git(e, "diff", "--name-only", "--diff-filter=U").stdout.split()
-            git(e, "merge", "--abort")
+        if merge and (r := git(e.worktree, "merge", "--no-ff", "-q", "-m", f"merge: {d.words} ({d.builder})", d.commit)).returncode:
+            files = git(e.worktree, "diff", "--name-only", "--diff-filter=U").stdout.split()
+            git(e.worktree, "merge", "--abort")
             for w in waiting.values():
                 w.unlink()
             raise Refused(f"CONFLICT in {', '.join(files) or (r.stderr or r.stdout).strip()[:200]}: the builder brings the branch up to date and delivers again")
         for name, w in waiting.items():
             os.replace(w, e.libraries / name)
         write_whole(e.switches, json.dumps(text, indent=1) + "\n")
-        head = git(e, "rev-parse", "--short=10", "HEAD").stdout.strip()
+        head = git(e.worktree, "rev-parse", "--short=10", "HEAD").stdout.strip()
         fresh = not e.delivered.exists()
         with e.delivered.open("a") as f:
             if fresh:
@@ -142,13 +138,14 @@ def take(e: EngineSettings, d: Delivery) -> str:
 
 
 def self_test() -> int:
+    own_git()
     bad = 0
 
     def says(name: str, act, want: str) -> None:
         nonlocal bad
         try:
             got = act()
-        except Refused as e:
+        except (Refused, SettingsError) as e:
             got = f"refused: {e}"
         good = want in got
         bad += not good
@@ -161,7 +158,9 @@ def self_test() -> int:
         e = EngineSettings(tree, root / "libs", root / "switches.json", root / "DELIVERED.md")
 
         def sh(*words: str) -> str:
-            return subprocess.run(["git", "-C", str(tree), "-c", "user.name=t", "-c", "user.email=t@example.org", *words], check=True, capture_output=True, text=True).stdout.strip()
+            r = git(tree, *words)
+            r.check_returncode()
+            return r.stdout.strip()
 
         def commit(branch: str, start: str, file: str, text: str) -> str:
             sh("checkout", "-q", "-B", branch, start)
@@ -170,9 +169,8 @@ def self_test() -> int:
             sh("commit", "-q", "-m", file)
             return sh("rev-parse", "HEAD")
 
-        sh("init", "-q", "-b", "main")
-        sh("config", "user.name", "t")
-        sh("config", "user.email", "t@example.org")
+        sh("init", "-q")
+        sh("symbolic-ref", "HEAD", "refs/heads/main")
         (tree / "gate.py").write_text("old\n")
         sh("add", "gate.py")
         sh("commit", "-q", "-m", "first")
@@ -205,6 +203,9 @@ def self_test() -> int:
         says("a library name that is taken", lambda: take(e, made(builder="x", libraries={"gate.so": {"from": "gate.so", "sha256": digest(root / "gate.so")}}, switches=[{**row, "name": "SECOND", "card_mib": 1}])), "give yours another name")
         (tree / "gate.py").write_text("half an edit\n")
         says("somebody edits the engine by hand", lambda: take(e, made()), "not a clean worktree")
+        path, os.environ["PATH"] = os.environ["PATH"], ""
+        says("no git", lambda: take(e, made()), "needs git")
+        os.environ["PATH"] = path
     print("take_delivery self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 

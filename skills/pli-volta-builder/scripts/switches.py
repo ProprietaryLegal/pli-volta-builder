@@ -41,6 +41,9 @@ without need is given back at the end. So also two switches that fail only toget
 what needs a switch that is out is out too. Everything is remembered in STATE.json; no launch is made twice. PASS or FAIL is the
 answer of the check that failed before, the same check every time; a launch that could not decide is made again. The first half of the
 list goes first: put there what hangs together with others, or changes how cards hand work to each other.
+
+Exit: 0 all right, 1 something is wrong or not seen, 2 usage, 3 INCONCLUSIVE: a list without a switch (`check`, `arms`), or a launch
+in which none was on (`said`).
 """
 from __future__ import annotations
 
@@ -54,6 +57,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # Python leaves it out where PYTHONSAFEPATH is set
 from campaign import utc, write_whole
 
 
@@ -384,6 +388,14 @@ def self_test() -> int:
             halve(s, tuple("ABDEFGH"), [(frozenset(names), False)])
         except NextLaunch as launch:
             same("what is not suspect stays on, what is needed comes along", ({"C"} <= launch.on, "E" not in launch.on or "D" in launch.on), (True, True))
+        # Nothing to judge is no pass.
+        (none := folder / "none.json").write_text(json.dumps({**example(folder), "switches": []}))
+        (folder / "switches.json").write_text(json.dumps(example(folder)))
+        (folder / "off.env").write_text(env(s, frozenset(), "nothing on"))
+        (folder / "server.log").write_text(log)
+        for words, argv in (("a list without a switch", ["check", str(none)]), ("and its launches", ["arms", str(none), str(folder / "arms0")]), ("a launch with no switch on", ["said", str(folder / "switches.json"), str(folder / "off.env"), str(folder / "server.log")])):
+            same(f"{words} is no pass", main(argv), 3)
+        same("and no launch was written", (folder / "arms0").exists(), False)
         # Its memory survives between calls.
         (folder / "switches.json").write_text(json.dumps(example(folder)))
         s, state = load(folder / "switches.json"), folder / "h.json"
@@ -419,6 +431,9 @@ def main(argv: list[str]) -> int:
         except (ListError, OSError) as e:
             print(f"NOT USABLE: {e}")
             return 2
+        if not any(got.values()):
+            print("INCONCLUSIVE: no switch of the list was on in this launch, so its log can show none at work")
+            return 3
         print(f"{sum(map(len, got.values()))} switches were on: " + ", ".join(f"{len(v)} {k}" for k, v in got.items()))
         for kind in ("named, never at work", "silent"):
             if got[kind]:
@@ -433,6 +448,9 @@ def main(argv: list[str]) -> int:
             print("a result is PASS or FAIL. A launch that could not decide is made again; it is neither")
             return 2
         return halving(s, Path(argv[2]), argv[3] if len(argv) > 3 else "")
+    if not s.all:
+        print(f"INCONCLUSIVE: {s.file} names no switch yet: there is nothing to look at and nothing to launch")
+        return 3
     wrong = check(s)
     print("\n".join(f"WRONG: {w}" for w in wrong) or f"the list is whole: {len(s.all)} switches ({sum(x.group == 'same' for x in s.all)} same, {sum(x.group == 'moves' for x in s.all)} move the last bit), "
           f"{sum(x.card_mib for x in s.all):g} of {s.room_mib:g} MiB a card")

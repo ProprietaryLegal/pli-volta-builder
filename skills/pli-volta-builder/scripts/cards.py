@@ -57,6 +57,7 @@ import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # Python leaves it out where PYTHONSAFEPATH is set
 from campaign import Campaign, SettingsError, ledger, load, utc, write_whole
 
 PROGRAM_CODES = {13, 31, 43}   # a wrong address, a page fault, a kernel stopped: a program's mistake, not a card's
@@ -142,7 +143,7 @@ def xid_lines(c: Campaign) -> list[Xid]:
     if c.cards.kernel_log is None:
         return []
     r = subprocess.run(c.cards.kernel_log, capture_output=True, text=True, errors="replace")
-    if r.returncode or not r.stdout.strip():
+    if r.returncode or not any(x.strip() and not x.startswith("-- ") for x in r.stdout.splitlines()):   # without -q journalctl says "-- No entries --"
         raise Refused("the kernel's log cannot be read, so card faults would go unseen. Put this user into the group systemd-journal, or name a command that may "
                       f"read it in cards.kernel_log (e.g. sudo -n journalctl ...). It said: {(r.stderr or 'nothing').strip()[:160]}")
     found = []

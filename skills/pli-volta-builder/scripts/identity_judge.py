@@ -11,7 +11,8 @@ Verdicts (exit code):
   FAIL (1)          every pair is comparable and at least one differs (the first differing position is printed).
   INCONCLUSIVE (3)  anything that makes the comparison incomplete: a missing, extra or repeated id, a record
                     without a prompt digest or token ids, a finish reason the reference has and the arm lacks,
-                    an empty capture. INCONCLUSIVE is never a pass.
+                    an answer without a token in the reference, a capture that is empty or cannot be read.
+                    INCONCLUSIVE is never a pass.
   usage error (2)
 
 Why strict: an earlier judge compared answers only through the shorter one, so an answer cut one token short
@@ -21,14 +22,19 @@ answers and getting "identical 12 of 12". Equal length and the full key set are 
 Run `identity_judge.py --self-test` to check the judge on hand-made captures.
 """
 import json
+import os
 import sys
+import tempfile
 
 FINISH = "finish_reason"
 
 
 def load(path):
     with open(path) as f:
-        doc = json.load(f)
+        try:
+            doc = json.load(f)
+        except ValueError as e:
+            raise ValueError(f"{path} is no JSON: {e}") from None
     items = doc["prompts"] if isinstance(doc, dict) and "prompts" in doc else doc
     if not isinstance(items, list):
         raise ValueError(f"{path}: expected a list of prompt records")
@@ -53,6 +59,8 @@ def gaps(name, items):
         t = it.get("token_ids")
         if not isinstance(t, list) or not all(isinstance(v, int) and not isinstance(v, bool) for v in t):
             reasons.append(f"{name}: {k!r} has no integer token_ids")
+        elif not t and name == "reference":
+            reasons.append(f"{name}: {k!r} has an answer without a token: there is nothing to be equal to")
     return reasons, by_id
 
 
@@ -119,6 +127,9 @@ def self_test():
         ("finish", ref, [rec("a", [1, 2, 3]), rec("b", [4, 5], fin="length")], "FAIL"),
         # empty arm -> INCONCLUSIVE
         ("empty", ref, [], "INCONCLUSIVE"),
+        # 'b' was answered with nothing on both sides -> INCONCLUSIVE; by the arm alone -> FAIL
+        ("no answer", [rec("a", [1]), rec("b", [])], [rec("a", [1]), rec("b", [])], "INCONCLUSIVE"),
+        ("no answer in the arm", ref, [rec("a", [1, 2, 3]), rec("b", [])], "FAIL"),
     ]
     bad = 0
     for name, r, a, want in cases:
@@ -126,10 +137,20 @@ def self_test():
         ok = got == want
         bad += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {name}: want {want}, got {got}")
-    got, lines = judge(ref, cases[1][2])
-    assert "DIFFERENT, length differs (3, 2)" in lines[0], lines
-    got, lines = judge(ref, cases[2][2])
-    assert "token differs at position 1" in lines[0], lines
+    for name, want, arm in (("where it was cut", "DIFFERENT, length differs (3, 2)", cases[1][2]), ("where it changed", "token differs at position 1", cases[2][2])):
+        got, lines = judge(ref, arm)
+        bad += want not in lines[0]
+        print(f"{'ok  ' if want in lines[0] else 'FAIL'} {name}: {lines[0]}")
+    with tempfile.TemporaryDirectory() as d:
+        whole, torn = os.path.join(d, "whole.json"), os.path.join(d, "torn.json")
+        with open(whole, "w") as f:
+            json.dump(ref, f)
+        with open(torn, "w") as f:
+            f.write(json.dumps(ref)[:-5])
+        for name, arm, want in (("the same file", whole, 0), ("half a file", torn, 3), ("no file", os.path.join(d, "none.json"), 3)):
+            got = main([whole, arm])
+            bad += got != want
+            print(f"{'ok  ' if got == want else 'FAIL'} {name}: exit {got}, want {want}")
     print("identity_judge self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 
@@ -140,7 +161,12 @@ def main(argv):
     if len(argv) != 2:
         print(__doc__)
         return 2
-    verdict, lines = judge(load(argv[0]), load(argv[1]))
+    try:
+        ref, arm = load(argv[0]), load(argv[1])
+    except (OSError, ValueError) as e:
+        print(f"IDENTITY INCONCLUSIVE: a capture cannot be read: {e}")
+        return 3
+    verdict, lines = judge(ref, arm)
     for line in lines:
         print(line)
     if verdict == "INCONCLUSIVE":
