@@ -36,7 +36,8 @@ git clone https://github.com/ProprietaryLegal/pli-volta-builder && cd pli-volta-
 | remove it | delete `~/.claude/skills/pli-volta-builder` and `~/.codex/skills/pli-volta-builder` |
 
 A copy that you changed by hand, or a folder of the same name that this script did not write, is never overwritten
-without `--force`, and is then kept beside it.
+without `--force`, and then goes to `~/.local/state/pli-volta-builder/`. Only a copy from before 0.3.0 carries no
+fingerprint: a change of yours in it is not seen and would be lost, so save it before the update.
 
 As a Claude Code plugin instead:
 

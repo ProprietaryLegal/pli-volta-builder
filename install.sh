@@ -15,6 +15,7 @@
 # A copy of the same content is left alone. The copy carries a mark (.pli-volta-builder-install) with version and fingerprint: the sha256 over
 # the names and contents of all its files. A folder without the mark, a symlink, or a copy edited by hand is refused unless --force is given;
 # then the old one goes to ${XDG_STATE_HOME:-$HOME/.local/state}/pli-volta-builder/, never lost and never loaded as a second skill.
+# A copy from before 0.3.0 has a mark without a fingerprint: it is replaced, and a change made in it by hand is not seen.
 # Exit: 0 done, or everything the same; 1 something was refused, differs, is missing or failed its tests; 2 usage; 9 not run from a clone.
 set -euo pipefail
 
