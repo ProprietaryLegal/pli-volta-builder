@@ -10,10 +10,10 @@ and most of them are kernels or other changes whose effect one card can show. **
 few settings that only a whole server can judge (chunk size, cache limits, scheduler settings): one change a launch.
 
 **Why it works.** A launch of a large model takes every card for ten to thirty minutes, and two launches of the same
-bytes differ by up to about one percent (MEASURED: 0.6 to 1.0 % on reads, twelve V100s). So a launch cannot show a
-gain of half a percent, and thirty launches show thirty times nothing. One card, with the old and the new form in turn
-in one process, shows 0.3 % in a minute, thirty builders can do that at the same time, and the sum of thirty small
-gains is large.
+bytes do not give the same figures (MEASURED: a round within 0.6 % between two launches on twelve V100s; the cells of
+the bench at the end of this page by 1 to 3 %). So a launch cannot show a gain of half a percent, and thirty launches
+show thirty times nothing. One card, with the old and the new form in turn in one process, shows 0.3 % in a minute,
+thirty builders can do that at the same time, and the sum of thirty small gains is large.
 
 ## Contents
 Stage 0 Ground rules · 1 Collect · 2 Fan out · 3 Prove one switch alone · 4 Merge, read, rehearse · 5 Launch

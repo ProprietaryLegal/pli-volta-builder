@@ -98,8 +98,8 @@ that cleaned up what the real one leaves lying.
 - Report ms per decode round beside tok/s: tokens per round vary with the text when a drafter is on.
 - **What a launch can show.** The band is the spread of the unchanged build between two runs in the same window
   (`speed_band.py band`). A difference inside it is not shown: no verdict in either direction. On the twelve-card
-  build reads spread 0.6 to 1.0 % between launches and decode cells under 0.5 %; a cell with a spread of 20 % (decode
-  at 128K, once) decides nothing until the reason is found.
+  build a round repeated within 0.6 % between two launches; in our last bench two runs of a cell differed by 1 to 3 %.
+  A cell with a spread of 20 % (decode at 128K, once) decides nothing until the reason is found.
 - **What is smaller than that is shown on a card,** not by more launches: old and new in turn in one process
   (`speed_band.py laps`; `kernel-building.md`, "Timing it"). There is no percentage below which a gain that was shown
   is refused. (Until December 2026 these builds had an adoption cutoff of 1.8 %; plans written before that carry it.)
