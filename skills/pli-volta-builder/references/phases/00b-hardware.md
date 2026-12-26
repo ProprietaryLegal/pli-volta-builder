@@ -17,7 +17,8 @@ owner may want to try as measured levers.
 - **NVLink:** `nvidia-smi nvlink -s` (link state and speed per link) and `nvidia-smi nvlink -e` (error counters, if
   supported); `nvidia-smi topo -m` for which cards share a board.
 - **Faults so far:** `journalctl -k | grep -i xid` (Xid errors, with their numbers), cards missing from
-  `nvidia-smi -L` compared with the count expected, ECC counters (`nvidia-smi -q -d ECC`).
+  `nvidia-smi --query-gpu=index,name,memory.total --format=csv` compared with the count expected, ECC counters
+  (`nvidia-smi -q -d ECC`). `nvidia-smi -L` prints every card's identifier: not into a file, a log or a page.
 - **ACS** on the PCIe switches above the cards (`lspci -vvv | grep -i acsctl`): redirect hangs card-to-card traffic.
 - **Power budget:** each card's limit times the number of cards on each power supply and each circuit, against the
   supply's and the circuit's rating, with margin for the host. Old servers on household circuits trip under full load:
@@ -36,10 +37,13 @@ again. A power cap mostly moves prompt reading (compute-bound); decode (bandwidt
 Two that are easily forgotten:
 
 - **The memory clock of a V100** can be raised with a public tool; writing is bound by memory, so it gains most.
-  MEASURED on one V100-SXM2-32GB: 877.5 -> 1,053 MHz read 868 -> 1,039 GB/s. Of our twelve cards one did not hold it
-  (a double-bit error, one page retired for good) and one board first ran too hot. So card by card, with exact sums
-  and full memory passes under heat, ECC counters before and after, and the owner's word for that risk:
-  [v100-memory-clock](https://github.com/ProprietaryLegal/v100-memory-clock).
+  MEASURED on one V100-SXM2-32GB: 877.5 -> 1,053 MHz read 868 -> 1,039 GB/s. One board of ours first ran too hot, and
+  one of our twelve cards never held it: double-bit errors at 1,053, at 1,039.5 and at 1,012.5 MHz, three pages
+  retired for good. The tests had not foreseen it. Three full memory passes were clean before the first error, five
+  minutes of exact sums before the last, which came some 40 seconds into three chats writing. **A clean memory test
+  does not show that a card holds its clock under a server.** So: card by card, with the owner's word for that risk;
+  the ECC counters before, after, and again after the first hours of serving; and a card that has failed once goes
+  back to its stock clock for good. [v100-memory-clock](https://github.com/ProprietaryLegal/v100-memory-clock).
 - **Processors that fall asleep between two steps.** A server's processes wait for the cards thousands of times a
   second, and the processors go into a deep sleep state each time and need time to wake. A small program that holds
   `/dev/cpu_dma_latency` open with 0 keeps them awake: MEASURED on one host 4,527 falls into C2 a second without it, 0

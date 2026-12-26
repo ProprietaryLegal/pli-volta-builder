@@ -13,7 +13,7 @@ section 0 with the date.
 | Memory | 16 or 32 GB HBM2, about 900 GB/s peak | PUBLISHED, whitepaper |
 | Measured read ceiling | about 879 GB/s read, 822 GB/s copy (V100-SXM2-16GB) | UPSTREAM, [v100-skinny](https://github.com/dnv2003/v100-skinny) results |
 | Tensor cores | FP16 only: about 125 TFLOPS FP16 at 1530 MHz boost | PUBLISHED, whitepaper |
-| Per SM | 64K 32-bit registers, 2,048 threads, 128 KB L1/shared (up to 96 KB shared, opt-in above 48 KB) | PUBLISHED, whitepaper; [CUDA programming guide](https://docs.nvidia.com/cuda/cuda-c-programming-guide/) compute capability table |
+| Per SM | 64K 32-bit registers, 2,048 threads, 128 KB L1/shared (up to 96 KB shared, opt-in above 48 KB) | PUBLISHED, whitepaper; [CUDA programming guide](https://docs.nvidia.com/cuda/cuda-programming-guide/) compute capability table |
 | L2 | 6 MB | PUBLISHED, whitepaper |
 | NVLink 2 | up to six links per SXM2 card; on 4-card and 8-card boards the cards of one board are linked, boards are joined by PCIe | PUBLISHED, whitepaper; check your board with `nvidia-smi topo -m` |
 
@@ -71,6 +71,7 @@ row says otherwise. One set of programs on one engine: expect the direction on y
 | Inputs loaded only by the lanes whose row is really read | beside another launch, which shares the first cache, 161.3 -> 157.2 us a layer; alone 109.1 and 109.3 |
 | Four dense programs of a layer, 48 KB against 13 KB with the same sums | alone and warm the small ones are 4 us slower; in the whole layer 20 us faster (274 -> 254 us) |
 | Evict-first reads for every large weight of a step | another build, eight cards: 15.6 -> 13.7 ms a round (UPSTREAM, kklouzal's TensorFold fork, its own documents); ours 353.7 -> 349.3 us a layer, nearly all of it from one library multiply that got its own small kernel |
+| Evict-first reads of what one block reads once a round, and of what several blocks read | the drafter's own weights 23 us a round faster; index keys 6.6 us an index layer slower |
 | Two chains of expert launches side by side, the one that is waited for on a stream of higher priority | 189.3 -> 185.0 us a layer, four cards |
 | A checker (memcheck, racecheck) on another board behind the same PCIe switch | transfers of the neighbour board 2 to 8 times slower |
 | Processors that fall asleep (C2) between two steps of a server | 4,527 times a second; 0 with a program that holds them awake (`phases/00b-hardware.md`) |

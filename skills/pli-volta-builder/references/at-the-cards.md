@@ -14,7 +14,7 @@ processors · The bench · A time that counts · Quiet processors · One card, o
 cd /path/of/the/campaign
 S=/path/of/the/skill/scripts
 python3 $S/cards.py setup campaign.json --state state     # boards from `nvidia-smi topo -m`, every card's health today
-python3 $S/cards.py run -- nvidia-smi -L                  # the first run through the door
+python3 $S/cards.py run -- bash -c 'echo my card: $CARDS'  # the first run through the door
 ```
 
 Then read `campaign.json` and correct it (`templates/campaign.json` explains each field): `fast` = cards that read
@@ -133,7 +133,8 @@ it was in our campaign, and the cure (MEASURED on one 24-thread host):
 
 - tests that stand in for four cards with threads that spin: 160 runnable threads at once. Cure: they wait on an
   event, one thread a process (`OMP_NUM_THREADS=1`), at `nice -n 10`, on half of the processors;
-- waiting tests that poll: 47 of them, each starting `nvidia-smi` every second, made 500 small programs a second.
+- waiting tests that poll: 47 of them, each starting `nvidia-smi` for every card every second, made 500 small
+  programs a second.
   Cure: only the first in line asks. `cards.py` does it so;
 - waits with `sched_yield` in a loop: 2.5 million context switches a second, 87,000 after the cure;
 - a search from the root of the machine, or through a folder with years of logs. Say where to look, in the common

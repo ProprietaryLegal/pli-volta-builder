@@ -43,10 +43,11 @@ are in `volta-facts.md`, "What a launch, a load and a wait cost".
   L2, which the layer's own weights keep emptying. Programs a quarter of the size, with the same sums, lost by a few
   microseconds alone and won by twenty in a whole layer. Do not unroll what does not pay in a layer; one program for
   several row counts beats one each; look at the size in `cuobjdump`.
-- **Read large weights that are used once a step so that they do not push others out** (evict-first loads: `__ldcs`,
-  PTX `ld.cs`), all of them or none: one large matrix left out spoils it. UPSTREAM a large gain on another build; on
-  ours almost nothing, because most of what it brought there came here from giving one library multiply its own small
-  kernel. So test it in *your* layer, and when a change has two halves, keep the one that is faster.
+- **Read weights so that they do not push others out** (evict-first loads: `__ldcs`, PTX `ld.cs`), but only what
+  **one** block reads **once** a round. The drafter's own weights gained 23 us a round that way; index keys that
+  several blocks read got 6.6 us an index layer slower (both MEASURED). UPSTREAM it was a large gain on another build;
+  for the big matrices of ours almost nothing, because most of what it brought there came here from giving one library
+  multiply its own small kernel. So test it in *your* layer, and when a change has two halves, keep the faster one.
 - **Launch every kernel once before anything stands on the card,** in the server and in a test: its first launch in a
   process loads the program, and that waits until the card is empty. The word a standing launch waits for must never
   depend on a later launch of the same card; a timer or another process gives it.

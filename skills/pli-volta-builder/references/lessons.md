@@ -61,10 +61,10 @@ What went wrong in the first staged campaign, and what `staged-campaign.md` and 
 
 | What happened | What it cost | Now |
 |---|---|---|
-| A card with an error line nobody had looked at was handed out again and again | eight tests of eight builders in a minute | the door closes on a new line, and one program's fault shuts out that program, not the card |
+| A card with an error line nobody had looked at was handed out again and again | nine tests of three builders in half a minute, seven of them one builder's | the door closes on a new line, and one program's fault shuts out that program, not the card |
 | One builder's stream of short tests held seven of twelve cards | the others waited | seats a builder |
 | A four-card test waited beside a stream of one-card tests | 9 and 28 minutes | next in line for a board after ten seconds, and what comes free is kept for it |
-| Tests waiting for a card asked `nvidia-smi` every second, 47 of them; stand-ins for four cards spun in loops, 160 threads at once | the processors were so full that every test and every compile took a multiple | only the first in line asks; waits sleep |
+| 47 tests that waited asked `nvidia-smi` for every card every second; stand-ins for four cards spun in loops, 160 threads at once | the processors were so full that every test and every compile took a multiple | only the first in line asks; waits sleep |
 | Searches from the root of the machine | one core each for 22 and 39 minutes | the common orders say where things lie |
 | A merge changed files under a running test suite | a red suite that meant nothing | the suite runs on a frozen copy |
 | In a four-card test one card's part gave up; the other three waited for its packets until their trap | a card error line (Xid 43) | a part that fails goes on sending until the others are through; the door ends a test by freezing all of it, letting the cards finish, then ending it |
@@ -149,8 +149,9 @@ last word.
   not elapsed throughput: report both.
 - **A rule mis-scaled to its reference closed a good arm.** A closeness line copied from a two-stage reference onto a
   three-stage arm could not be met by construction. Lines are written against a reference the arm can meet.
-- **A setting that won on one build lost on another.** Releasing cached memory less often gained 10 to 13 % of prompt
-  speed on twelve cards and left a card 65 MiB from its limit on eight. Re-test an adopted lever on each layout.
+- **A setting that won on one layout lost on another.** Releasing cached memory less often gained 10 to 13 % of prompt
+  speed where the cards had room, and left a card 65 MiB from its limit where they had not. Re-test an adopted lever on
+  each layout.
 - **A sensor log with holes.** On power-limited cards the clock moves during a long read; the first monitor missed up
   to 36 % of one. Check what the monitor misses, and start compared reads from like card temperatures.
 - **A cache release at 512 rows lost**: same memory peak, larger turns' first token twice as slow. Losses are recorded

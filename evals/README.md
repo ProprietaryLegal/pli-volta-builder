@@ -71,7 +71,8 @@ How far to trust that:
 
 - **The sentences come from the author of the pages, and the table is the last of several rounds.** After each round the pages were mended
   where they had led to a poor answer, and some sentences where they had asked for the wrong thing. The version before got no such second
-  chance. On the first try it was 93 of 97 against 79 on the first ten requests, and 22 of 26 against 20 on the three that came later. So the
+  chance. On the first try it was 93 of 97 against 79 on the first ten requests, and 22 of 26 against 20 on the three that came later (123
+  sentences; fourteen were added afterwards, so the table has 137). So the
   table shows that the pages lead to what they describe. It does not show that what they describe is best.
 - **One run each:** the same request twice differs by a sentence or two.
 - **Where it makes a difference:** the rule for small gains, the order of several builds, questions with a price on every choice. Elsewhere it

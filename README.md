@@ -47,7 +47,7 @@ As a Claude Code plugin instead:
 
 Any other agent: point it at `skills/pli-volta-builder/SKILL.md`. Everything else is Markdown that it opens when it
 needs it, and scripts. The scripts need Linux, Python 3.10 or later and bash, nothing else (`take_delivery.py` and
-`frozen_test.sh` also need git; `suite.py` needs pytest). Nothing runs on a card until you or your agent start it there.
+`frozen_test.sh` also need git; `suite.py` needs pytest, tried with 6.2, 7.4 and 9.0). Nothing runs on a card until you or your agent start it there.
 
 ## What to say
 
