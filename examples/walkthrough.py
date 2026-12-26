@@ -41,7 +41,8 @@ for i in map(int, only):
     say = {"index": i, "pci.bus_id": f"00000000:{16 + i:02X}:00.0", "temperature.gpu": 40 + i, "retired_pages.pending": "No", "pcie.link.width.current": 16}
     print(", ".join(str(say.get(name, 0)) for name in q[1].split(",")))
 '''
-ENGINE = r'''"""A pretended engine. Each builder adds one file under switches/ that says what the switch does to a step; a switch works when its variable is 1."""
+ENGINE = r'''"""A pretended engine. Each builder adds one file under switches/ that says what the switch does to a step; a switch works when its variable is 1.
+serve.py URL-FILE serves; serve.py --check says whether it would start with these settings."""
 import json, os, sys, time
 from pathlib import Path
 sys.path.insert(0, os.environ["STAND_IN"])
@@ -50,8 +51,10 @@ here, step_s, read_per_s, shift = Path(__file__).parent, 0.0060, 60_000.0, 0
 for f in sorted((here / "switches").glob("*.json")):
     if os.environ.get(f.stem) == "1":
         d = json.loads(f.read_text())
+        if os.environ.get(d.get("needs", f.stem)) != "1": sys.exit(f"{f.stem} needs {d['needs']}, which is off")
         step_s -= d.get("step_ms", 0) / 1000; read_per_s *= 1 + d.get("read", 0); shift += d.get("words", 0)
-        print(f"switch {f.stem} is on", flush=True)
+        if sys.argv[1] != "--check": print(f"{f.stem} ran: 1 step", flush=True)
+if sys.argv[1] == "--check": sys.exit()
 s = Stub(piece_s=step_s, read_per_s=read_per_s, shift=shift)
 Path(sys.argv[1]).write_text(s.url)
 end = time.time() + 300
@@ -117,7 +120,7 @@ IDEAS = """| Idea | From | Answers | Saves, of a typical task of 60 s |
 # builder: the switch, what its answers do, one sentence, what it promises, what it does to the pretended engine
 BUILDERS = {"gate": ("ONE_GATE", "same", "The programs that choose the experts of a step are one now.", {"round": 0.40}, {"step_ms": 0.40}),
             "rope": ("ROPE_ONCE", "same", "The sines and cosines of a chunk are computed once, not in every layer.", {"read": 1.5}, {"read": 0.10}),
-            "tiles": ("KEY_TILES", "same", "Keys are gathered in tiles.", {"round": 0.20}, {"step_ms": 0.20, "words": 3}),
+            "tiles": ("KEY_TILES", "same", "Keys are gathered in tiles.", {"round": 0.20}, {"step_ms": 0.20, "words": 3, "needs": "ROPE_ONCE"}),
             "hop": ("DIRECT_HOP", "same", "A step is handed straight into the next board's cards.", {"round": 0.15}, {"step_ms": 0.15}),
             "sums": ("SUM_ONCE", "moves", "The sum over the four cards is rounded once.", {"round": 0.10}, {"step_ms": 0.10})}
 PAGE = """# Example-MoE on eight old cards
@@ -214,19 +217,21 @@ def walk(home: Path) -> None:
         w.git("commit", "-qm", f"{name}: {words}", tree=f"worktrees/{b}")
         commit = w.git("rev-parse", "--short=10", "HEAD", tree=f"worktrees/{b}")
         w.write(f"builders/{b}/DELIVERY.json", {"builder": b, "commit": commit, "words": words, "libraries": {}, "doubts": "none",
-                "switches": [{"name": name, "on": "1", "off": "0", "group": group, "needs": [], "refuses": [], "libraries": [], "card_mib": 40, "shown": f"builders/{b}/REPORT.md", "saves_ms": {"round": 0, "turn": 0, "read": 0} | saves}]})
+                "switches": [{"name": name, "on": "1", "off": "0", "group": group, "needs": [does["needs"]] if "needs" in does else [], "refuses": [], "libraries": [], "card_mib": 40, "shown": f"builders/{b}/REPORT.md", "saves_ms": {"round": 0, "turn": 0, "read": 0} | saves}]})
         if b == "gate":
             w.do(f"take_delivery.py check builders/{b}/DELIVERY.json", says="FITS")
         w.do(f"take_delivery.py take builders/{b}/DELIVERY.json", show=1, says="TAKEN")
     w.do("switches.py check switches.json", says="the list is whole")
     w.do("frozen_test.sh engine HEAD -- ls switches", show=8)
 
-    say("Stage 5: everything on, launched together", "Two launches prove the whole list: everything on, and only the switches that may move the last bit. Their greedy answers must be the same.")
+    say("Stage 5: everything on, launched together", "Two launches prove the whole list: first only the switches that may move the last bit, then everything on. Their greedy answers must be the same.")
     w.do("switches.py arms switches.json arms")
+    w.do("switches.py dry switches.json arms -- python3 engine/serve.py --check", says="as it should")
     door = "cards.py run --who owner --cards all --seconds 60"
-    w.write("launches.txt", f"all-on | - | {' '.join(map(shlex.quote, w.words(door)))} --tag all-on -- {sys.executable} launch.py arms/all-on.env all-on\n"
-                            f"all-on-moves | - | {' '.join(map(shlex.quote, w.words(door)))} --tag moves -- {sys.executable} launch.py arms/all-on-moves.env all-on-moves\n")
+    w.write("launches.txt", f"all-on-moves | - | {' '.join(map(shlex.quote, w.words(door)))} --tag moves -- {sys.executable} launch.py arms/all-on-moves.env all-on-moves\n"
+                            f"all-on | all-on-moves | {' '.join(map(shlex.quote, w.words(door)))} --tag all-on -- {sys.executable} launch.py arms/all-on.env all-on\n")
     w.do("launch_queue.py launches.txt")
+    w.do("switches.py said switches.json arms/all-on.env launches.txt.out/all-on", says="5 ran")
     w.do("identity_judge.py answers/all-on-moves.json answers/all-on.json", want=1, show=6)
     print("So one of the four switches that promised the same answers does not keep it. Not one by one: by halves.")
     out = w.do("switches.py halve switches.json halving.json same")

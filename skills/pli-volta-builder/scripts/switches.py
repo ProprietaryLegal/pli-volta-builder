@@ -2,7 +2,8 @@
 """switches.py : the one list of everything that is switched on, and the launches that follow from it.
 
   switches.py check  switches.json              is the list whole? names, needs, conflicts, libraries, card memory; sums what was promised
-  switches.py arms   switches.json OUTDIR       writes the settings of the launches: base.env, all-on.env, all-on-moves.env
+  switches.py arms   switches.json OUTDIR       writes the settings of the launches: base.env, all-on-moves.env, all-on.env
+  switches.py dry    switches.json OUTDIR -- COMMAND ...    before the first launch, on processors: your engine's own start check on each of them
   switches.py table  switches.json              the list as a table for a report or a page
   switches.py said   switches.json ARM.env SERVER.log    after a launch: which switches that were on did the log not see at work?
   switches.py halve  switches.json STATE.json [all|same|moves]      a launch with everything on failed: begin, with these as suspects
@@ -20,8 +21,14 @@ switches.json (templates/switches.json shows one):
 THE TWO GROUPS are what lets one pair of launches prove a whole list:
   same     the answers stay what they were to the last bit (the same sums in the same order)
   moves    the last bit moves, or other drafts are accepted: the answers may differ from yesterday's though no worse
-all-on.env has both, all-on-moves.env only `moves`. Greedy answers of the two must be equal word for word: that one pair shows
-that every `same` switch keeps its promise, also together. `moves` switches are judged by closeness and by scores, all at once.
+all-on-moves.env has only `moves` and is launched first: its answers are the measure, and it is the way back when the next launch
+fails. all-on.env has both. Greedy answers of the two must be equal word for word: that one pair shows that every `same` switch keeps
+its promise, also together. `moves` switches are judged by closeness and by scores, all at once.
+
+DRY. A launch that the engine refuses costs as much as one that shows something. COMMAND is run once for each launch file in OUTDIR, with
+its settings and no card to be seen; exit 0 means that it would start. Take the check that goes furthest: one that reads the settings
+only is blind to what a worker asks for when the weights are on their way. So `dry` also gives it a launch with one needed switch
+off, which it must refuse, and opens every library of the list the way a worker does (with all its symbols).
 
 SAID. A switch that is on and never reached gives nothing and harms nothing, so no test of answers finds it. Rule for builders: one
 line in the server's log at the first real work, the switch's own name and then the word ran: "FAST_GATE ran: 6 rows". `said` puts
@@ -32,13 +39,16 @@ start or stops. It launches half of the suspects, then half of the half that fai
 shows that everything else passes together. When it does not, there is a second culprit and the search goes on; what was blamed
 without need is given back at the end. So also two switches that fail only together are found. What a switch needs is on with it,
 what needs a switch that is out is out too. Everything is remembered in STATE.json; no launch is made twice. PASS or FAIL is the
-answer of the check that failed before, the same check every time; a launch that could not decide is made again.
+answer of the check that failed before, the same check every time; a launch that could not decide is made again. The first half of the
+list goes first: put there what hangs together with others, or changes how cards hand work to each other.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -147,9 +157,62 @@ def env(s: Switches, on: frozenset[str], words: str) -> str:
     return "\n".join(rows) + "\n"
 
 
+def settings(arm: str) -> dict[str, str]:
+    return dict(line.split("=", 1) for line in arm.splitlines() if "=" in line and not line.startswith("#"))
+
+
+def without_cards(command: list[str], more: dict[str, str]) -> tuple[int, str]:
+    """How a program ended that ran with these settings and saw no card, and the last thing it said."""
+    done = subprocess.run(command, env={**os.environ, **more, "CUDA_VISIBLE_DEVICES": ""}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    words = [x.strip() for x in done.stdout.splitlines() if x.strip()]
+    return done.returncode, words[-1][:240] if words else "(it said nothing)"
+
+
+OPEN = "import ctypes, os, sys; ctypes.CDLL(sys.argv[1], mode=os.RTLD_NOW)"
+
+
+def not_opened(words: str, path: str) -> str:
+    """The loader's words, and whether they are about the library or about something it leans on, which the engine may have loaded before."""
+    lacks = re.search(r"(\S+): cannot open shared object file", words)
+    if lacks and lacks[1] != path:
+        return f"COULD NOT TELL, {lacks[1]} is not found here (give LD_LIBRARY_PATH as your engine has it)"
+    return f"CANNOT BE OPENED: {words}"
+
+
+def dry(s: Switches, folder: Path, command: list[str]) -> int:
+    """What would end a launch before it shows anything, found without a card."""
+    arms = sorted(folder.glob("*.env"))
+    if not arms or not command:
+        print(f"no launch file (*.env) in {folder}: `switches.py arms` writes them" if command else "say after -- how your engine checks its start")
+        return 2
+    bad = 0
+    for library, of in {lib: x.name for x in s.all for lib in x.libraries}.items():
+        path = str((s.file.parent / library).resolve())
+        code, words = without_cards([sys.executable, "-c", OPEN, path], {})
+        if code:
+            bad += 1
+            print(f"{library} of {of}: {not_opened(words, path)}")
+    for arm in arms:
+        code, words = without_cards(command, settings(arm.read_text()))
+        bad += code != 0
+        print(f"PASS     {arm.name}" if code == 0 else f"REFUSED  {arm.name}: {words} (exit {code})")
+    names = frozenset(x.name for x in s.all)
+    spoiled = next(((x.name, n) for x in s.all for n in x.needs if n in names), None)
+    if spoiled is None:
+        print("NOT TRIED whether the check can refuse at all: no switch of the list needs another one")
+        return 1 if bad else 0
+    code, words = without_cards(command, settings(env(s, names - {spoiled[1]}, "spoiled on purpose")))
+    if code == 0:
+        bad += 1
+        print(f"BLIND: it would start {spoiled[0]} without {spoiled[1]}, which {spoiled[0]} needs. Its PASS says nothing: take a check that goes as far as a worker's start")
+    else:
+        print(f"and it refuses {spoiled[0]} without {spoiled[1]}, as it should: {words}")
+    return 1 if bad else 0
+
+
 def said(s: Switches, arm: str, log: str) -> dict[str, list[str]]:
     """The switches that were on in this launch, by what its log shows of them."""
-    set_to = dict(line.split("=", 1) for line in arm.splitlines() if "=" in line and not line.startswith("#"))
+    set_to = settings(arm)
     out: dict[str, list[str]] = {"ran": [], "named, never at work": [], "silent": []}
     for x in s.all:
         if x.name not in set_to:
@@ -291,6 +354,22 @@ def self_test() -> int:
             said(s, "A=1\n", log)
         except ListError as e:
             same("another list's settings", str(e)[:6], "B is n")
+        # The start check. This one knows that E needs D, as an engine's own refusal would.
+        arms = folder / "arms"
+        arms.mkdir()
+        for name, some in (("all-on", frozenset("ABCDEFGH")), ("all-on-moves", frozenset("C"))):
+            (arms / f"{name}.env").write_text(env(s, some, name))
+        asks = "import os, sys; e = os.environ; sys.exit('a card is in sight' if e['CUDA_VISIBLE_DEVICES'] else 'E needs D' if e['E'] > e['D'] else 0)"
+        engine = [sys.executable, "-c", asks]
+        same("a library that is none is found", dry(s, arms, engine), 1)
+        whole = parse({**(e := example(folder)), "switches": [{**r, "libraries": {}} for r in e["switches"]]}, folder / "switches.json")
+        same("every launch would start, and the check can refuse", dry(whole, arms, engine), 0)
+        same("a check that refuses nothing is called blind", dry(whole, arms, [sys.executable, "-c", ""]), 1)
+        (arms / "by-hand.env").write_text(env(s, frozenset("CE"), "written by hand"))
+        same("a launch file written by hand without what E needs", dry(whole, arms, engine), 1)
+        same("no launch files", dry(whole, folder / "none", engine), 2)
+        for words, want in (("OSError: libcublas.so.12: cannot open shared object file: No such file or directory", "COULD NOT TELL, libcublas.so.12"), ("OSError: /x/a.so: undefined symbol: gate_v2", "CANNOT BE OPENED: OSError")):
+            same("a library, or what it leans on", not_opened(words, "/x/a.so")[: len(want)], want)
         # Halving against culprits known beforehand. A launch fails when it holds every switch of one of the sets.
         names = tuple(x.name for x in s.all)
         for faults, out, most in (([{"F"}], {"F"}, 4), ([{"D"}], {"D"}, 4), ([{"B", "G"}], {"G"}, 7), ([{"B"}, {"G"}], {"B", "G"}, 9)):
@@ -323,7 +402,7 @@ def self_test() -> int:
 def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
-    if len(argv) < {"check": 2, "table": 2, "arms": 3, "halve": 3, "said": 4}.get(argv[0] if argv else "", 99):
+    if len(argv) < {"check": 2, "table": 2, "arms": 3, "halve": 3, "said": 4, "dry": 5}.get(argv[0] if argv else "", 99) or (argv[0] == "dry" and argv[3] != "--"):
         print(__doc__)
         return 2
     try:
@@ -347,6 +426,8 @@ def main(argv: list[str]) -> int:
         if quiet := got["silent"] + got["named, never at work"]:
             print("For these the log cannot show that they do anything: ask their builders for the line, or find out why they are not reached")
         return 1 if quiet else 0
+    if argv[0] == "dry":
+        return dry(s, Path(argv[2]), argv[4:])
     if argv[0] == "halve":
         if len(argv) > 3 and argv[3] not in ("PASS", "FAIL", "all", "same", "moves"):
             print("a result is PASS or FAIL. A launch that could not decide is made again; it is neither")
@@ -363,10 +444,10 @@ def main(argv: list[str]) -> int:
     out = Path(argv[2])
     out.mkdir(parents=True, exist_ok=True)
     every, moves = frozenset(x.name for x in s.all), frozenset(x.name for x in s.all if x.group == "moves")
-    for name, on, words in (("base", frozenset(), "what serves today"), ("all-on", every, "everything on"), ("all-on-moves", with_needs(s, moves), "the pair of all-on: only what moves the last bit")):
+    for name, on, words in (("base", frozenset(), "what serves today"), ("all-on-moves", with_needs(s, moves), "only what moves the last bit: the measure for all-on"), ("all-on", every, "everything on")):
         (out / f"{name}.env").write_text(env(s, on, words))
         print(f"wrote {out / name}.env")
-    print("greedy answers of all-on and all-on-moves must be equal word for word; compare them with identity_judge.py")
+    print("try them without a card (switches.py dry), launch all-on-moves first, then all-on: their greedy answers must be equal word for word (identity_judge.py)")
     return 0
 
 

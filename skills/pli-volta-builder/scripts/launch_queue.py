@@ -4,8 +4,8 @@
 LIST is a text file, one launch a line:
 
     NAME | NEEDS | COMMAND
-    all-on       | -            | python3 cards.py run --cards all --seconds 1500 --tag all-on -- bash launch.sh arms/all-on.env
     all-on-moves | -            | python3 cards.py run --cards all --seconds 1500 --tag moves  -- bash launch.sh arms/all-on-moves.env
+    all-on       | all-on-moves | python3 cards.py run --cards all --seconds 1500 --tag all-on -- bash launch.sh arms/all-on.env
     store        | all-on       | python3 cards.py run --cards all --seconds 1500 --tag store  -- bash store_checks.sh
 
 NEEDS names the lines that must have ended with 0 before (with commas; - for none). When one did not, the line is SKIPPED and says why:
