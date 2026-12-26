@@ -36,7 +36,7 @@ The staged campaign: many exact improvements, each proven alone on one card by i
 - `SKILL.md` leads from what was asked to the right page. The description names the short messages of a campaign too, so that the skill loads
   for them, and is still under 300 characters.
 - `install.sh`: `--update`, `--check` with a fingerprint, `--test` for what is installed; copies changed by hand are never overwritten without
-  `--force` and then kept.
+  `--force` and then kept; a copy from before this version is replaced and kept.
 - Kernel page: what a layer does to a kernel, first contact with a card, waits between cards, tests that show that they saw something.
 - Facts of the card: what a launch, a load, a wait, a real function call and a program made at its first use cost; the memory clock; processor
   sleep.

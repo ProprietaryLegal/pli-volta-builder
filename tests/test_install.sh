@@ -48,6 +48,7 @@ ok "Python's caches are no change"              0 "SAME" --check --claude
 printf 'installed 2026-01-01T00:00:00Z from /x version abc by install.sh\n' >"$C/.pli-volta-builder-install"; echo old >>"$C/SKILL.md"
 ok "a copy with the mark of an older installer" 1 "before 0.3.0" --check --claude
 ok "is brought up to date"                      0 "WROTE" --claude
+yes "and kept: nobody can tell whether it was changed" grep -rq '^old$' "$T/kept/pli-volta-builder"
 # Whether the copy's own tests are run. They take minutes, so a short stand-in takes their place here; check.sh runs the real ones.
 rm "$X"; own=$R/skills/pli-volta-builder/tests/run_all.sh
 printf '#!/bin/bash\necho "PASS one, from $0"\necho "ALL PASS"\n' >"$own"

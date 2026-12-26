@@ -217,8 +217,8 @@ From the PLI Labs public repositories; each step links to its record.
    most of the settings carried over.
 
 9. **The same eight cards, by a staged campaign** (the same repository since 2026-12-26): some two hundred switches,
-   and a mix of our own of the experts, nearly half of them in the model's own 4-bit form and the others at 2.4 bits a
-   weight on average. Taught: `staged-campaign.md`; and that a card's room goes to the experts where it takes away the
-   most error: how often one is asked for, times what the smaller form loses.
+   and our own mix of the experts: nearly half in the model's own 4-bit form, the others at 2.4 bits a weight on
+   average. Taught: `staged-campaign.md`; and that a card's room goes to the experts where it takes away the most
+   error: how often one is asked for, times what the smaller form loses.
 
 Every step was a separate build with its own tree; none was an edit of the one that served.

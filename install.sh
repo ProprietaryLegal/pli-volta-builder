@@ -15,7 +15,7 @@
 # A copy of the same content is left alone. The copy carries a mark (.pli-volta-builder-install) with version and fingerprint: the sha256 over
 # the names and contents of all its files. A folder without the mark, a symlink, or a copy edited by hand is refused unless --force is given;
 # then the old one goes to ${XDG_STATE_HOME:-$HOME/.local/state}/pli-volta-builder/, never lost and never loaded as a second skill.
-# A copy from before 0.3.0 has a mark without a fingerprint: it is replaced, and a change made in it by hand is not seen.
+# A copy from before 0.3.0 has a mark without a fingerprint, so nobody can tell whether it was changed: it is replaced and kept there too.
 # Exit: 0 done, or everything the same; 1 something was refused, differs, is missing or failed its tests; 2 usage; 9 not run from a clone.
 set -euo pipefail
 
@@ -69,13 +69,14 @@ look() { # look AGENT DEST: one line; 0 the same, 1 not the same, 2 not there
 }
 
 put() { # put AGENT DEST
-  local agent=$1 dest=$2 parent old="" tmp
+  local agent=$1 dest=$2 parent old="" unsure="" tmp
   if [ $update = 1 ] && [ $named = 0 ] && [ ! -e "$dest" ] && [ ! -L "$dest" ]; then echo "NOT THERE ($agent): nothing to update"; return 0; fi
   if [ -L "$dest" ]; then old="a symlink to $(readlink "$dest")"
   elif [ -d "$dest" ]; then
     if [ "$(print_of "$dest")" = "$MINE" ] && [ -f "$dest/$MARK" ]; then echo "UNCHANGED $MINE ($agent): $dest"; return 0; fi
     if [ ! -f "$dest/$MARK" ]; then [ "$(print_of "$dest")" = "$MINE" ] || old="a folder this script did not write (copied by hand, or another skill of this name)"
-    elif [ -n "$(marked fingerprint "$dest")" ] && [ "$(marked fingerprint "$dest")" != "$(print_of "$dest")" ]; then old="a copy that was changed by hand"; fi
+    elif [ -z "$(marked fingerprint "$dest")" ]; then unsure=1
+    elif [ "$(marked fingerprint "$dest")" != "$(print_of "$dest")" ]; then old="a copy that was changed by hand"; fi
   elif [ -e "$dest" ]; then old="not a folder"; fi
   if [ -n "$old" ] && [ $force = 0 ]; then echo "REFUSED ($agent): $dest is $old; --force replaces it and keeps the old one"; return 1; fi
   if [ $dry = 1 ]; then echo "WOULD WRITE $MINE ($agent): $dest, version $VERSION ($COMMIT)${old:+, in place of $old}"; return 0; fi
@@ -84,7 +85,7 @@ put() { # put AGENT DEST
   cp -R "$SRC" "$tmp"
   find "$tmp" -name __pycache__ -type d -prune -exec rm -rf {} +
   printf 'version %s (%s)\nfingerprint %s\ninstalled %s by install.sh\n' "$VERSION" "$COMMIT" "$MINE" "$(date -u +%FT%TZ)" >"$tmp/$MARK"
-  if [ -n "$old" ]; then
+  if [ -n "$old$unsure" ]; then
     local keep="${XDG_STATE_HOME:-$HOME/.local/state}/$NAME/$(basename "$(dirname "$parent")")-$(date -u +%Y%m%dT%H%M%SZ)"
     mkdir -p "$(dirname "$keep")"; mv "$dest" "$keep"; echo "KEPT ($agent): what was there is in $keep"
   else rm -rf "$dest"; fi

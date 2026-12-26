@@ -112,8 +112,9 @@ class Bench:
         chat += [{"role": "assistant", "content": first.text or "It is source code."}, {"role": "user", "content": self.text.piece(new) + "\n\nIn one sentence: how does this part fit?"}]
         r = self.server.ask(chat, 32)
         added = r.prompt_tokens - first.prompt_tokens
-        if r.cached_tokens is not None and r.prompt_tokens - r.cached_tokens > 2 * added + 600:
-            raise ServerError(f"the chat was read again: {r.prompt_tokens - r.cached_tokens} tokens for a turn of {added}")
+        had = 0 if r.cached_tokens is None and self.tells else r.cached_tokens   # vLLM says nothing when it had nothing
+        if had is not None and r.prompt_tokens - had > 2 * added + 600:
+            raise ServerError(f"the chat was read again: {r.prompt_tokens - had} tokens for a turn of {added}")
         return {"tokens": added, "chat_tokens": r.prompt_tokens, "first_s": r.first_s}
 
     def written(self, r: Answer, rounds: float | None) -> dict:

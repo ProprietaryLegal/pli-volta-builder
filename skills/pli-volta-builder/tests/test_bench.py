@@ -22,7 +22,7 @@ SHORT = ["--reads", "20000,60000", "--turns", "2000", "--turn-context", "20000",
 class Told:
     """A server whose answers carry times that somebody wrote down."""
 
-    def __init__(self, *answers: tuple[float, float, int, int, int], rounds: tuple[int, ...] = ()) -> None:
+    def __init__(self, *answers: tuple[float, float, int, int, int | None], rounds: tuple[int, ...] = ()) -> None:
         self.answers, self.rounds = [chat.Answer("", "length", first, end, 0.0, prompt, words, cached) for first, end, prompt, words, cached in answers], list(rounds)
 
     def ask(self, *a, **more) -> chat.Answer:
@@ -35,8 +35,9 @@ class Told:
 class Arithmetic(unittest.TestCase):
     """No clock in it, so a busy machine changes nothing. first word after, last word after, tokens of the prompt, of the answer, from the cache."""
 
-    def bench(self, *answers: tuple[float, float, int, int, int], rounds: tuple[int, ...] = ()) -> bench.Bench:
+    def bench(self, *answers: tuple[float, float, int, int, int | None], rounds: tuple[int, ...] = (), tells: bool = True) -> bench.Bench:
         b = bench.Bench.__new__(bench.Bench)
+        b.tells = tells
         b.a = argparse.Namespace(turn_context=20_000, chat_context=2_000, answer=61, rounds_metric="rounds")
         b.text, b.server = SimpleNamespace(piece=lambda tokens: ""), Told(*answers, rounds=rounds)
         return b
@@ -46,6 +47,12 @@ class Arithmetic(unittest.TestCase):
 
     def test_a_turn(self) -> None:
         self.assertEqual(self.bench((0.1, 0.2, 20_000, 64, 0), (0.02, 0.1, 22_100, 32, 20_000)).turn(2_000), {"tokens": 2_100, "chat_tokens": 22_100, "first_s": 0.02})
+
+    def test_a_turn_whose_chat_was_thrown_out(self) -> None:   # a server that tells what it had says nothing when it had nothing
+        answers = (0.1, 0.2, 20_000, 64, None), (11.0, 11.1, 22_100, 32, None)
+        with self.assertRaisesRegex(chat.ServerError, "read again: 22100 tokens"):
+            self.bench(*answers).turn(2_000)
+        self.assertEqual(self.bench(*answers, tells=False).turn(2_000)["first_s"], 11.0)   # one that never tells: SUMMARY.md says so
 
     def test_writing(self) -> None:   # 60 tokens after the first in half a second; 25 rounds
         got = self.bench((0.5, 1.0, 1_000, 61, 0), rounds=(100, 125)).write("prose", 1_000, 0)

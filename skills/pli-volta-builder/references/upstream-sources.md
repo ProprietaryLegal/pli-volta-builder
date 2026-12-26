@@ -60,7 +60,7 @@ the official MXFP4); community packs for small cards. Read each card's quantizat
   every routed expert at NVFP4, the less-used read from host memory.
 - [Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/Volta-12X-AmPLIfy-DeepSeek-V4.1-Flash-1214-NVFP4-12xV100-SXM2-PP3xTP4):
   twelve V100s, three stages of four, DeepSeek-V4.1-Flash-1214 (1017 before December 2026), every routed expert at
-  NVFP4 on the cards. Its `kit/` holds the newest sm_70 kernels, with sources.
+  NVFP4 on the cards. Its sm_70 kernels, with sources, are in `kernels/`.
 - [Volta 8X AmPLIfy](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4):
   eight V100s, two stages, 1214 with all routed experts on the cards: nearly half in the model's own 4-bit form, the
   others in EXL3 at 2.4 bits a weight on average. The build of the staged campaign; its sm_70 kernels, with sources,
