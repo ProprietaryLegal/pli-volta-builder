@@ -39,7 +39,8 @@ The staged campaign: many exact improvements, each proven alone on one card by i
 - Kernel page: what a layer does to a kernel, first contact with a card, waits between cards, tests that show that they saw something.
 - Facts of the card: what a launch, a load, a wait, a real function call and a program made at its first use cost; the memory clock; processor
   sleep.
-- Every tool prints its page when started without arguments. Nothing in the pages prints a card's identifier any more.
+- Every tool prints its page when started without arguments. Where a command prints the cards' identifiers
+  (`nvidia-smi -L`, `nvidia-smi nvlink`), the page says so.
 - Upstream list: new projects, renamed ones, and what each licence allows.
 - Publishing in the order in which it works, with a stranger's start before the bench; figures only from the bench's file; an old version stays as a branch and a tag; notes with private
   paths lie beside the folder that goes out; commits carry the publishing account's name.

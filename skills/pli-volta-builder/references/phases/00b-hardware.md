@@ -18,7 +18,8 @@ owner may want to try as measured levers.
   supported); `nvidia-smi topo -m` for which cards share a board.
 - **Faults so far:** `journalctl -k | grep -i xid` (Xid errors, with their numbers), cards missing from
   `nvidia-smi --query-gpu=index,name,memory.total --format=csv` compared with the count expected, ECC counters
-  (`nvidia-smi -q -d ECC`). `nvidia-smi -L` prints every card's identifier: not into a file, a log or a page.
+  (`nvidia-smi -q -d ECC`). `nvidia-smi -L` and `nvidia-smi nvlink` print every card's identifier: not into a file, a
+  log or a page.
 - **ACS** on the PCIe switches above the cards (`lspci -vvv | grep -i acsctl`): redirect hangs card-to-card traffic.
 - **Power budget:** each card's limit times the number of cards on each power supply and each circuit, against the
   supply's and the circuit's rating, with margin for the host. Old servers on household circuits trip under full load:

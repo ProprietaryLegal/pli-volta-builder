@@ -36,7 +36,8 @@ cards.py run --who gate --timed --cards fast -- python3 laps.py          # a tim
 
 It waits in line, runs the command with only its cards visible, watches time and heat, and frees them. The whole
 output is in `STATE/out/`, its end on the screen. The run does not die with your shell: if your tool cuts you off,
-look in `cards.py status` and `STATE/out/`, and do not start it a second time.
+look in `cards.py status` and `STATE/out/`, and do not start it a second time. So start no `tmux` inside a run: when its
+time is over the door ends everything the run has begun, and the first `tmux` of a machine holds everybody's sessions.
 
 Many builders: give each its own `--who`. Write short tests (a card is kept busy by many small ones, not by one long
 one), ask for one card unless the test needs links, and do everything that needs no card before.

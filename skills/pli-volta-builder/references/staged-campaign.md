@@ -301,7 +301,7 @@ was still off):
 | 21, 22 | the last commit: `moves` alone, then everything with every place filled | the new measure; four chats of 524,000 tokens read to the end, the fullest card 111 MiB under its line |
 | 23 | **the public package, as a stranger starts it** | failed: a library was missing in it |
 | 24 to 26, 28 | scores | the new weights alone pass, everything on does not, by one long text; then twelve long texts (step 5 of stage 5) |
-| 27, 30 | the package again, its first and its second start | up after 500 seconds, then after 397; the seven long answers equal to the build's own in every probability |
+| 27, 30 | the package again, its first and its second start | up after 500 seconds, then after 397; at the second start the seven long answers were asked too: equal to the build's own in every probability |
 | 29 | the saved build | every server check passed, five and a half hours after launch 1 |
 
 No halving was needed: when launch 4 failed, 28 switches lay between it and launch 3, and the two logs side by side

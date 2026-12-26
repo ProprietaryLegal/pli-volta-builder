@@ -66,7 +66,7 @@ before the first builder starts).
    built none of it reads the joined engine; rehearse on a frozen copy.
 5. **Launch everything together,** each list tried without a card before. First only what moves the last bit, then
    everything: equal answers show that the exact switches keep their promise; `switches.py halve` finds a culprit.
-   Then every place filled, scores, server checks, restart.
+   Then every place filled, scores, server checks, restart, and the package as a stranger starts it.
 6. **One formal bench** on a quiet machine, everybody else paused.
 7. **Publish** when the owner says so: complete, and running from a fresh clone.
 8. **Server down,** all cards to the next build.
