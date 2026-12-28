@@ -34,6 +34,7 @@ if [ $git = 1 ]; then
   run template_files python3 "$HERE/test_templates.py" Files
   run "nothing was written into the repository they were started from" test "$(git for-each-ref 2>&1; echo "exit $?")" = "exit 0"
 fi
+run upstream python3 "$HERE/test_upstream.py"
 run pages python3 "$HERE/test_pages.py"
 run template_settings python3 "$S/campaign.py" check "$HERE/../templates/campaign.json"
 run template_switches python3 "$S/switches.py" check "$HERE/../templates/switches.json"

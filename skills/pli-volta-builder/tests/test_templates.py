@@ -28,13 +28,14 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
 T, S = SKILL / "templates", SKILL / "scripts"
-sys.path.insert(0, str(S))
+sys.path[:0] = [str(S), str(SKILL / "tests")]
+import stub_gh  # noqa: E402
 from campaign import own_git  # noqa: E402
 
 # Nobody runs these; the repository's tests/test_repository.py looks up every command they name
 READ_BY_PEOPLE = {"AGENTS.md", "BUILD-STATE.md", "CLAUDE.md", "CREDITS.md", "HANDOVER.md", "IDEAS.md", "KERNEL-BRIEF.md", "KERNEL-ENTRY.md", "LANE-BRIEF.md", "LAUNCHES.md", "ORDERS.md",
                   "PLAN.md", "REVIEWER-BRIEF.md", "RULE.md", "state.json"}
-RUN_HERE = {"window.conf", "chain.sh", "arms", "OPERATIONS.md", "campaign.json", "switches.json", "DELIVERY.json", "PRIVACY.md", "README.template.md",
+RUN_HERE = {"window.conf", "chain.sh", "arms", "OPERATIONS.md", "campaign.json", "upstream.json", "switches.json", "DELIVERY.json", "PRIVACY.md", "README.template.md",
             "MODEL-CARD.template.md", "POST.template.md"}
 
 ENGINE = r'''"""engine.py --port PORT ... : answers /health and /answers. A file ill.PORT or silent.PORT beside it is its mood on that port."""
@@ -277,15 +278,19 @@ class Files(unittest.TestCase):
         t = tempfile.TemporaryDirectory(dir=ROOM)
         self.addCleanup(t.cleanup)
         self.home = Path(t.name).resolve()
+        self.env = os.environ | stub_gh.put(self.home / "bin")
 
     def do(self, *words: str, want: int = 0, cwd: Path | None = None) -> str:
         """A command as a page writes it: the skill's tools by their names."""
-        r = subprocess.run([w for x in words for w in ([sys.executable, str(S / x)] if x.endswith(".py") and (S / x).is_file() else [x])], cwd=cwd or self.home, capture_output=True, text=True, timeout=120)
+        r = subprocess.run([w for x in words for w in ([sys.executable, str(S / x)] if x.endswith(".py") and (S / x).is_file() else [x])], cwd=cwd or self.home, env=self.env, capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, want, f"{' '.join(words)}\n{r.stdout}{r.stderr}")
         return r.stdout
 
     def test_a_switch_from_the_builder_to_the_launch_file(self) -> None:
-        shutil.copy(T / "campaign.json", self.home)
+        for name in ("campaign.json", "upstream.json"):
+            shutil.copy(T / name, self.home)
+        found = re.findall(r"(?m)^  (\S+)  (?:model|shared), ", self.do("upstream.py", "sweep"))
+        self.do("upstream.py", "judge", ",".join(found), "no", "this test builds something else")
         listed = json.loads((T / "switches.json").read_text())
         (self.home / "switches.json").write_text(json.dumps(listed | {"switches": []}))   # its two are an example: replace them
         engine = self.home / "engine"

@@ -1,0 +1,22 @@
+{
+  "about": {
+    "this file": "Where others work on this model, on these cards, in this engine. `upstream.py sweep` reads all of it and writes what it finds, with your verdicts, into upstream.rows.json beside this file. `upstream.py check` says whether a builder may start; `campaign.py builder` asks it (campaign.json, part `upstream`). The values below are an example: replace them.",
+    "since": "The moment of the engine commit that this build stands on: `git log -1 --format=%cI COMMIT` in the engine. What went in before it you have.",
+    "words": "The names of this model, its family and its drafter, as others write them in a title, a branch or a path. A part of a word is enough.",
+    "repositories": "Every repository of references/upstream-sources.md that has code for these cards, this model or its format, each with the paths of the code that this build runs too: a change there is a row even when it names another model, for kernels are shared. \"\" is every path (a small kernel repository), an empty list only what names the model. The branches of whoever has a pull request for this model are read without being listed. What is not on GitHub (the model's and the drafter's page, a paper) you read yourself and write into IDEAS.md."
+  },
+  "since": "2026-12-26T07:54:35Z",
+  "words": ["glimmer", "dflash"],
+  "repositories": {
+    "1CatAI/1CatRT": [
+      "crates/onecat-engine/",
+      "crates/onecat-kv/",
+      "crates/onecat-ops/",
+      "crates/onecat-models/src/blocks/",
+      "csrc/core/comm/",
+      "csrc/core/kernels/gemm/",
+      "csrc/sm70/kernels/attention/",
+      "csrc/sm70/kernels/gemm/"
+    ]
+  }
+}

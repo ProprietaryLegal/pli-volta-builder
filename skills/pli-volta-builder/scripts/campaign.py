@@ -4,7 +4,8 @@
   campaign.py check [campaign.json]     read the file and say what is wrong with it, or print what it holds
   campaign.py builder NAME ...          a place for each builder: worktrees/NAME beside the engine (branch exp/NAME, from the engine as it is
                                         merged now) and builders/NAME beside the settings, with RULE.md, DELIVERY.json and PROGRESS.md to fill in.
-                                        What is there already stays as it is
+                                        What is there already stays as it is. REFUSED while `upstream.py check` does not pass: nothing of our
+                                        own is built before what others have is swept, taken in and measured
   campaign.py --self-test
 `builder` and the self-test need git.
 
@@ -29,6 +30,10 @@ from pathlib import Path
 
 class SettingsError(Exception):
     """The settings file cannot be used; the text says which field and why."""
+
+
+class Refused(SettingsError):
+    """The settings are right and the answer is no; the text says what is missing."""
 
 
 @dataclass(frozen=True)
@@ -62,17 +67,25 @@ class EngineSettings:
 
 
 @dataclass(frozen=True)
+class UpstreamSettings:
+    list: Path           # what upstream.py reads (templates/upstream.json)
+    hours: float         # how old its last reading may be when a builder starts
+
+
+@dataclass(frozen=True)
 class Campaign:
     file: Path
     state: Path
     cards: CardSettings
     engine: EngineSettings | None
+    upstream: UpstreamSettings | None
 
 
-KNOWN = {"about", "state", "cards", "engine"}
+KNOWN = {"about", "state", "cards", "engine", "upstream"}
 CARD_FIELDS = {"about", "boards", "fast", "builds", "seats", "longest_s", "heat_stop_c", "empty_mib", "drain_s",
                "owner_word_on_program_faults", "nvidia_smi", "kernel_log"}
 ENGINE_FIELDS = {"about", "worktree", "libraries", "switches", "delivered"}
+UPSTREAM_FIELDS = {"about", "list", "hours"}
 
 
 def _need(d: dict, name: str, kind: type | tuple[type, ...], where: str):
@@ -152,7 +165,14 @@ def load(path: str | os.PathLike[str] | None = None) -> Campaign:
         e = _need(d, "engine", dict, "")
         _unknown(e, ENGINE_FIELDS, "engine.")
         engine = EngineSettings(*(place(_need(e, n, str, "engine.")) for n in ("worktree", "libraries", "switches", "delivered")))
-    return Campaign(file, place(_need(d, "state", str, "")), _cards(_need(d, "cards", dict, "")), engine)
+    upstream = None
+    if d.get("upstream") is not None:
+        u = _need(d, "upstream", dict, "")
+        _unknown(u, UPSTREAM_FIELDS, "upstream.")
+        upstream = UpstreamSettings(place(_need(u, "list", str, "upstream.")), float(_need(u, "hours", (int, float), "upstream.")))
+        if not 0 < upstream.hours <= 24:
+            raise SettingsError(f"upstream.hours is {upstream.hours:g}: more than 0 and at most 24, for others work while we do")
+    return Campaign(file, place(_need(d, "state", str, "")), _cards(_need(d, "cards", dict, "")), engine, upstream)
 
 
 def utc() -> str:
@@ -194,6 +214,15 @@ def own_git() -> None:
     os.environ.update({f"GIT_{who}_{what}": words for who in ("AUTHOR", "COMMITTER") for what, words in (("NAME", "t"), ("EMAIL", "t@example.org"))})
 
 
+def upstream_first(c: Campaign) -> None:
+    """Nothing of our own is built before what others have is read, taken in and judged."""
+    if c.upstream is None:
+        raise Refused("no builder: the settings have no `upstream` part, so nobody knows what others have built already (templates/campaign.json, templates/upstream.json)")
+    r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "upstream.py"), "check", "--list", str(c.upstream.list), "--hours", str(c.upstream.hours)], capture_output=True, text=True)
+    if r.returncode:
+        raise Refused(f"no builder before what others have is swept and judged (upstream.py check, exit {r.returncode}):\n{(r.stdout + r.stderr).rstrip()}")
+
+
 def builder(c: Campaign, name: str) -> str:
     if c.engine is None:
         raise SettingsError("the settings have no `engine` part: a builder's worktree is made from engine.worktree")
@@ -220,7 +249,7 @@ def builder(c: Campaign, name: str) -> str:
 
 EXAMPLE = {"state": "state", "cards": {"boards": {"A": [0, 1, 2, 3], "B": [4, 5]}, "fast": [4, 5], "builds": ["main", "second"], "seats": 3,
            "longest_s": {"main": 290, "second": 120}, "heat_stop_c": 80, "empty_mib": 50, "drain_s": 5, "owner_word_on_program_faults": "",
-           "nvidia_smi": ["nvidia-smi"], "kernel_log": None}}
+           "nvidia_smi": ["nvidia-smi"], "kernel_log": None}, "upstream": {"list": "upstream.json", "hours": 2}}
 
 
 def self_test() -> int:
@@ -252,6 +281,7 @@ def self_test() -> int:
         says(lambda d: d["cards"]["longest_s"].pop("second"), "exactly these builds: main, second")
         says(lambda d: d["cards"].pop("kernel_log"), "write null")
         says(lambda d: d.update(engine={"worktree": "w"}), "engine.libraries is missing")
+        says(lambda d: d["upstream"].update(hours=200), "upstream.hours is 200")
         try:
             load(Path(folder) / "none.json")
             bad += 1
@@ -292,16 +322,18 @@ def main(argv: list[str]) -> int:
     try:
         if argv[0] == "builder":
             c = load()
+            upstream_first(c)
             for name in argv[1:]:
                 print(builder(c, name))
             return 0
         c = load(argv[1] if len(argv) == 2 else None)
     except SettingsError as e:
-        print(f"NOT USABLE: {e}")
+        print(f"{'REFUSED' if isinstance(e, Refused) else 'NOT USABLE'}: {e}")
         return 1
     print(f"{c.file}\nstate   {c.state}\nboards  " + "; ".join(f"{n}: {', '.join(map(str, v))}" for n, v in c.cards.boards.items()))
     print(f"builds  {' then '.join(c.cards.builds)}\nfaults  " + (f"go on after a program's own fault ({c.cards.owner_word_on_program_faults})" if c.cards.owner_word_on_program_faults else "every new Xid line closes the door until the owner opens it"))
     print("engine  " + (f"{c.engine.worktree}, switches in {c.engine.switches}" if c.engine else "not set (needed by take_delivery.py)"))
+    print("others  " + (f"{c.upstream.list}, read within {c.upstream.hours:g} hours before a builder starts" if c.upstream else "not set (needed by `builder`)"))
     return 0
 
 

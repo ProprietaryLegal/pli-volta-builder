@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """walkthrough.py [FOLDER] : a whole campaign in a minute, on any computer, without a card.
 
-It plays the stages of skills/pli-volta-builder/references/staged-campaign.md with the real tools: five builders, one door to eight
+It plays the stages of skills/pli-volta-builder/references/staged-campaign.md with the real tools: what others have, five builders, one door to eight
 cards, a kernel broken on purpose, five switches flipped on together, one of them that changes the answers, the search for it, a bench,
 a page, the cards handed on. Every command is shown with what it printed.
 
 Pretended are the machine (an nvidia-smi and a kernel log made of files), the engine and its server, and every time that a builder
-"measured". None of its figures says anything about a real card. The tools and the order of the steps are the real ones.
+"measured". None of its figures says anything about a real card. The tools and the order of the steps are the real ones. What GitHub says
+is recorded: real answers of 28 December 2026 about another model; nothing is asked of the net.
 
 FOLDER   where the campaign is laid out; it stays there to be looked at. Without it a temporary folder is used and removed.
 Needs Python 3.10 or later and git. Exit 0: every step ended as it should (check.sh runs this as a test).
@@ -16,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -27,6 +29,8 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skills/pli-volta-builder"
 S = SKILL / "scripts"
+sys.path.insert(0, str(SKILL / "tests"))
+import stub_gh  # noqa: E402
 
 SMI = r'''#!/usr/bin/env python3
 import sys
@@ -136,7 +140,7 @@ class Walk:
         self.home = home
         # Without the settings of whoever starts it: git's (a signature on every commit; the repository of a git hook), the tools', a proxy.
         own = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k not in ("KEEP", "FROZEN_DIR")}
-        self.env = {**own, "VOLTA_CAMPAIGN": str(home / "campaign.json"), "STAND_IN": str(SKILL / "tests"), "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1",
+        self.env = {**own, **stub_gh.put(home / "machine"), "VOLTA_CAMPAIGN": str(home / "campaign.json"), "STAND_IN": str(SKILL / "tests"), "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1",
                     "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "a builder", "GIT_AUTHOR_EMAIL": "builder@example.org", "GIT_COMMITTER_NAME": "a builder", "GIT_COMMITTER_EMAIL": "builder@example.org"}
 
     def words(self, command: str) -> list[str]:
@@ -183,7 +187,10 @@ def walk(home: Path) -> None:
     w.git("add", "serve.py", "switches/README")
     w.git("commit", "-qm", "the engine as it serves")
 
-    say("Stage 1: collect", "Every idea with what it would save in the users' own task. Largest first; what saves nothing there is closed with its number.")
+    say("Stage 1: what others have, then what they do not have", "Every repository with work on this model or these cards is read first, and every row needs a verdict.")
+    shutil.copy(SKILL / "templates/upstream.json", home)
+    found = re.findall(r"(?m)^  (\S+)  (?:model|shared), ", w.do("upstream.py sweep", show=9, says="rows are not judged"))
+    print("Then every idea with what it would save in the users' own task. Largest first; what saves nothing there is closed with its number.")
     w.write("IDEAS.md", IDEAS)
     w.do("cat IDEAS.md")
 
@@ -192,8 +199,14 @@ def walk(home: Path) -> None:
     d = json.loads((home / "campaign.json").read_text())
     d["cards"].update(builds=["eight", "four"], longest_s={"eight": 290, "four": 120}, drain_s=0.2, nvidia_smi=[str(home / "machine/nvidia-smi")], kernel_log=["cat", str(home / "machine/kernel.log")])
     d["engine"] = {"worktree": "engine", "libraries": "libraries", "switches": "switches.json", "delivered": "DELIVERED.md"}
+    d["upstream"] = {"list": "upstream.json", "hours": 2}
     w.write("campaign.json", d)
     w.do("campaign.py check campaign.json", show=9)
+    print("Somebody wants to start at once:")
+    w.do(f"campaign.py builder {' '.join(BUILDERS)}", want=1, show=5, says="REFUSED")
+    w.do("upstream.py judge 2261 in 'keys gathered in tiles: whole layer 3 % shorter here, laps'")
+    w.do(f"upstream.py judge {','.join(n.removeprefix('1CatAI/1CatRT#') for n in found if not n.endswith('#2261'))} no 'written for another model; this pretended engine has none of these paths'", show=2)
+    w.do("upstream.py check", says="READ AND JUDGED")
     w.do(f"campaign.py builder {' '.join(BUILDERS)}")
     tests = [w.begin(f"cards.py run --who {b} --tag bytes -- sleep 6") for b in ("gate", "rope")] + [w.begin("cards.py run --build four --who scores --cards board --tag layer -- sleep 3")]
     time.sleep(4)
