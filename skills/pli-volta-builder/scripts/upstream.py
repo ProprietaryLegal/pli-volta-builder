@@ -12,9 +12,10 @@
 
 The list names this model's words (`glimmer`, `dflash`) and, for each repository, the paths of the code that this build runs too.
 A row is a pull request, a branch or a commit without a pull request that names the model or touches such a path, or an issue that names the
-model and holds a figure. **A row is judged at the commit it stands at: when its head moves it is open again.** Read are the pull requests of
-every state (on the first reading all open ones, however old), the main branch, the branches, the issues; and the branches of whoever has a
-pull request for this model, because what they have not proposed yet lies there.
+model and holds a figure (a speed, a time, a percentage). **A row is judged at the commit it stands at: when its head moves it is open again.**
+Read are the pull requests and the issues of every state (on the first reading all open ones, however old), and the main branch and the branches
+as far as they are younger than `since`; and the branches of whoever has a pull request for this model, because what they have not proposed yet
+lies there.
 
 It needs `gh` with a login (https://cli.github.com) and only reads. ID: the number of a pull request or an issue, or the whole name from the
 table. Exit: 0 done, or a builder may start; 1 something is missing, and what; 2 usage; 3 something could not be read: that is not "nothing new".
@@ -36,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))   # Python leaves it ou
 from campaign import utc, write_whole
 
 VERDICTS = ("in", "have", "no", "later")
-FIGURE = re.compile(r"\d\s*(?:tok(?:en)?s?\s*(?:/|a|per)\s*s|t/s\b|ms\b)", re.I)
+FIGURE = re.compile(r"(?<![a-z_])(?:tok(?:en)?s?\s*(?:/|per\b|a\b)\s*s(?:ec(?:ond)?)?|t/s|tps|ms|ttft)\b|\d\s*%", re.I)   # in a table the unit stands in the head, far from its numbers
 REQUEST = "number title state updatedAt mergedAt headRefOid headRefName author{login}headRepository{nameWithOwner}files(first:100){totalCount nodes{path}}"
 NEWEST_FIRST = "orderBy:{field:UPDATED_AT,direction:DESC}"
 
@@ -160,7 +161,7 @@ def ask(repo: str, what: str, after: str | None = None) -> dict:
     """One question to GitHub about a repository. `what` is the inner part, with $after where a list has pages."""
     owner, name = repo.split("/")
     query = "query($owner:String!,$name:String!" + (",$after:String" if "$after" in what else "") + "){repository(owner:$owner,name:$name){" + what + "}}"
-    return gh("graphql", "-f", f"query={query}", "-F", f"owner={owner}", "-F", f"name={name}", *(("-F", f"after={after}") if after else ()))["data"]["repository"]
+    return gh("graphql", "-f", f"query={query}", "-f", f"owner={owner}", "-f", f"name={name}", *(("-f", f"after={after}") if after else ()))["data"]["repository"]
 
 
 def nodes(repo: str, what: str, fields: str, inside: str = "%s") -> Iterator[dict]:
@@ -237,11 +238,12 @@ def branches(w: Watch, book: Book, repo: str, parent: str) -> None:
         book.put(name, Row(repo, "branch", tip["oid"], tip["messageHeadline"], login(tip["author"]["user"]), "open", tip["committedDate"], touches if own["ahead_by"] else "", place(files)))
 
 
-def issues(w: Watch, book: Book, repo: str, down_to: str) -> None:
-    for x in nodes(repo, f'issues(first:50,{NEWEST_FIRST},filterBy:{{since:"{down_to}"}})', "number title state updatedAt author{login}body"):
-        text = f"{x['title']}\n{x['body']}"
-        if any(word in text.lower() for word in w.words) and FIGURE.search(text):
-            book.put(f"{repo}#{x['number']}", Row(repo, "issue", x["updatedAt"], x["title"], login(x["author"]), x["state"].lower(), x["updatedAt"], "model", "figures for this model"))
+def issues(w: Watch, book: Book, repo: str, down_to: str, first: bool) -> None:
+    for which in (f'filterBy:{{since:"{down_to}"}}', *(("states:OPEN",) if first else ())):
+        for x in nodes(repo, f"issues(first:50,{which},{NEWEST_FIRST})", "number title state updatedAt author{login}body"):
+            text = f"{x['title']}\n{x['body']}"
+            if any(word in text.lower() for word in w.words) and FIGURE.search(text):
+                book.put(f"{repo}#{x['number']}", Row(repo, "issue", x["updatedAt"], x["title"], login(x["author"]), x["state"].lower(), x["updatedAt"], "model", "figures for this model"))
 
 
 def forks(w: Watch, book: Book) -> dict[str, str]:
@@ -251,13 +253,13 @@ def forks(w: Watch, book: Book) -> dict[str, str]:
 
 def read_listed(w: Watch, book: Book, repo: str) -> None:
     before, began = book.readings.get(repo, Reading()), utc()
-    down_to = before.newest or w.since
+    down_to, first = before.newest or w.since, not before.at
     d = ask(repo, "licenseInfo{spdxId}defaultBranchRef{target{oid}}")
-    now = Reading(began, d["defaultBranchRef"]["target"]["oid"], (d["licenseInfo"] or {}).get("spdxId") or "none", requests(w, book, repo, down_to, not before.at))
+    now = Reading(began, d["defaultBranchRef"]["target"]["oid"], (d["licenseInfo"] or {}).get("spdxId") or "none", requests(w, book, repo, down_to, first))
     book.readings[repo] = replace(now, at="", failed="not read to its end")
     commits(w, book, repo)
     branches(w, book, repo, repo)
-    issues(w, book, repo, down_to)
+    issues(w, book, repo, down_to, first)
     book.readings[repo] = now
 
 

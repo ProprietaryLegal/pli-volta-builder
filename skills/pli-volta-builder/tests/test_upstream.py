@@ -51,12 +51,13 @@ class Upstream(unittest.TestCase):
         said = self.do("upstream.py", "sweep")
         found = rows(said)
         self.assertEqual({n for n in MISSED if f"{ENGINE}#{n}" not in found}, set())
-        self.assertLessEqual({f"{ENGINE}#2177", f"{ENGINE}#2351"}, found, "issues with figures for this model")
+        self.assertLessEqual({f"{ENGINE}#2177", f"{ENGINE}#2351", f"{ENGINE}#1709"}, found, "issues with figures for this model, also where the unit stands in the head of a table")
+        self.assertIn(f"{ENGINE}#2007", found, "an open issue with a figure, older than our base")
         self.assertLessEqual({"Jozkah/1Cat-vLLM:up/glimmer-two-part", "Jozkah/1Cat-vLLM:up/copy-slots"}, found, "branches that are no pull request")
         self.assertIn(f"{ENGINE}#1842", found, "open since long before our base")
         self.assertNotIn("Jozkah/1Cat-vLLM:up/glimmer-one-head", found, "the branch of 2341, once is enough")
-        for other in (f"{ENGINE}#2242", f"{ENGINE}#2302", f"{ENGINE}#2317", "plus1998/1CatRT:main"):
-            self.assertNotIn(other, found, "in our base already, another card's kernel, no word of the model, nothing of its own")
+        for other in (f"{ENGINE}#2242", f"{ENGINE}#2302", f"{ENGINE}#2317", f"{ENGINE}#2003", "plus1998/1CatRT:main"):
+            self.assertNotIn(other, found, "in our base already, another card's kernel, no word of the model, an issue without a figure, nothing of its own")
         kinds = re.findall(r"(?m)^  \S+  (model|shared|unseen), ", said)
         self.assertEqual(kinds, sorted(kinds), "what names the model stands first")
         self.assertRegex(self.do("upstream.py", "table"), rf"(?m)^\| {ENGINE}#2341 at 20ffa221b0 .*\| \*\*open\*\* \|")
@@ -102,6 +103,11 @@ class Upstream(unittest.TestCase):
             self.assertIn("INCONCLUSIVE", self.do("upstream.py", "check", want=3))
         self.env["PATH"] = str(self.home)   # no gh at all
         self.assertIn("there is no gh here", self.do("upstream.py", "sweep", want=3))
+
+    def test_a_name_of_digits_is_asked_for_as_a_name(self) -> None:
+        good = json.loads((self.home / "upstream.json").read_text())
+        (self.home / "upstream.json").write_text(json.dumps(good | {"repositories": {"1CatAI/123": []}}))
+        self.assertIn("Could not resolve to a Repository with the name '1CatAI/123'", self.do("upstream.py", "sweep", want=3))
 
     def test_a_fork_that_was_taken_away_is_no_hindrance(self) -> None:
         self.github(lambda d: d["answers"].update({"plus1998/1CatRT refs": {"error": "gh: Could not resolve to a Repository with the name 'plus1998/1CatRT'."}}))

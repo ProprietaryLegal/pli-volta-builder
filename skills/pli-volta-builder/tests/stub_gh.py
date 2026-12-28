@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A stand-in for `gh`: it plays recorded answers of GitHub (the variable RECORDED_GITHUB names the file) and sends nothing anywhere.
 
-It knows the two ways scripts/upstream.py asks: `gh api graphql -f query=... -F owner=... -F name=... [-F after=...]` and `gh api repos/...`.
+It knows the two ways scripts/upstream.py asks: `gh api graphql -f query=... -f owner=... -f name=... [-f after=...]` and `gh api repos/...`.
+As the real one does it makes a number of digits that are given with -F, and then GitHub refuses the question.
 What was not recorded it does not know: it says what GitHub says of something that is not there, and ends with 1. `put` sets it up for a test."""
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ import sys
 from pathlib import Path
 
 RECORDED = Path(__file__).with_name("recorded_github.json")
-ASKED = r"pullRequests\([^)]*states:OPEN|pullRequests|pullRequest\(number:\d+|history|refs|issues|licenseInfo"
+ASKED = r"(?:pullRequests|issues)\([^)]*states:OPEN|pullRequests|pullRequest\(number:\d+|history|refs|issues|licenseInfo"
 
 
 def key(words: list[str]) -> str:
@@ -22,7 +23,7 @@ def key(words: list[str]) -> str:
         return words[1]
     given = dict(w.split("=", 1) for w in words[2:] if "=" in w)
     what = re.search(ASKED, given["query"])[0]
-    what = "open pullRequests" if "states" in what else what.replace("(number:", " ")
+    what = f"open {what.split('(')[0]}" if "states" in what else what.replace("(number:", " ")
     return " ".join([f"{given['owner']}/{given['name']}", what, *([given["after"]] if "after" in given else [])])
 
 
@@ -35,6 +36,9 @@ def put(folder: Path, recorded: Path = RECORDED) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    for flag, word in zip(sys.argv, sys.argv[1:]):
+        if flag == "-F" and re.fullmatch(r"\w+=(\d+|true|false|null)", word):
+            sys.exit(f"gh: Variable ${word.split('=')[0]} of type String! was provided invalid value")
     answer = json.loads(Path(os.environ["RECORDED_GITHUB"]).read_text())["answers"].get(key(sys.argv[1:]), {"error": "gh: Not Found (HTTP 404)"})
     if "error" in answer:
         sys.exit(answer["error"])

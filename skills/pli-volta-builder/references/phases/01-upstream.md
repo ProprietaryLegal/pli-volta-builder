@@ -39,9 +39,9 @@ is planned. No question about what a card can do is answered from first principl
 5. **A better figure than ours,** anywhere, for this model on these cards: the first row of `IDEAS.md` is why. Compare
    settings, commit, power, kind of text and number of chats, and take what explains the difference.
 6. **Read by hand what no tool reads for you,** and go wide: the comments and reviews under the pull requests that
-   matter, the model's and the drafter's pages, the vendor's developer forums, community forums and those in other
-   languages, people known for this hardware, whole engines that could replace this one, sibling builds' lists of what
-   failed. Then the hub's front page and research index, `../volta-facts.md`, and the published PLI builds closest to
+   matter, branches that name the model and are older than your engine's commit, the model's and the drafter's pages, the
+   vendor's developer forums, community forums and those in other languages, people known for this hardware, whole
+   engines that could replace this one, sibling builds' lists of what failed. Then the hub's front page and research index, `../volta-facts.md`, and the published PLI builds closest to
    your case with their credits.
 7. From recipes for other hardware take ideas only, each with the assumption about the hardware that would have to hold
    on yours.
