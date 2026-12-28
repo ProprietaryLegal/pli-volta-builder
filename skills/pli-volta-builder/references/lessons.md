@@ -1,7 +1,7 @@
 # Lessons: what failed, and what each taught
 
 Told generically. Every lesson happened in the campaigns that built DeepSeek-V4.1-Flash servers on Tesla V100 cards
-(Volta sPLIt, Volta Max uPLIft and DeepSeek Honeypot V-8 on eight cards in two stages, DeepSeek Honeypot V-12 on twelve in
+(Volta sPLIt, Volta Max uPLIft and DeepSeek Megaspeed Honeypot V-8 on eight cards in two stages, DeepSeek Megaspeed Honeypot V-12 on twelve in
 three), or in the build it names, unless it says UPSTREAM. Figures are MEASURED on those servers unless labelled. Read this before you design a
 harness or a window; each lesson is already encoded in a rule (`standing-rules.md`) or a script.
 
@@ -239,12 +239,12 @@ From the PLI Labs public repositories; each step links to its record.
    at the higher precision, the less-used read from host memory. Taught: an exact layout that is slow is still
    valuable as the quality reference for the faster ones.
 7. **More cards**
-   ([DeepSeek Honeypot V-12](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4):
+   ([DeepSeek Megaspeed Honeypot V-12](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4):
    twelve V100s in three stages, every expert at the higher precision on the cards). Taught: when the answer to "does
    not fit" is more memory, a deeper pipeline brings its own correctness work (the scheduling lesson above) and its
    own time budget.
 8. **A new model version, and its engine carried back**
-   ([DeepSeek Honeypot V-8](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4)):
+   ([DeepSeek Megaspeed Honeypot V-8](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4)):
    the twelve-card engine for DeepSeek-V4.1-Flash-1214 on eight cards, at first with a 2.8-bit community pack of the
    experts. Taught: a kernel for the exact row count of a drafted step (six) was the largest gain (+22 % writing), and
    most of the settings carried over.

@@ -103,7 +103,7 @@ are in `volta-facts.md`, "What a launch, a load and a wait cost".
   second `__launch_bounds__` argument) instead of guessing: more blocks hide memory latency until registers run out.
 - For low-bit weights at decode row counts: decode the weights in registers into FP16 fragments, prepack the weights
   once into fragment order (the v100-skinny design), keep no persistent FP16 copy, and dispatch by row count (a kernel
-  that wins at 1 to 8 rows can lose at 32). Decode by arithmetic, not by table: on DeepSeek Honeypot V-8 a lookup took
+  that wins at 1 to 8 rows can lose at 32). Decode by arithmetic, not by table: on DeepSeek Megaspeed Honeypot V-8 a lookup took
   1,722 microseconds a layer against 240.
 - Without `cp.async`, load the next tile into registers during the current multiply and store it after the barrier.
 - A variable set only under a condition stays alive round the whole loop; give it a value on both paths. Avoid 64-bit

@@ -1,5 +1,7 @@
 # PLI Volta Builder
 
+![PLI Volta Builder: new models on old cards. An agent skill for Claude Code and Codex](https://raw.githubusercontent.com/ProprietaryLegal/ProprietaryLegal/main/assets/builder.png)
+
 **An agent skill that puts a large language model on old NVIDIA cards and then makes it fast.** You own the cards; an
 agent (Claude Code, Codex, or another one that reads `SKILL.md`) does the engineering: what fits, how to split it, the
 first launch, tests that catch a wrong answer, kernels for the card, a campaign with many builders at once, one honest
@@ -270,8 +272,8 @@ it, with its number and its conditions.
 - [Volta sPLIt](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017): eight V100s, two stages.
 - [Volta Max uPLIft](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4): eight V100s, as much routed work as fits at NVFP4.
 - [Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100): eight V100s, every routed expert at NVFP4, the less-used from host memory.
-- [DeepSeek Honeypot V-12](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4): twelve V100s, three stages, every routed expert at NVFP4 on the cards.
-- [DeepSeek Honeypot V-8](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4): eight V100s, two stages, all routed experts on the cards: nearly half in the model's own 4-bit form, the others in EXL3 at 2.4 bits a weight on average. The build of the staged campaign.
+- [DeepSeek Megaspeed Honeypot V-12](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4): twelve V100s, three stages, every routed expert at NVFP4 on the cards.
+- [DeepSeek Megaspeed Honeypot V-8](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4): eight V100s, two stages, all routed experts on the cards: nearly half in the model's own 4-bit form, the others in EXL3 at 2.4 bits a weight on average. The build of the staged campaign.
 
 Credits: [CREDITS.md](CREDITS.md). Licence: Apache-2.0 ([LICENSE](LICENSE)).
 
