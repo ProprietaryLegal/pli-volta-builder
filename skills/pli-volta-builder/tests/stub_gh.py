@@ -3,7 +3,8 @@
 
 It knows the two ways scripts/upstream.py asks: `gh api graphql -f query=... -f owner=... -f name=... [-f after=...]` and `gh api repos/...`.
 As the real one does it makes a number of digits that are given with -F, and then GitHub refuses the question.
-What was not recorded it does not know: it says what GitHub says of something that is not there, and ends with 1. `put` sets it up for a test."""
+What was not recorded it does not know: it says what GitHub says of something that is not there, and ends with 1. `put` sets it up for a test.
+With MEET_AT=FOLDER it answers only once two repositories are being asked about at the same time."""
 from __future__ import annotations
 
 import json
@@ -11,6 +12,7 @@ import os
 import re
 import shlex
 import sys
+import time
 from pathlib import Path
 
 RECORDED = Path(__file__).with_name("recorded_github.json")
@@ -39,6 +41,13 @@ if __name__ == "__main__":
     for flag, word in zip(sys.argv, sys.argv[1:]):
         if flag == "-F" and re.fullmatch(r"\w+=(\d+|true|false|null)", word):
             sys.exit(f"gh: Variable ${word.split('=')[0]} of type String! was provided invalid value")
+    if folder := os.environ.get("MEET_AT"):
+        (Path(folder) / "_".join(re.sub(r"^repos/", "", key(sys.argv[1:])).split(" ")[0].split("/")[:2])).touch()
+        end = time.monotonic() + 10
+        while len(os.listdir(folder)) < 2:
+            if time.monotonic() > end:
+                sys.exit("gh: nobody asked about another repository meanwhile")
+            time.sleep(0.01)
     answer = json.loads(Path(os.environ["RECORDED_GITHUB"]).read_text())["answers"].get(key(sys.argv[1:]), {"error": "gh: Not Found (HTTP 404)"})
     if "error" in answer:
         sys.exit(answer["error"])

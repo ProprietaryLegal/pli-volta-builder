@@ -32,6 +32,8 @@ what the others change. Read `switches.json` and the joined engine at `<commit>`
 5. Card memory: the sum on the fullest card, and what is taken only later (a longer chat, a first use).
 6. What happens at stop, at a second stop signal while the first is being served, at a caller that hangs up, at a
    second start?
+7. Is it code you would sign ("Code you would sign" in `references/taking-over.md`)? Name what is dead, there twice, or
+   without one owner, and any piece that was copied from elsewhere and fits this build badly.
 
 Give each finding with file and line, and what one would see in the log if it happened. "Would refuse to start" comes
 first.

@@ -14,13 +14,15 @@ https://github.com/ProprietaryLegal/volta-v100-research.
 ## Before anything of our own: what others have
 
 **Nothing of our own is built before what others have for this model on these cards is (1) swept and written down, (2)
-taken in and tried, (3) measured here. Only what is left over gets a builder.** This binds every session and every
-order, also "optimize it", "kernel by kernel" and "ten agents on it": the first act is the sweep, not a brief.
+taken in and tried, (3) measured here, (4) improved. A builder takes over first; only what is left is built from nothing.**
+This binds every session and every order, also "optimize it", "kernel by kernel" and "ten agents on it": the first act is
+the sweep, not a brief.
 
 - **Sweep:** `upstream.py sweep` reads the repositories on the build's list (`templates/upstream.json`): pull requests of
   every state, branches, commits, issues with figures, and the forks of whoever works on this model.
-- **Judge:** every row gets a verdict with a reason, `in` only with what it gave here. What fits goes in before any idea
-  of ours.
+- **Judge:** every row gets a verdict with a reason. `in` waits until it is taken in, measured here, **and improved, not
+  only copied**: reviewed first, then faster or simpler than its source, in code you would sign
+  (`references/taking-over.md`; the same for what comes from a sibling build). Until then it is `later`.
 - **Again, every time:** before each new builder's brief and before the formal bench. Upstream moves by the hour, and a
   row whose commit has moved is open again. `campaign.py builder` refuses until `upstream.py check` passes.
 - **Somebody reports a better figure** for this model on these cards? To find out why is the first idea on the list.
@@ -75,7 +77,7 @@ Read a phase's page before doing it; it says what to collect, what to write, and
 **Many ideas, mostly kernels or exact changes: the staged campaign** (`references/staged-campaign.md`; read it whole
 before the first builder starts).
 
-1. **Take in, then collect.** What others have goes in first (above). Then every idea that is left: the build's own
+1. **Take in, improve, then collect.** What others have goes in first (above). Then every idea that is left: the build's own
    list, each sibling build's list with the fate of every row, the profile; size each in seconds of the users' typical
    task.
 2. **Fan out:** stop benchmarking; one builder, one idea, one worktree, one switch; every free card works, through one
@@ -83,7 +85,7 @@ before the first builder starts).
 3. **Prove each switch alone** on one card: rule before data, the same bytes (or an error no larger than today's),
    kernels broken on purpose are caught, checkers clean, faster in every lap in a whole replayed layer.
 4. **Merge at once** into one list (`take_delivery.py`, `switches.py`). No launch for a single switch. Somebody who
-   built none of it reads the joined engine; rehearse on a frozen copy.
+   built none of it reads the joined engine, for faults and for the quality of the code; rehearse on a frozen copy.
 5. **Launch everything together,** each list tried without a card before. First only what moves the last bit, then
    everything: equal answers show that the exact switches keep their promise; `switches.py halve` finds a culprit.
    Then every place filled, scores, server checks, restart, and the package as a stranger starts it.

@@ -5,7 +5,7 @@
   campaign.py builder NAME ...          a place for each builder: worktrees/NAME beside the engine (branch exp/NAME, from the engine as it is
                                         merged now) and builders/NAME beside the settings, with RULE.md, DELIVERY.json and PROGRESS.md to fill in.
                                         What is there already stays as it is. REFUSED while `upstream.py check` does not pass: nothing of our
-                                        own is built before what others have is swept, taken in and measured
+                                        own is built before what others have is swept, taken in, measured and improved
   campaign.py --self-test
 `builder` and the self-test need git.
 

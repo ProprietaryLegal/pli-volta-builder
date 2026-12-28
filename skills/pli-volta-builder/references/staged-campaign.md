@@ -22,7 +22,7 @@ everything · 6 The formal bench · 7 Publish · 8 The next build · How small i
 | Stage | It ends when | Tools and templates |
 |---|---|---|
 | 0 Ground rules | the owner's standing permissions are written, the cards are healthy, the door stands | `cards.py setup`, `healthy`; `templates/campaign.json`, `ORDERS.md` |
-| 1 Take in, then collect | what others have is in, or judged with a reason; then every idea of our own has a row with its size in seconds of the user's task | `upstream.py`, `templates/upstream.json`, `IDEAS.md`, `workload-weighting.md` |
+| 1 Take in, then collect | what others have is in and improved, or judged with a reason; then every idea of our own has a row with its size in seconds of the user's task | `upstream.py`, `templates/upstream.json`, `IDEAS.md`, `workload-weighting.md` |
 | 2 Fan out | no idea waits while a card is idle | `templates/LANE-BRIEF.md`, `KERNEL-BRIEF.md`; `cards.py watch` |
 | 3 Prove alone | each switch is delivered, or closed with its numbers | `templates/RULE.md`, `DELIVERY.json`; `make_broken.py`, `kernel_judge.py`, `speed_band.py laps` |
 | 4 Merge | one list of everything that is on; read by somebody who built none of it; rehearsed without cards | `take_delivery.py`, `switches.py`, `frozen_test.sh`, `suite.py` |
@@ -56,8 +56,9 @@ everything · 6 The formal bench · 7 Publish · 8 The next build · How small i
 **1a. Sweep** (`phases/01-upstream.md`): `upstream.py sweep`, and a verdict for every row. By the owner session itself, in
 the first hour; it is reading, no builder and no card.
 
-**1b. Take in.** What fits goes into the one engine, largest first, and is measured there: the same answers, old and new
-in laps. If the owner has named builders, these are their first tasks. Only then is it clear what is left to build.
+**1b. Take in, and improve.** What fits goes into the one engine, largest first, and is measured there: the same answers,
+old and new in laps; then it is made better than its source (`taking-over.md`). If the owner has named builders, these are
+their first tasks. Only then is it clear what is left to build.
 
 **1c. Our own ideas.** Fill `IDEAS.md`. Sources, in this order:
 
@@ -166,6 +167,8 @@ The builder does not merge.
   served profile has another? Which switch is on and never reached? Does the start refuse, and after how many minutes?
   In the campaign this page comes from, that reader found that the launch with everything on would have refused its
   own start, and a switch that does nothing until the second start (it prepares itself from what the first run saw).
+  The same reader goes through "Code you would sign" in `taking-over.md`: a dozen builders leave the same helper three times
+  and switches that a later one made useless. What is found goes back to its builder and is repaired before the launch.
 - **Try every launch file without a card** (`switches.py dry`): the engine's own start check runs on each of them,
   also on one with a needed switch left out, which it must refuse; and every kernel library is opened the way a worker
   opens it. What a switch needs comes from the engine's own refusals, a line for each (over seventy in our campaign,
@@ -284,8 +287,7 @@ next build to the front of `builds` in the settings, and write the handover. The
 
 ## How small it can be
 
-One person, one card, three ideas: keep the order, drop the crowd. The sweep, for it takes a minute and may be all that
-is needed; the list with sizes; one switch at a time through
+One person, one card, three ideas: keep the order, drop the crowd. The sweep, for it may be all that is needed; the list with sizes; one switch at a time through
 stage 3; merged when proven; one launch with all of them; the pair; a bench. The door is still worth having: it knows
 how to end a test without hurting the card. With an engine that runs on one card the launch itself is short, but even
 then prove the switch in laps first: the launch cannot show 1 %.

@@ -16,8 +16,8 @@ Checked <date> against the primary sources named on each line. Labels: MEASURED,
 UNVERIFIED (check before relying on it).
 
 **Rule: what others have comes first.** Before every plan, helper brief and builder, and before the bench:
-`upstream.py sweep`, a verdict for every row, `upstream.py check` (list: `<campaign>/upstream.json`). What fits is taken in
-and measured before anything of our own is built. Every plan row, window arm and helper brief names the rows it touches:
+`upstream.py sweep`, a verdict for every row, `upstream.py check` (list: `<campaign>/upstream.json`). What fits is taken in,
+measured and improved before anything of our own is built. Every plan row, window arm and helper brief names the rows it touches:
 adopted, partly, not, or duplicates (naming our patch). Never answer a capability question from first principles without
 reading this section.
 
