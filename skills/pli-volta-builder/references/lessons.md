@@ -1,7 +1,7 @@
 # Lessons: what failed, and what each taught
 
 Told generically. Every lesson happened in the campaigns that built DeepSeek-V4.1-Flash servers on Tesla V100 cards
-(Volta sPLIt, Volta Max uPLIft and Volta 8X AmPLIfy on eight cards in two stages, Volta 12X AmPLIfy on twelve in
+(Volta sPLIt, Volta Max uPLIft and DeepSeek Honeypot 8X on eight cards in two stages, DeepSeek Honeypot 12X on twelve in
 three), or in the build it names, unless it says UPSTREAM. Figures are MEASURED on those servers unless labelled. Read this before you design a
 harness or a window; each lesson is already encoded in a rule (`standing-rules.md`) or a script.
 
@@ -223,7 +223,7 @@ From the PLI Labs public repositories; each step links to its record.
    hardware faults under this load (PCIe completion-timeout resets, memory errors that stopped at a lower memory
    speed), so the hardware phase is not optional.
 4. **Moving when upstream moves**
-   ([Volta sPLIt](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4/tree/volta-split-1017):
+   ([Volta sPLIt](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017):
    1Cat-vLLM's own complete package for the model, #1277, ported to two stages; the engine the later builds descend
    from). Taught: when the fork ships a complete package for your model, porting it can be worth more than any lever
    on the engine you were tuning; re-check for that at every research pass.
@@ -237,12 +237,12 @@ From the PLI Labs public repositories; each step links to its record.
    at the higher precision, the less-used read from host memory. Taught: an exact layout that is slow is still
    valuable as the quality reference for the faster ones.
 7. **More cards**
-   ([Volta 12X AmPLIfy](https://github.com/ProprietaryLegal/Volta-12X-AmPLIfy-DeepSeek-V4.1-Flash-1214-NVFP4-12xV100-SXM2-PP3xTP4):
+   ([DeepSeek Honeypot 12X](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4):
    twelve V100s in three stages, every expert at the higher precision on the cards). Taught: when the answer to "does
    not fit" is more memory, a deeper pipeline brings its own correctness work (the scheduling lesson above) and its
    own time budget.
 8. **A new model version, and its engine carried back**
-   ([Volta 8X AmPLIfy](https://github.com/ProprietaryLegal/Volta-8X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-8xV100-SXM2-PP2xTP4)):
+   ([DeepSeek Honeypot 8X](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4)):
    the twelve-card engine for DeepSeek-V4.1-Flash-1214 on eight cards, at first with a 2.8-bit community pack of the
    experts. Taught: a kernel for the exact row count of a drafted step (six) was the largest gain (+22 % writing), and
    most of the settings carried over.
