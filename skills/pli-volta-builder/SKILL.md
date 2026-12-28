@@ -14,16 +14,15 @@ https://github.com/ProprietaryLegal/volta-v100-research.
 ## Before anything of our own: what others have
 
 **Nothing of our own is built before what others have for this model on these cards is (1) swept and written down, (2)
-taken in and tried, (3) measured here, (4) improved. Only what is left over gets a builder.** This binds every session and every
-order, also "optimize it", "kernel by kernel" and "ten agents on it": the first act is the sweep, not a brief.
+taken in and tried, (3) measured here, (4) improved. A builder takes over first; only what is left is built from nothing.**
+This binds every session and every order, also "optimize it", "kernel by kernel" and "ten agents on it": the first act is
+the sweep, not a brief.
 
 - **Sweep:** `upstream.py sweep` reads the repositories on the build's list (`templates/upstream.json`): pull requests of
   every state, branches, commits, issues with figures, and the forks of whoever works on this model.
-- **Judge:** every row gets a verdict with a reason, `in` only with what it gave here. What fits goes in before any idea
-  of ours.
-- **Improve it, do not only copy it.** Read what you take as a reviewer who did not write it, bring over the form that is
-  right on these cards, then make it faster or simpler than its source, in code you would sign:
-  `references/taking-over.md`. The same for what comes from a sibling build.
+- **Judge:** every row gets a verdict with a reason. `in` waits until it is taken in, measured here, **and improved, not
+  only copied**: reviewed first, then faster or simpler than its source, in code you would sign
+  (`references/taking-over.md`; the same for what comes from a sibling build). Until then it is `later`.
 - **Again, every time:** before each new builder's brief and before the formal bench. Upstream moves by the hour, and a
   row whose commit has moved is open again. `campaign.py builder` refuses until `upstream.py check` passes.
 - **Somebody reports a better figure** for this model on these cards? To find out why is the first idea on the list.

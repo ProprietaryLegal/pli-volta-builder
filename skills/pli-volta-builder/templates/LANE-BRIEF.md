@@ -11,7 +11,7 @@ this brief and the common orders differ, the common orders hold unless this brie
 
 **Nearest work of others** (a blank here, and there is no task): <repository#number at commit, or "none">; swept <date -u>
 up to <commit> of <engine>, `upstream.py check` passed; what theirs gave here: <MEASURED ..., or why it cannot run here>;
-ours is still needed because <...>. <Or: the task *is* to take it in and measure it.>
+ours is still needed because <...>. <Or: the task *is* to take it over: bring it in, measure it, improve it.>
 
 ## What you may touch
 - Read: <paths>. Write: only <your folder> and your branch `<exp/NAME-slug>` in your own worktree `<path>`, from

@@ -14,8 +14,11 @@ Like code quality". Until now the skill said to sweep, take in and measure, and 
 - It is in the first section of `SKILL.md`, in phase 1, in stages 1 and 4 of the campaign, in the common orders and in the briefs for builders,
   kernels and reviewers. The reader of the joined engine looks at the code's quality now, not only for faults.
 - `references/requests.md`: what to do with "do not only copy the others, improve on it" and "is that good code?".
+- The verdict `in` waits until the change is taken in, measured **and improved**; until then the row is `later`.
 - **`upstream.py sweep` reads eight repositories side by side.** Nine of them one after the other had not come to their end after a quarter of an
   hour, and the two largest stood last. Each reading works on its own copy, so that one that fails takes nothing from the others.
+- **A branch could be missing without a word:** when its last commit was also the head of a request elsewhere on the list that is not ours by its
+  files. It is shown now. And a commit that a request and a branch show is asked about once, whichever was read first.
 
 ## 0.4.0 (2026-12-28)
 

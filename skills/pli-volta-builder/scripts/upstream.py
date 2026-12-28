@@ -3,8 +3,8 @@
 
   upstream.py sweep                  reads every repository on the list for what is new since the last reading, and prints what is not judged
   upstream.py judge ID[,ID...] WORD "why" [--at COMMIT]
-                                     in     taken in and measured here (what it gave)       have   ours does the same already (which switch)
-                                     no     does not fit this build (a reason to check)     later  fits and is not in yet (what it waits for)
+                                     in     taken in, measured here and improved (what that gave)   have   ours does the same already (which switch)
+                                     no     does not fit this build (a reason to check)             later  fits and is not in yet (what it waits for)
                                      --at   the commit that was taken, when it is not the one the row stands at now
   upstream.py check [--hours N]      may a builder start? Only when each repository was read within N hours (2) and every row is judged
   upstream.py table                  all of it as a page, and what is not ours, by where its files lie
@@ -116,11 +116,17 @@ class Book:
         return Book(self.file, dict(self.readings), dict(self.rows))
 
     def take(self, part: Book, before: Book) -> None:
-        """The rows that `part`, a copy made of `before`, has read since. A branch whose tip another reading brought in meanwhile is there once."""
-        heads = {r.head for r in self.rows.values()}
-        for name, row in part.rows.items():
-            if before.rows.get(name) is not row and (row.kind != "branch" or name in self.rows or row.head not in heads):
-                self.rows[name] = row
+        """The rows that `part`, a copy made of `before`, has read since."""
+        self.rows.update({n: r for n, r in part.rows.items() if before.rows.get(n) is not r})
+
+    def once(self) -> None:
+        """A commit that a request or another branch shows is not asked about twice: the branch without a verdict goes."""
+        shown = {r.head for r in self.rows.values() if r.touches and (r.kind != "branch" or r.verdict)}
+        for name, r in list(self.rows.items()):
+            if r.kind == "branch" and r.touches and not r.verdict:
+                if r.head in shown:
+                    del self.rows[name]
+                shown.add(r.head)
 
     def save(self) -> None:
         write_whole(self.file, json.dumps({"readings": {n: asdict(r) for n, r in self.readings.items()}, "rows": {n: asdict(r) for n, r in self.rows.items()}}, indent=1) + "\n")
@@ -238,7 +244,7 @@ def branches(w: Watch, book: Book, repo: str, parent: str) -> None:
     main = book.readings[parent].to
     for x in nodes(repo, 'refs(refPrefix:"refs/heads/",first:100)', "name target{oid ... on Commit{committedDate messageHeadline author{user{login}}}}"):
         name, tip = f"{repo}:{x['name']}", x["target"]
-        if tip["committedDate"] < w.since or tip["oid"] == main or any(r.head == tip["oid"] for r in book.rows.values()):
+        if tip["committedDate"] < w.since or tip["oid"] == main or any(r.head == tip["oid"] and (r.touches or n == name) for n, r in book.rows.items()):
             continue                                  # older than our base, or a row already: a pull request, or this branch as it was
         try:
             own = gh(f"repos/{repo}/compare/{main}...{tip['oid']}")
@@ -315,6 +321,8 @@ def sweep(w: Watch, book: Book) -> int:
         list(pool.map(lambda repo: one(repo, lambda part: read_listed(w, part, repo)), w.repositories))
         theirs = [(repo, parent) for repo, parent in sorted(forks(w, book).items()) if not book.readings[parent].failed]
         list(pool.map(lambda x: one(x[0], lambda part: read_fork(w, part, *x)), theirs))
+    book.once()
+    book.save()
     left = show(w, book)
     if failed:
         print(f"INCONCLUSIVE: {failed} not read; what is new there nobody knows")

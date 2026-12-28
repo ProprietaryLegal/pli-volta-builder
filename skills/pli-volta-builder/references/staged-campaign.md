@@ -22,7 +22,7 @@ everything · 6 The formal bench · 7 Publish · 8 The next build · How small i
 | Stage | It ends when | Tools and templates |
 |---|---|---|
 | 0 Ground rules | the owner's standing permissions are written, the cards are healthy, the door stands | `cards.py setup`, `healthy`; `templates/campaign.json`, `ORDERS.md` |
-| 1 Take in, then collect | what others have is in, or judged with a reason; then every idea of our own has a row with its size in seconds of the user's task | `upstream.py`, `templates/upstream.json`, `IDEAS.md`, `workload-weighting.md` |
+| 1 Take in, then collect | what others have is in and improved, or judged with a reason; then every idea of our own has a row with its size in seconds of the user's task | `upstream.py`, `templates/upstream.json`, `IDEAS.md`, `workload-weighting.md` |
 | 2 Fan out | no idea waits while a card is idle | `templates/LANE-BRIEF.md`, `KERNEL-BRIEF.md`; `cards.py watch` |
 | 3 Prove alone | each switch is delivered, or closed with its numbers | `templates/RULE.md`, `DELIVERY.json`; `make_broken.py`, `kernel_judge.py`, `speed_band.py laps` |
 | 4 Merge | one list of everything that is on; read by somebody who built none of it; rehearsed without cards | `take_delivery.py`, `switches.py`, `frozen_test.sh`, `suite.py` |
@@ -287,8 +287,7 @@ next build to the front of `builds` in the settings, and write the handover. The
 
 ## How small it can be
 
-One person, one card, three ideas: keep the order, drop the crowd. The sweep, for it takes a minute and may be all that
-is needed; the list with sizes; one switch at a time through
+One person, one card, three ideas: keep the order, drop the crowd. The sweep, for it may be all that is needed; the list with sizes; one switch at a time through
 stage 3; merged when proven; one launch with all of them; the pair; a bench. The door is still worth having: it knows
 how to end a test without hurting the card. With an engine that runs on one card the launch itself is short, but even
 then prove the switch in laps first: the launch cannot show 1 %.

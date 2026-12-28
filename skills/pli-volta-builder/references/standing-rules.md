@@ -52,7 +52,7 @@ this skill comes from set it after watching the work. The failures behind the ru
 ## Evidence
 
 9. **Upstream first, and again before every builder.** Nothing of our own is built before what others have is swept,
-   taken in and measured (`phases/01-upstream.md`); no capability question is answered from first principles. *Why:*
+   taken in, measured and improved (`phases/01-upstream.md`, `taking-over.md`); no capability question is answered from first principles. *Why:*
    "Would FP4 help on V100?" was once answered "no" that way while an upstream kernel ran NVFP4 at 77 % of the measured
    read ceiling on that very card; and a build that swept only once, at its start, wrote again what others had opened
    ("Kernels built that others had already" in `lessons.md`).

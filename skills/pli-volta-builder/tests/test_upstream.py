@@ -120,6 +120,30 @@ class Upstream(unittest.TestCase):
         (self.home / "upstream.rows.json").unlink()
         self.assertLessEqual({f"{ENGINE}#{n}" for n in MISSED}, rows(self.do("upstream.py", "sweep", want=3)), "what could be read is kept beside one that could not")
 
+    def test_a_branch_is_shown_once_and_never_lost(self) -> None:
+        """Its tip may be the head of a request in another repository on the list: of one that is not ours by its files, and of one that is."""
+        branch = "Jozkah/1Cat-vLLM:up/copy-slots"
+        tip = next(x["target"]["oid"] for x in json.loads(stub_gh.RECORDED.read_text())["answers"]["Jozkah/1Cat-vLLM refs"]["data"]["repository"]["refs"]["nodes"] if x["name"] == "up/copy-slots")
+        whole = {"pageInfo": {"hasNextPage": False, "endCursor": None}}
+
+        def other(title: str):
+            request = {"number": 7, "title": title, "state": "OPEN", "updatedAt": "2026-12-28T06:00:00Z", "mergedAt": None, "headRefOid": tip, "headRefName": "slots", "author": {"login": "x"},
+                       "headRepository": {"nameWithOwner": "x/other"}, "files": {"totalCount": 1, "nodes": [{"path": "docs/slots.md"}]}}
+            empty = {"data": {"repository": {"issues": whole | {"nodes": []}, "refs": whole | {"nodes": []}}}}
+            return {"x/other licenseInfo": {"data": {"repository": {"licenseInfo": None, "defaultBranchRef": {"target": {"oid": "f" * 40}}}}},
+                    **{f"x/other {k}": {"data": {"repository": {"pullRequests": whole | {"nodes": [request]}}}} for k in ("pullRequests", "open pullRequests")},
+                    "x/other history": {"data": {"repository": {"defaultBranchRef": {"target": {"history": whole | {"nodes": []}}}}}},
+                    **{f"x/other {k}": empty | {"data": {"repository": {k.split()[-1]: whole | {"nodes": []}}}} for k in ("refs", "issues", "open issues")}}
+        good = json.loads((self.home / "upstream.json").read_text())
+        both = json.dumps(good | {"repositories": {**good["repositories"], "x/other": []}})
+        (self.home / "upstream.json").write_text(both)
+        self.github(lambda d: d["answers"].update(other("copy slots")))
+        self.assertIn(branch, rows(self.do("upstream.py", "sweep")), "the request with the same tip is not ours, so nobody would see this branch")
+        self.github(lambda d: d["answers"].update(other("glimmer: copy slots")))
+        found = rows(self.do("upstream.py", "sweep"))
+        self.assertIn("x/other#7", found)
+        self.assertNotIn(branch, found, "read before the request that now shows the same commit: once is enough")
+
     def test_a_name_of_digits_is_asked_for_as_a_name(self) -> None:
         good = json.loads((self.home / "upstream.json").read_text())
         (self.home / "upstream.json").write_text(json.dumps(good | {"repositories": {"1CatAI/123": []}}))
