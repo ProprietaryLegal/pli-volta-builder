@@ -3,6 +3,10 @@
 What changed for somebody who uses the skill. The version stands in `.claude-plugin/plugin.json`; `./install.sh --check` shows which one is
 installed.
 
+## 0.5.2 (2026-12-28)
+
+Two engines more to read before a kernel of one's own, lapilli-v100 and basalt, and two traps from the first. The DeepSeek builds have their new names.
+
 ## 0.5.1 (2026-12-28)
 
 - **`cards.py quiet on --nobody`:** for a launch whose driver starts the server itself. `quiet on` lets the `--timed` runs of its own build in, and

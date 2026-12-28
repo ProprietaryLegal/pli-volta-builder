@@ -32,6 +32,9 @@ section 0 with the date.
   operands. On Volta a low-bit format pays by cutting the BYTES read at decode-sized row counts, not by faster math.
   "FP4 cannot help on V100" is wrong: an NVFP4 W4A16 kernel ran at 679.5 GB/s, 77 % of the read ceiling, at one row
   (UPSTREAM, v100-skinny QPN2, `results/kernel_matched_20260819.csv`).
+- Two traps in a kernel's inner loop (UPSTREAM, [lapilli-v100](https://github.com/chris83-dev/lapilli-v100), `docs/v100.md`): 32 lanes that read codes
+  64 bytes apart meet on 8 of shared memory's 32 banks; an array indexed in a loop that halves its step goes to slow local
+  memory even when unrolled, while a recursion of templates keeps it in registers.
 - No FlashAttention-2 on sm_70 upstream; the Volta forks carry their own attention paths.
 - Toolchain: CUDA 13.0 dropped offline compilation for sm_70 and older (PUBLISHED, CUDA 13.0 release notes): build
   with CUDA 12.x. Check that your PyTorch wheel lists `sm_70`
