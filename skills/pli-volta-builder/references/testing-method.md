@@ -95,7 +95,8 @@ that cleaned up what the real one leaves lying.
 
 ## 5. Speed: bands, ABBA, the same window
 
-- Report ms per decode round beside tok/s: tokens per round vary with the text when a drafter is on.
+- Report ms per decode round beside tok/s: tokens per round vary with the text when a drafter is on. A change that
+  moves the drafter's guesses is judged by the rounds of the same text too (`staged-campaign.md`, stage 5, step 2).
 - **What a launch can show.** The band is the spread of the unchanged build between two runs in the same window
   (`speed_band.py band`). A difference inside it is not shown: no verdict in either direction. On the twelve-card
   build a round repeated within 0.6 % between two launches; in our last bench two runs of a cell differed by 1 to 3 %.

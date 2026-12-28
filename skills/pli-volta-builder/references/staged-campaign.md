@@ -220,6 +220,19 @@ the drive is free before a launch that saves to it.
    Where the name does not come back, read what was said before you look for a fault: the two wrong answers that led
    us here came from a model that had declined to repeat a locker code. Two builds searched forty minutes for a fault
    that was not there.
+   **Switches that move the drafter's guesses** (only with speculative decoding) belong to neither group. They change
+   no greedy word, but much around it: a drawn answer becomes another draw; an answer behind it in the same chat has
+   another prompt; a chat is taken up a few rows elsewhere, because the round before ended elsewhere, and a prompt cut
+   elsewhere rounds otherwise. Our judge took thirteen such answers for faults and went looking for a guilty switch.
+   - *Answers:* start old, new, **only the movers**, new, old. The start in the middle guesses as the new list does,
+     so every answer (drawn ones too), every row where a chat is taken up and every saved byte have to be equal. Of
+     the old list only greedy answers count, with the same prompt and taken up at the same row.
+   - *Speed:* the time of a round is not enough. Count the rounds for the same greedy texts with and without the
+     switch: a hundred answers of 300 words, seven minutes a start. One of ours made a round 0.5 % shorter and cost
+     1.7 % more rounds. It stays only if it saves more time than it costs rounds.
+   - *Its test before the launch:* the guesses of one round hang on each other, and so do rounds from one captured
+     place. Take the error from the spread between captures, not from the number of guesses: ours said 0.2 points
+     where 0.5 was true. What was fitted on some texts is judged on others.
 3. **Room, early and not last:** lay the memory lines of the log beside those of the last launch that passed, then
    fill every place to its longest chat, with memory and heat watched on every card. The line is the owner's. Two
    things make a shortage show at once and not months later with every chat full:

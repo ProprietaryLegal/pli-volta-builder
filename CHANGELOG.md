@@ -3,6 +3,12 @@
 What changed for somebody who uses the skill. The version stands in `.claude-plugin/plugin.json`; `./install.sh --check` shows which one is
 installed.
 
+## 0.5.3 (2026-12-28)
+
+**Switches that move the drafter's guesses** have their own part in stage 5 of the campaign: a start in the middle that guesses alike, counting the
+rounds of the same text and not only the time of a round, and an error taken from the spread between captures. Two rows more on the lessons page say
+what it cost not to know that.
+
 ## 0.5.2 (2026-12-28)
 
 Two engines more to read before a kernel of one's own, lapilli-v100 and basalt, and two traps from the first. The DeepSeek builds have their new names.
