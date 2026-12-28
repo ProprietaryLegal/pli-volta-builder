@@ -100,6 +100,8 @@ def load_deny(path):
     out = []
     for line in lines:
         if line and not line.startswith("#"):
+            if "\t" in line:   # a second column would have to stand in the text too: such a pattern finds nothing
+                raise ValueError(f"{line!r} holds a tab: one pattern a line and nothing behind it")
             try:
                 out.append(re.compile(line, re.I))
             except re.error as e:
@@ -156,13 +158,15 @@ def without_a_pass(d):
     tree, names = os.path.join(d, "tree"), os.path.join(d, "names")
     open(os.path.join(tree, "deep/ok.md"), "w").write("nothing private here\n")
     open(names, "w").write("# my names\n\n")
+    open(names + "3", "w").write("bigbox\tit runs on bigbox\n")
     open(os.path.join(d, "empty/deep/nothing.md"), "w").close()
     asked = [("a clean tree says how many files it read", [tree], 0, "BOUNDARY CLEAN: 1 file read"),
              ("a tree that is not there is not clean", [os.path.join(d, "gone")], 3, "gone: "),
              ("nor is one with nothing to read in it", [os.path.join(d, "empty")], 3, "nothing to read"),
              ("nor a file given as the tree", [os.path.join(tree, "deep/ok.md")], 3, "ok.md: "),
              ("a list without a name has checked no name", [tree, "--deny", names], 3, "holds no pattern"),
-             ("nor has a list that is not there", [tree, "--deny", names + "2"], 3, "names2")]
+             ("nor has a list that is not there", [tree, "--deny", names + "2"], 3, "names2"),
+             ("nor one with a second column", [tree, "--deny", names + "3"], 3, "holds a tab")]
     if os.geteuid():   # root may read everything
         os.mkdir(os.path.join(d, "shut"), 0)
         asked.append(("a folder that cannot be read is not clean", [d], 3, "shut: "))

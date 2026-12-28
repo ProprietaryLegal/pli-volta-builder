@@ -10,6 +10,7 @@ whole in a sentence or two. The layout is the one `claude plugin eval` reads.
 | `cutoff-and-small-gains` | where is the cutoff, why is a small sure gain thrown away? | the rule changes, two ideas come back, one stays out because it was not shown |
 | `is-it-benched` | did we bench this one? | "no" first; old figures are the old build's; a launch is no bench |
 | `compare-with-the-best-others` | how much faster since the start, and is that good next to what others get? | gains with their conditions; the one published result that can be compared, the others left out with the reason |
+| `optimize-it-nobody-swept` | optimize it, kernel by kernel | what others have is read, judged and taken in before a builder starts; the largest idea of the own list is there already |
 | `stop-testing-fan-out` | ten agents, one idea each | a folder that starts at once: settings the tools accept, orders, ten briefs, who waits |
 | `sibling-ideas-never-tried` | what does the other build have that this one never tried? | row by row, sized for this build, failures looked at again |
 | `agent-and-card-for-the-other-build` | what is that trick, would the other build gain, have somebody build it | the idea in plain words, sized with that build's figures, its licence, a free card, a brief, the right build's list |
@@ -44,6 +45,8 @@ With another agent: copy `files/` into an empty folder, put the skill where the 
 `---`, and lay the answer beside the sentences in `graders/`.
 
 ## How the skill did
+
+`optimize-it-nobody-swept` came with 0.4.0 and has not been run yet; the other cases have not been run again since the pages changed.
 
 On 2026-12-26, with Claude Code 2.1.358 and Opus 5.6 at high effort. Every request went to a fresh session that had either this version
 (0.3.0) or the one before (0.2.0), and the made-up files. It could read and write files there and look around with a shell, and start no

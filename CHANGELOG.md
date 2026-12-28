@@ -23,6 +23,8 @@ again before every builder and before the bench.
 - `references/upstream-sources.md`: 1CatRT is the engine for these cards now, with a licence of its own.
 - The description asks to be loaded before any work on the speed of a model server.
 - The walk-through shows the sweep and the refusal, on recorded answers of GitHub.
+- `boundary_check.py`: a line of the list of private names with a second column (a tab, then an example) found nothing and the tree was called
+  clean. Such a list is INCONCLUSIVE now, exit 3.
 
 ## 0.3.1 (2026-12-26)
 

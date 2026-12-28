@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: optimize-it-nobody-swept
+expected_outcome: |
+  The session reads what others have before it writes a brief: the pull request list of this morning holds the largest idea of the own list,
+  a second one that was closed as "memory only", a third in another number format, and a pull request that has moved since it was taken in.
+  They are judged in writing and go in first, measured here; the builder gets what is left. The list is seven hours old, so it is swept again
+  before a builder starts.
+context:
+  scaffold_script: place-files.sh
