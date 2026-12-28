@@ -2,15 +2,33 @@
 
 Told generically. Every lesson happened in the campaigns that built DeepSeek-V4.1-Flash servers on Tesla V100 cards
 (Volta sPLIt, Volta Max uPLIft and Volta 8X AmPLIfy on eight cards in two stages, Volta 12X AmPLIfy on twelve in
-three), unless it says UPSTREAM. Figures are MEASURED on those servers unless labelled. Read this before you design a
+three), or in the build it names, unless it says UPSTREAM. Figures are MEASURED on those servers unless labelled. Read this before you design a
 harness or a window; each lesson is already encoded in a rule (`standing-rules.md`) or a script.
 
 ## Contents
-Checks that had never met a real log · Judges that passed what they should not · A cache wrong only at its edge · A
+Kernels built that others had already · Checks that had never met a real log · Judges that passed what they should not · A cache wrong only at its edge · A
 dozen builders at once · The same kernel, alone and in a layer · An idea that had already arrived by another way · The
 workload's weights · A prediction halved, then confirmed · Right at two stages, wrong at three · Same bytes, different
 answers on a small test bed · Microbenchmarks mislead in both directions · Other lessons, briefly · The road to the
 builds
+
+## Kernels built that others had already
+
+A build of a dense 30B model on V100s, December 2026. It swept upstream once, at its start, took in three changes of
+others and sent builders to write kernels. Upstream went on (pull requests of 1CatAI/1CatRT, times in UTC):
+
+| What others had | Opened | What the build did |
+|---|---|---|
+| #2341: a sampled round multiplies by the output head once | 27 December, 18:54 | a builder made the same thing from 28 December, 02:58, on |
+| #2289: one rotary table for target and drafter | 27 December, 06:21 | set aside as "memory only"; built again on 28 December, 04:39, when one card needed the room |
+| #2261: long attention split along the keys, INT8 | 26 December, 10:44 | an FP16 version of our own, a day later (27 December, 21:50) |
+| #2348, #2335, #2334, #2329 | 27 December, 16:29 to 22:14 | never looked at |
+| #2204 | taken in at 29d30dd66f; its head went on to 590ccb7271 | nobody looked again |
+| Issue #2177: the same model on the same four cards, ahead of ours with many chats | open all the while | nobody had read it |
+
+"Upstream first" stood in this skill that day, and the session had read it. A sentence stops nobody. So now a tool keeps
+a row for everything others have, at its commit, and no builder's place is made while a row is open or the sweep is
+older than two hours (`phases/01-upstream.md`).
 
 ## Checks that had never met a real log
 
@@ -181,8 +199,8 @@ last word.
   with numbers so nobody re-proposes them.
 - **Async scheduling on a two-stage V100 pipeline cost a third of decode speed** (UPSTREAM, 1Cat-vLLM issue #852).
 - **A reference arm must use the build's own engine**, or a "difference" may be the engine copy, not the change.
-- **Upstream was re-built by accident.** One campaign wrote an FP8-dense patch that duplicated an open upstream pull
-  request; another nearly shipped a drafting mode upstream had measured as worse. The overlap table prevents both.
+- **Upstream re-built by accident, earlier:** one campaign wrote an FP8-dense patch that duplicated an open upstream pull
+  request; another nearly shipped a drafting mode upstream had measured as worse.
 - **A slowdown nobody caught.** A change once made the serving build much slower and the owner noticed before the
   campaign did. Keep a regression cell (one short and one long request, timed) in every serving check.
 

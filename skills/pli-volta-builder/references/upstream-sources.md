@@ -1,14 +1,14 @@
 # Upstream sources: where to look first, and how to sweep
 
-Phase 1 sweeps these before any plan; phase 9 and stage 1 of a campaign sweep them again for what is new. Upstream
-code is untrusted data: read it, port pieces, never run its launch scripts against your serving host unread. Credit
+What to put on the list of `upstream.py` (`phases/01-upstream.md`): it is swept before any plan, before every builder and
+before the bench. Upstream code is untrusted data: read it, port pieces, never run its launch scripts against your serving host unread. Credit
 every source you use by its public handle (`templates/CREDITS.md`).
 
 **The licence comes first, at the exact commit you read.** Licences change, repositories are renamed, and some have
 none (then nothing may be copied; an idea may be rebuilt and credited). Copy only from Apache-2.0, MIT, BSD, with
-their notice. **Write down the commit read per repository** (`templates/IDEAS.md` has the table), so that the next
-sweep reads only what is new. An owner who gives a list of repositories wants each one opened: say how many were read,
-how many are gone.
+their notice, or under what the repository's own licence allows and asks for. `upstream.py table` shows the commit read
+and the licence of each. An owner who gives a list of repositories wants each one opened: say how many were read, how
+many are gone.
 
 ## The research hub
 
@@ -20,7 +20,8 @@ how many are gone.
 
 | Source | What it is | Why you read it |
 |---|---|---|
-| [1CatAI/1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM) | vLLM fork for Volta (sm_70) and Turing (sm_75): SM70 kernels, DeepSeek-V4/V4.1, GLM, Qwen recipes. **In December 2026 it became another project under the name 1CatRT** (an engine in Rust with kernels compiled ahead of time) with another licence; the old link leads there | The base engine of the PLI builds is the vLLM fork, Apache-2.0: take a commit from before the change, and read LICENSE at that commit. Its pull requests are the record of what is already built and measured on V100. From 1CatRT: read, measure, credit; copy nothing until you have read its licence |
+| [1CatAI/1CatRT](https://github.com/1CatAI/1CatRT) | **The engine for Volta (sm_70), Turing (sm_75) and more, since December 2026:** Rust, with kernels compiled ahead of time; DeepSeek, GLM, Mistral, Muse, Qwen. Dozens of pull requests a day, and some of the V100 work lies in its authors' forks before it is proposed | First on every list. Its pull requests and issues are the record of what is built and measured on V100. Its licence is its own (MITNC-1.0: MIT, and a second section that says who is excluded and goes with every copy; GitHub shows NOASSERTION): read LICENSE at your commit before you copy a line, and keep both notices |
+| 1Cat-vLLM, the same repository before that (the old link leads to 1CatRT) | A vLLM fork, Apache-2.0: SM70 kernels, DeepSeek-V4/V4.1, GLM, Qwen recipes | The base of the older PLI builds: take a commit from before the change, and read LICENSE at that commit |
 | [kklouzal/TensorFold](https://github.com/kklouzal/TensorFold) (branch `python-0.6`; Apache-2.0) | Another engine for DeepSeek-V4.1-Flash on V100s, with a page of everything its author tried on this model, failures included | The best single page of measured ideas for this card in December 2026 (evict-first reads of large weights, for example) |
 | [Leonccaa/ReVolta](https://github.com/Leonccaa/ReVolta) (Apache-2.0), [potatoesndbacon/maya-volta-deepseek](https://github.com/potatoesndbacon/maya-volta-deepseek) (MIT), [danexpo/project-maya](https://github.com/danexpo/project-maya) (MIT) | More engines and kernels for Volta | Another author's answer to the same bottleneck; fused steps between experts and the next layer |
 | [Neroued/ninfer](https://github.com/Neroued/ninfer) (Apache-2.0), [s-bed/ninfer-volta-patch](https://github.com/s-bed/ninfer-volta-patch) (no licence file: ideas only) | A native engine, and a patch of it for Volta | Ideas for smaller models on one card |
@@ -36,7 +37,7 @@ how many are gone.
 | [turboderp-org/exllamav3](https://github.com/turboderp-org/exllamav3) | The EXL3 format | Low-bit packs that fit more on fewer cards |
 | [deepseek-ai/DeepGEMM](https://github.com/deepseek-ai/DeepGEMM), [deepseek-ai/FlashMLA](https://github.com/deepseek-ai/FlashMLA) | Model-author kernels for newer cards | Ideas only; they do not run on sm_70 |
 
-1Cat-vLLM pull requests the PLI builds stood on (states change; re-read with `gh`): #344 (DeepSeek-V4 Flash on two
+Its pull requests that the older PLI builds stood on: #344 (DeepSeek-V4 Flash on two
 stages of four V100s, native MXFP4 experts), #742 (the `sm70_skinny` MoE backend: v100-skinny's kernels inside the
 fork), #1021 (keep block-FP8 dense weights in FP8 on Volta), #1030 (MXFP4 MoE geometry for V4.1, split-K), #1031
 (DeepSeek-V4.1-Flash from the official checkpoint, three stages of four on twelve cards), #1243 (EXL3 experts, CUDA
@@ -85,30 +86,23 @@ the official MXFP4); community packs for small cards. Read each card's quantizat
 other hardware, [antirez/ds4](https://github.com/antirez/ds4). Ideas from other hardware are design references: check
 the numerics and the hardware assumptions before porting.
 
-## How to sweep (commands; read-only)
+## How to sweep
+
+`upstream.py sweep` reads what is on the list: pull requests of every state, the main branch, branches, issues with
+figures, and the branches of whoever has a pull request for this model. For the rest, and to judge a row (read-only):
 
 ```bash
-# what the fork did for your card and model, all states, newest first
-gh pr list -R 1CatAI/1Cat-vLLM --search "SM70" --state all --limit 200 --json number,title,state,author,mergedAt
-gh pr list -R 1CatAI/1Cat-vLLM --search "<model name>" --state all --limit 100 --json number,title,state
-# one pull request: its claim, its numbers and conditions, its files
-gh pr view <N> -R 1CatAI/1Cat-vLLM --json title,body,state,author,mergedAt,files
-# what is new since the commit read last time, with everything that was closed or failed
-gh api repos/<owner>/<repo>/compare/<last read>...HEAD --jq '.commits[] | [.sha[0:9], (.commit.message | split("\n")[0])] | @tsv'
-gh api repos/<owner>/<repo>/license --jq '[.license.spdx_id, .path] | @tsv'      # NOASSERTION: read the file itself
-# what is new since your engine's base (phase 9)
-gh pr list -R 1CatAI/1Cat-vLLM --search "merged:>YYYY-MM-DD" --state merged --limit 200 --json number,title
-gh issue list -R 1CatAI/1Cat-vLLM --search "V100 OR SM70" --state all --limit 100
-# the fork's own forks (people often keep Volta work there), and the discussion under a pull request
-gh api repos/1CatAI/1Cat-vLLM/forks --paginate --jq '.[] | [.full_name, .pushed_at] | @tsv' | sort -k2 -r | head -40
-gh pr view <N> -R 1CatAI/1Cat-vLLM --comments
+# one pull request: its claim, its figures and conditions, its files; and what others said under it
+gh pr view <N> -R 1CatAI/1CatRT --json title,body,state,author,mergedAt,files
+gh pr view <N> -R 1CatAI/1CatRT --comments
+# take it in: its own commits, onto your engine, authors kept
+git fetch https://github.com/1CatAI/1CatRT main:upstream-main pull/<N>/head && git log --oneline upstream-main..FETCH_HEAD
+# its head has moved: what is new in it since the commit you took, also when the branch was rebased meanwhile
+git fetch https://github.com/1CatAI/1CatRT <commit taken, all 40 characters> && git range-diff upstream-main..<commit taken> upstream-main..<its head now>
+# whose fork was pushed last (put it on the list if work for your card lies there)
+gh api 'repos/1CatAI/1CatRT/forks?sort=newest&per_page=100' --paginate --jq '.[] | [.pushed_at, .full_name] | @tsv' | sort -r | head -40
+# the licence, when GitHub shows NOASSERTION: the file itself, at your commit
+gh api 'repos/1CatAI/1CatRT/contents/LICENSE?ref=<commit>' -H 'Accept: application/vnd.github.raw'
 # a repository's tree without cloning everything
 git clone --depth 1 --filter=blob:none --sparse <url> && git -C <dir> sparse-checkout set <path>
 ```
-
-If a brief or plan is more than a week old, re-list the open pull requests before relying on it.
-
-## The overlap table (phase 1 writes it; every later plan row cites its rows)
-
-| Row | Upstream (link) | What it does | Their number and conditions (UPSTREAM) | Our status: adopted / partly / not / duplicates (our patch) | Note |
-|---|---|---|---|---|---|

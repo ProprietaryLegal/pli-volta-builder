@@ -8,13 +8,12 @@ campaign, done by several readers at once.
 
 ## Where to look, in this order
 
-0. **The sibling builds, row by row:** everything a build of the same model or the same cards has, tried or dropped,
+0. **Upstream, swept again** (`01-upstream.md`): the engine since your base, the kernel repositories, the mainline
+   engines. For each row that is left: does it touch a place the time budget says matters; is its switch already in your
+   engine (search the switch names); does it apply to your layout (stages, tensor width, formats).
+1. **The sibling builds, row by row:** everything a build of the same model or the same cards has, tried or dropped,
    each with its fate there and here. What failed at twelve cards or at another row count may work here, and the other
    way round. It is the cheapest list there is, and the owner will ask for it.
-1. **Upstream since your base.** Every pull request merged or opened in the engine fork since your engine's base
-   commit (commands in `../upstream-sources.md`), the kernel repositories, the mainline engines. For each: does it
-   touch a place the time budget says matters; is its switch already in your engine (search the switch names); does it
-   apply to your layout (stages, tensor width, formats).
 2. **The time budget again,** at the workload's shape, for what grew since: the index at long context, the front end
    per prompt token, the time outside any kernel, idle cards inside prompt steps, stages that wait for each other.
 3. **The hardware's idle resources.** Host memory and CPU cores (tokenization, caching, prefix storage), PCIe and

@@ -12,6 +12,8 @@ amendment last), then the progress log's last entries. Keep it to one screen.
 - Xid count at last read: <n> (<time>).
 - Campaign: <none / folder>; stage <0-8>; <n> switches in `switches.json`, <n> builders at work, <n> ideas waiting;
   next event <what, hour>.
+- What others have: swept <date -u> up to <commit> of <engine> (`upstream.py check`: <its last line>); fits and is not in yet:
+  <rows>. It is swept again before every builder's brief and before the bench.
 - Benched: <no / date, folder of the formal bench>. Promised by part tests only: <ms a round, ms a turn, ms per 1,000
   tokens read>.
 

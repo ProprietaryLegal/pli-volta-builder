@@ -49,6 +49,7 @@ As a Claude Code plugin instead:
 Any other agent: point it at `skills/pli-volta-builder/SKILL.md`. Everything else is Markdown that it opens when it
 needs it, and scripts. The scripts need Linux, Python 3.10 or later and bash. Four things need git too, and say so where
 it is missing: the builders' places (`campaign.py builder`), `take_delivery.py`, `frozen_test.sh` and the walk-through.
+`upstream.py`, which reads what others have built, needs [`gh`](https://cli.github.com) with a login, and it only reads.
 `suite.py` needs pytest (tried with 6.2, 7.4 and 9), and git only to go on after a suite that was ended. The template of a
 test window asks the server for its health with `curl`. Nothing runs on a card until you or your agent start it there.
 
@@ -60,7 +61,7 @@ by itself, or say `/pli-volta-builder`; in Codex `$pli-volta-builder`.
 | You write | It does |
 |---|---|
 | "I have eight V100s on two boards and 512 GB of memory. Get DeepSeek-V4.1-Flash running on them. I read long documents, one at a time." | takes stock, reads what others have built for these cards, does the arithmetic of what fits, launches the nearest proven recipe, keeps a first set of figures and answers |
-| "Find the next optimization." | measures where the time of *your* task goes, sizes the ideas in seconds, builds the largest |
+| "Make it faster, kernel by kernel." "Find the next optimization." | first reads what others have built for your model on these cards, takes in what fits and measures it; then sees where the time of *your* task goes, sizes the ideas that are left in seconds, builds the largest |
 | "Stop testing, put ten agents on it, use every card." | one builder an idea, one door to the cards, nothing launched as a whole until everything is in |
 | "What is done, what is left, did it help?" | three short lists, and the gains in seconds of your task, promised and measured kept apart |
 | "Is it benched?" | yes or no first, then the figures with their conditions |
@@ -80,7 +81,7 @@ in seconds.
 
 | Stage | What happens |
 |---|---|
-| 1 Collect | every idea there is: your own list, everything a sibling build tried with its fate, every upstream repository; each sized in seconds of the users' real task |
+| 1 Take in, then collect | what others have built for this model and these cards is swept, judged row by row, taken in and measured; no builder starts before, and it is swept again before each one. Then every idea that is left: your own list, everything a sibling build tried with its fate; each sized in seconds of the users' real task |
 | 2 Fan out | no more benchmarks; one builder, one idea, one worktree, one switch; every free card works; when one ends the next idea starts |
 | 3 Prove alone | the rule before the data; the same bytes, or an error no larger than today's; kernels broken on purpose are caught; the three checkers; faster in every lap of a whole replayed layer |
 | 4 Merge at once | one list of everything that is on; an independent reader goes over the joined engine; the processors rehearse it |
@@ -91,9 +92,9 @@ in seconds.
 
 ```mermaid
 flowchart LR
-  A["1 Collect:<br/>ideas with sizes"] --> B["2 Fan out:<br/>one builder an idea"]
+  A["1 Take in what others have,<br/>then ideas with sizes"] --> B["2 Fan out:<br/>one builder an idea"]
   B --> C["3 Prove alone,<br/>on one card"]
-  C -- "delivered, or closed" --> B
+  C -- "delivered, or closed:<br/>sweep again" --> B
   C -- "exact and faster" --> D["4 Merge<br/>into one list"]
   D --> E["5 Launch everything,<br/>twice"]
   E -- "answers differ" --> H["halve down<br/>to the culprit"] --> C
@@ -107,10 +108,19 @@ python3 examples/walkthrough.py            # or with a folder's name: the campai
 ```
 
 It plays all stages with the real tools on a pretended machine (only the cards, the engine and the builders' times are
-made up). Some of what it prints, shortened:
+made up; what GitHub says is a recording of real answers). Some of what it prints, shortened:
 
 ```text
+==== Stage 1: what others have, then what they do not have
+$ upstream.py sweep
+  16 rows are not judged:
+    1CatAI/1CatRT#2341  model, request, open, ...: a sampled round multiplies by the output head once, 2 to 4% off a round
+
 ==== Stage 2: one door to the cards, one builder an idea
+$ campaign.py builder gate rope tiles hop sums
+  REFUSED: no builder before what others have is swept and judged <- nobody builds what somebody else has already
+$ upstream.py check
+  UPSTREAM IS READ AND JUDGED: 1 on the list and 3 forks; 1 in, 0 have, 15 no, 0 later
 $ campaign.py builder gate rope tiles hop sums
   gate: builders/gate, engine in worktrees/gate (branch exp/gate at 99af21faec)
 $ cards.py run --who gate --tag bytes -- sleep 6 &
@@ -171,6 +181,7 @@ They are plain programs; each prints its own page when started without arguments
 
 ```bash
 cd my-campaign; S=/path/to/pli-volta-builder/skills/pli-volta-builder/scripts
+$S/upstream.py sweep                                               # what is new for my model and my cards, everywhere on my list
 $S/cards.py setup campaign.json --state state                      # one settings file, from what the machine shows
 $S/cards.py run --who me --tag try --tool memcheck -- ./my_test    # waits for a card, watches heat, time and card errors, frees it
 $S/speed_band.py laps --old 341.2,341.0,341.4 --new 337.0,336.8,337.1
@@ -199,11 +210,12 @@ start while something is being timed.
 | [`references/volta-facts.md`](skills/pli-volta-builder/references/volta-facts.md), [`kernel-building.md`](skills/pli-volta-builder/references/kernel-building.md) | what the V100 has and lacks; how to write a kernel for it, what a layer does to it, how to time it |
 | [`references/porting-a-kernel.md`](skills/pli-volta-builder/references/porting-a-kernel.md), [`KERNEL-ENTRY.md`](skills/pli-volta-builder/templates/KERNEL-ENTRY.md) | Port one kernel using the installed build’s LLM-README.md and record its proof on the new card. |
 | [`references/testing-method.md`](skills/pli-volta-builder/references/testing-method.md), [`decision-table.md`](skills/pli-volta-builder/references/decision-table.md), [`lessons.md`](skills/pli-volta-builder/references/lessons.md), [`standing-rules.md`](skills/pli-volta-builder/references/standing-rules.md) | tests that can fail; what to do at a fork; what went wrong and what it cost; every rule with its reason |
-| [`references/upstream-sources.md`](skills/pli-volta-builder/references/upstream-sources.md) | whom to read before building, with licences |
+| [`references/upstream-sources.md`](skills/pli-volta-builder/references/upstream-sources.md) | whom to read before building, with licences; what to put on the list of `upstream.py` |
 | [`references/workload-weighting.md`](skills/pli-volta-builder/references/workload-weighting.md), [`expert-promotion.md`](skills/pli-volta-builder/references/expert-promotion.md), [`hill-climb-loop.md`](skills/pli-volta-builder/references/hill-climb-loop.md) | ranking by the users' real task; which experts get the better format; one change a launch, automated |
 
 | Scripts | |
 |---|---|
+| what others have | `upstream.py` (pull requests, branches, commits and issues of every repository on your list, a verdict for each at its commit) |
 | the cards | `cards.py`, `campaign.py` (the settings; a worktree and a folder for each builder), `launch_queue.py` |
 | the switches | `switches.py` (the list, its launches, halving), `take_delivery.py`, `hill_climb.py` |
 | is it right? | `make_broken.py`, `kernel_judge.py`, `identity_judge.py`, `closeness_judge.py`, `server_checks.py` |

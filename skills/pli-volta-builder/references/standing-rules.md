@@ -51,10 +51,11 @@ this skill comes from set it after watching the work. The failures behind the ru
 
 ## Evidence
 
-9. **Read upstream before planning, and never answer a capability question from first principles.** "Would FP4 help on
-   V100?" was once answered "no" from first principles while an upstream kernel ran NVFP4 at 77 % of the measured read
-   ceiling on that very card. A plan without that reading wastes every hour spent on it. Phase 1 makes the overlap
-   table; every later plan row cites it.
+9. **Upstream first, and again before every builder.** Nothing of our own is built before what others have is swept,
+   taken in and measured (`phases/01-upstream.md`); no capability question is answered from first principles. *Why:*
+   "Would FP4 help on V100?" was once answered "no" that way while an upstream kernel ran NVFP4 at 77 % of the measured
+   read ceiling on that very card; and a build that swept only once, at its start, wrote again what others had opened
+   ("Kernels built that others had already" in `lessons.md`).
 10. **A rule is written before its data.** Every window's acceptance lines and predictions go into the plan's
     amendment log with a UTC time stamp before the window runs, and are not changed after. A wrong prediction stays
     recorded as wrong. *Why:* a line written after the data fits the data.

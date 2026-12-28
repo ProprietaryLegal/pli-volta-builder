@@ -1,6 +1,6 @@
 ---
 name: pli-volta-builder
-description: "Port one of our kernels to another card. Run, fit, split, speed up, benchmark or publish a large language model on old NVIDIA cards (Tesla V100 / Volta, Turing, Pascal). Use it for every message about such a build, however short, including progress, results, idle cards and handover."
+description: "Always load this before any work on the speed of a model server, before the first command: optimize, faster, kernel by kernel, kernels, prefill, decode, tokens a second, upstream changes, builders, bench. Run, fit, split, speed up, benchmark or publish a large language model on old NVIDIA cards (Tesla V100 / Volta, Turing, Pascal), or port one of our kernels to another card. Use it for every message about such a build, however short, including progress, results, idle cards and handover."
 ---
 
 # PLI Volta Builder
@@ -11,13 +11,30 @@ word on publishing. The order of work here and the tests that keep it honest com
 DeepSeek-V4.1-Flash on eight and twelve Tesla V100 cards. The research behind them:
 https://github.com/ProprietaryLegal/volta-v100-research.
 
+## Before anything of our own: what others have
+
+**Nothing of our own is built before what others have for this model on these cards is (1) swept and written down, (2)
+taken in and tried, (3) measured here. Only what is left over gets a builder.** This binds every session and every
+order, also "optimize it", "kernel by kernel" and "ten agents on it": the first act is the sweep, not a brief.
+
+- **Sweep:** `upstream.py sweep` reads the repositories on the build's list (`templates/upstream.json`): pull requests of
+  every state, branches, commits, issues with figures, and the forks of whoever works on this model.
+- **Judge:** every row gets a verdict with a reason, `in` only with what it gave here. What fits goes in before any idea
+  of ours.
+- **Again, every time:** before each new builder's brief and before the formal bench. Upstream moves by the hour, and a
+  row whose commit has moved is open again. `campaign.py builder` refuses until `upstream.py check` passes.
+- **Somebody reports a better figure** for this model on these cards? To find out why is the first idea on the list.
+
+How, and what no tool reads for you: `references/phases/01-upstream.md`. What it cost to sweep only once: "Kernels built
+that others had already" in `references/lessons.md`.
+
 ## First: what was asked?
 
 | The message | Do |
 |---|---|
 | port one of our kernels to another card, fix a build, wrong result or slowdown there | read the build's `LLM-README.md` and follow `references/porting-a-kernel.md` |
 | a machine and a model, no server yet | "From a box of cards to a server" below, from phase 0 |
-| a server that works and should be faster; "find the next optimization" | "Make it fast" below |
+| a server that works and should be faster; "optimize it", "kernel by kernel", "find the next optimization" | the sweep above, then "Make it fast" below |
 | a short message during a campaign: what is done, is it benched, how small a gain still counts, go wider, what about the other build, idle cards, hand over, publish | open `references/requests.md` **before you answer, also when the answer looks easy**: a line for each kind says what the answer must hold and what it must not |
 | a session that takes over a build | "Start or resume" |
 | several builds that want the same cards | `references/many-builds.md` |
@@ -30,8 +47,9 @@ and nothing waits for them that does not hang on them.
 ## Start or resume
 
 1. Look for the build's state: `BUILD-STATE.md` and `state.json` in its repository, `HANDOVER.md`, and for a campaign
-   `campaign.json`, `switches.json`, `IDEAS.md` and the ledger. If they exist, read them, compare them with the
-   machine (what runs, which cards are busy), and go on at the step they name. Do not start a finished phase again.
+   `campaign.json`, `upstream.json`, `switches.json`, `IDEAS.md` and the ledger. If they exist, read them, compare them
+   with the machine (what runs, which cards are busy), and go on at the step they name. Do not start a finished phase
+   again.
 2. If there is no state this is phase 0: make the build's own repository folder (never inside another build's), copy
    the templates you need, begin.
 3. Settle who owns the server before the first action on a card. When the owner of the hardware tells this session to
@@ -46,7 +64,7 @@ Read a phase's page before doing it; it says what to collect, what to write, and
 |---|---|---|---|
 | 0 Intake | hardware, links, model, formats, how the users really work, what matters first, standing permissions | every field is filled, or UNKNOWN with the command that settles it | `references/phases/00-intake.md` |
 | 0b Hardware | link widths, faults, power per circuit; settings worth trying | every card is healthy at its full link | `references/phases/00b-hardware.md` |
-| 1 Upstream | what others have built and measured on these cards | a table of it stands; no answer about a card comes from reasoning alone | `references/phases/01-upstream.md`, `references/upstream-sources.md` |
+| 1 Upstream | what others have built and measured on these cards | `upstream.py check` passes; no answer about a card comes from reasoning alone | `references/phases/01-upstream.md`, `references/upstream-sources.md` |
 | 2 Layout | bytes per layer per card, legal cuts, what fits, what cannot | one layout under the memory line with room | `references/phases/02-layout.md`, `references/expert-promotion.md` |
 | 3 First launch | the nearest proven recipe, unchanged | it answers rightly; the first figures and answers are kept | `references/phases/03-first-light.md` |
 | 4 Harness | test port and serving port, judges of answers, memory rehearsal, noise between two runs | every judge has failed a spoiled answer; the build serves | `references/phases/04-harness.md`, `references/testing-method.md` |
@@ -57,10 +75,11 @@ Read a phase's page before doing it; it says what to collect, what to write, and
 **Many ideas, mostly kernels or exact changes: the staged campaign** (`references/staged-campaign.md`; read it whole
 before the first builder starts).
 
-1. **Collect** every idea: the build's own list, each sibling build's list with the fate of every row, every upstream
-   repository; size each in seconds of the users' typical task.
+1. **Take in, then collect.** What others have goes in first (above). Then every idea that is left: the build's own
+   list, each sibling build's list with the fate of every row, the profile; size each in seconds of the users' typical
+   task.
 2. **Fan out:** stop benchmarking; one builder, one idea, one worktree, one switch; every free card works, through one
-   door (`scripts/cards.py`). When one ends, the next idea starts.
+   door (`scripts/cards.py`). When one ends, the next idea starts, after another sweep.
 3. **Prove each switch alone** on one card: rule before data, the same bytes (or an error no larger than today's),
    kernels broken on purpose are caught, checkers clean, faster in every lap in a whole replayed layer.
 4. **Merge at once** into one list (`take_delivery.py`, `switches.py`). No launch for a single switch. Somebody who
@@ -68,7 +87,7 @@ before the first builder starts).
 5. **Launch everything together,** each list tried without a card before. First only what moves the last bit, then
    everything: equal answers show that the exact switches keep their promise; `switches.py halve` finds a culprit.
    Then every place filled, scores, server checks, restart, and the package as a stranger starts it.
-6. **One formal bench** on a quiet machine, everybody else paused.
+6. **Sweep once more, then one formal bench** on a quiet machine, everybody else paused.
 7. **Publish** when the owner says so: complete, and running from a fresh clone.
 8. **Server down,** all cards to the next build.
 
@@ -111,8 +130,8 @@ faster goes in", "tests may go on after a program's own card error"), and do not
    cards; let the door end it.
 3. Never edit a script while it runs. End only what you started, by its number. No card identifiers, passwords or
    private names in a file.
-4. Read upstream before planning, and its licence before copying a line. Do not answer from reasoning alone what a
-   card can do.
+4. Upstream first, as above, and its licence before copying a line. Do not answer from reasoning alone what a card can
+   do.
 5. The rule, the prediction and what would refute it are written before the data, with `date -u`. A wrong prediction
    stays.
 6. INCONCLUSIVE is not a pass, and "nothing found" is not "could not look". A judge first fails something spoiled on
@@ -133,11 +152,13 @@ faster goes in", "tests may go on after a program's own card error"), and do not
 
 ## Tools (`scripts/`)
 
-Python 3.10 or bash, no extra packages; each prints its page without arguments and has its own test.
-`bash tests/run_all.sh` runs them all without a card. Settings of a campaign are in one file, `campaign.json`.
+Python 3.10 or bash, no extra packages (`upstream.py` needs `gh` with a login); each prints its page without arguments
+and has its own test. `bash tests/run_all.sh` runs them all without a card. Settings of a campaign are in one file,
+`campaign.json`.
 
 | For | Tools |
 |---|---|
+| what others have | `upstream.py` sweeps the repositories, keeps a verdict for every row at its commit, says whether a builder may start |
 | the cards | `cards.py` the door: lines, limits, heat, card errors, idle cards, quiet for a bench · `launch_queue.py` whole launches one after another |
 | the list | `switches.py` everything that is on, the launches that prove it, halving · `take_delivery.py` a finished switch goes in whole or not at all · `campaign.py` checks the settings, makes each builder's worktree and folder |
 | kernels | `make_broken.py` kernels broken on purpose · `kernel_judge.py` a kernel's output against its reference · `speed_band.py` is a gain shown? |
@@ -149,10 +170,10 @@ Python 3.10 or bash, no extra packages; each prints its page without arguments a
 ## Templates (`templates/`)
 
 State and plan: `BUILD-STATE.md`, `state.json`, `PLAN.md`, `AGENTS.md`, `CLAUDE.md`, `OPERATIONS.md`. Campaign:
-`campaign.json`, `switches.json`, `IDEAS.md`, `ORDERS.md` (for all builders), `LANE-BRIEF.md` and `KERNEL-BRIEF.md`
-(for one), `RULE.md`, `DELIVERY.json`, `LAUNCHES.md`, `HANDOVER.md`. Review and release: `REVIEWER-BRIEF.md`,
-`README.template.md`, `MODEL-CARD.template.md`, `POST.template.md`, `PRIVACY.md`, `CREDITS.md`. One change a launch:
-`window.conf`, `chain.sh`, `arms/`.
+`campaign.json`, `upstream.json`, `switches.json`, `IDEAS.md`, `ORDERS.md` (for all builders), `LANE-BRIEF.md` and
+`KERNEL-BRIEF.md` (for one), `RULE.md`, `DELIVERY.json`, `LAUNCHES.md`, `HANDOVER.md`. Review and release:
+`REVIEWER-BRIEF.md`, `README.template.md`, `MODEL-CARD.template.md`, `POST.template.md`, `PRIVACY.md`, `CREDITS.md`. One
+change a launch: `window.conf`, `chain.sh`, `arms/`.
 
 ## Smaller, other, or out of reach
 

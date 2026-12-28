@@ -13,8 +13,9 @@ first · Timing it · Ideas to size next · Recording it
 
 ## Before writing a line
 
-1. **Upstream first.** v100-skinny's QPN kernels, the 1Cat-vLLM SM70 kernels and their pull requests. Start from their
-   code and their measured number.
+1. **Upstream first** (`phases/01-upstream.md`). What others have at your shapes is taken in and timed here before you
+   write a line: 1CatRT's sm70 kernels with their open pull requests, v100-skinny's QPN kernels. If yours is still
+   needed, start from their code and their measured number.
 2. **Size it.** Speed of light = bytes moved / ~720 GB/s per card for decode-shaped work, FLOPs / ~125 TFLOPS for
    prompt-shaped work. Convert to milliseconds per decode round (or per prompt chunk) against the MEASURED round of
    your build, and to seconds per task with the workload's units (`scripts/timebudget_parse.py rank`). The size orders

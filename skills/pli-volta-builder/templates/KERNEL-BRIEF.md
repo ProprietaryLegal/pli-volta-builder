@@ -7,6 +7,14 @@ You are writing one CUDA kernel for Tesla V100 (sm_70). Read `references/kernel-
 `references/volta-facts.md` whole, then this brief. The server is not yours: no boot, no request; cards only through
 the door (`cards.py run --who <NAME> ...`).
 
+## Why it is built at all (the owner session fills this in; with a blank here there is no kernel to write)
+- Nearest work of others: <repository#number at commit, or the kernel in the engine; "none" only after the sweep>
+- Swept: <date -u>, <engine> up to <commit>; the last line of `upstream.py check`: <...>
+- What theirs gave here, at our shapes: <MEASURED: ...; or why it cannot run here>
+- So ours is still needed because: <...>
+
+If you find that somebody has it already, say so at once and stop: that is a good result.
+
 ## What it computes
 - Formula: <output = ..., with every scale, zero point and rounding to FP16 written where it happens>
 - Inputs and outputs: <name, dtype, shape, layout, alignment; which buffers are fixed because a CUDA graph holds them>
@@ -26,7 +34,7 @@ the door (`cards.py run --who <NAME> ...`).
 - The floor: <bytes> / 720 GB/s = <us>; share of a decode round: <ms>; in seconds of a typical task: <s>. A small gain
   goes in when it is shown.
 - Where today's time goes, by stage removed: <weight loads / decoding / activation loads / multiply>
-- Start from: <upstream kernel and link>. Tried and lost: <idea, number>.
+- Start from: <the code of the nearest work above, its licence>. Tried and lost: <idea, number>.
 
 ## Done means
 First the loops on the processors with buffers of exact size; then the card for the first time under memcheck,

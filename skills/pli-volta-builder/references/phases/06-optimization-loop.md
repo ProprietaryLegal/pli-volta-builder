@@ -11,7 +11,7 @@ first, and what is proven is switched on.
 
 ## For each candidate, in rank order
 
-1. **Upstream row.** Name the overlap-table rows it touches. If upstream measured it on equivalent hardware and
+1. **Upstream row.** Sweep (`01-upstream.md`), then name the overlap-table rows it touches. If upstream measured it on equivalent hardware and
    documents it in use: install on correctness and stability, measure for the record (skip to step 6).
 2. **Rule and prediction before data.** Write the amendment (`../testing-method.md` section 2): arms, lines,
    predictions with their basis, the "never met a server" list.

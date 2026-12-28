@@ -61,9 +61,11 @@ engineer, read it once and decide something?
 
 | Something like | Do |
 |---|---|
-| "Stop testing. Put a dozen agents on it, use every card." | stage 2 at once: no bench, no whole launch until everything is on. Ideas sorted, one builder each, the door set up, briefs out within the hour. Tell the names of the ideas that started and how many wait |
+| "Optimize it." "Kernel by kernel." "Make it faster." "Deploy two builders on it." | **the first act is `upstream.py sweep`, by this session, never a brief** (`phases/01-upstream.md`). The answer, within the quarter of an hour: what others have for this model on these cards that this build lacks, the largest first, and that it goes in first; which ideas of our own are left for the builders, and when they start. The number of builders and their order stay as ordered; the first of them take in what others have |
+| "Did you look at what others did?" "Take their optimizations first." | yes or no, and when, up to which commit. Then sweep, stop no test that is running, start no new idea of our own, and say per row: in, goes in now, or does not fit and why |
+| "Stop testing. Put a dozen agents on it, use every card." | the sweep, then stage 2 at once: no bench, no whole launch until everything is on. Ideas sorted, one builder each, the door set up, briefs out within the hour. Tell the names of the ideas that started and how many wait |
 | "When one is finished, start the next." | a standing order: from now on without asking. Keep the list of waiting ideas longer than the number of free builders |
-| "Look at every repository on that list." | open **each one** again; compare with the commit read last time; closed and failed pull requests too. Answer per repository: new or not, what fits us, what it would save, licence. Count them: "61 of 65 read, four are gone" |
+| "Look at every repository on that list." | put them all on the list of `upstream.py` and sweep; what is not on GitHub you open yourself. Answer per repository: new or not, what fits us, what it would save, licence. Count them: "61 of 65 read, four are gone" |
 | "What is this person's trick? Does it work for our other build?" | read it at its source, with its licence. Two sentences on what it does and why it helps; what they measured, on what; then for the other build: applies or not, why, what it could save. Offer the builder |
 | "Give an agent a card and let it do that for the other build." | `cards.py give`, a worktree from the *other* build's engine, a brief, its list for the delivery. Say which card and what the rule for success is |
 | "Use at most N agents", "stronger ones", "cheaper ones" | a ceiling, not a target; note it in the state page |

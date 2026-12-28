@@ -26,6 +26,8 @@ to build. **Changes, newest first (they hold for work already under way):**
   when `<state>/QUIET` exists.
 
 ## The order of work
+0. Your brief names the nearest work of others. Read it before you begin. If it does what you were asked to build, say so
+   and build nothing: that is a result.
 1. `RULE.md` before any data: what, `same` or `moves`, the size, the test, what PASS means, the prediction, what would
    refute it.
 2. Loops on the processors with buffers of exact size.

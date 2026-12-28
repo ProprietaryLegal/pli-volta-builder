@@ -3,6 +3,9 @@
 Kept by the owner session. Builders report new ideas; they do not write here. Every idea has a row, also the ones that
 failed: a row that is missing is an idea somebody will build twice. Updated <date -u>.
 
+**What others have comes first** and is not in this list: `upstream.py table` shows it, `upstream.py check` what is still
+open. Swept <date -u>, up to <commit> of <engine>. Nothing below is built while something there fits and is not in.
+
 ## The unit: one typical task of the users
 
 From <where: averages of real use, date>. One task = <40,000> tokens read cold, <10> turns that add <1,000> tokens
@@ -29,12 +32,10 @@ One table for each sibling build: every optimization it has or ever tried. No su
 | Theirs | There (serving / failed and why / never tried) | Here (in / carries over: row # / does not, because ...) |
 |---|---|---|
 
-## Upstream, repository by repository
+## Read by hand: what is not on GitHub, or lies under a pull request
 
-| Repository | Read up to commit, date | Licence at that commit | New since last time that could fit us | Row # |
-|---|---|---|---|---|
-
-Closed and failed pull requests count too. Gone repositories stay in the table with the date they were seen gone.
+| Page (the model's, the drafter's, a forum, a paper, a discussion) | Read on | What could fit us, and whose figure under which conditions | Row # |
+|---|---|---|---|
 
 ## Where time still goes and nobody has an idea
 

@@ -15,20 +15,19 @@ and "Lever status" at the end are also in CLAUDE.md with identical text; a test 
 Checked <date> against the primary sources named on each line. Labels: MEASURED, UPSTREAM, PUBLISHED, ESTIMATED,
 UNVERIFIED (check before relying on it).
 
-**Rule: upstream-overlap check before any build.** Every plan row, window arm and helper brief lists the rows of this
-section it touches and says, for each: adopted, partly, not, or duplicates (naming our patch). If the engine fork or a
-kernel repository already built or measured it, start from their code and number. Never answer a capability question
-from first principles without reading this section. If a brief is more than a week old, re-list the open pull requests
-first.
+**Rule: what others have comes first.** Before every plan, helper brief and builder, and before the bench:
+`upstream.py sweep`, a verdict for every row, `upstream.py check` (list: `<campaign>/upstream.json`). What fits is taken in
+and measured before anything of our own is built. Every plan row, window arm and helper brief names the rows it touches:
+adopted, partly, not, or duplicates (naming our patch). Never answer a capability question from first principles without
+reading this section.
 
 ### 0.1 Lineage and authorship
 ### 0.2 The model and the standing configuration (with MEASURED figures and their conditions)
 ### 0.3 Formats and where each runs on this card
 ### 0.4 The card's roofline (PUBLISHED, UPSTREAM, ESTIMATED)
 ### 0.5 Kernel repositories (UPSTREAM tables)
-### 0.6 Engine pull requests and issues on our path
-| # | Status (gh, date) | What it does | Numbers and conditions (UPSTREAM) | Relevance: adopted / partly / not / duplicates |
-|---|---|---|---|---|
+### 0.6 The overlap table: <link to the page that `upstream.py table` wrote, with its date>
+<Here only what a helper must know without opening it: row, what it does, their figure and conditions (UPSTREAM), ours.>
 ### 0.7 Known traps
 ### 0.8 What is open on this build
 

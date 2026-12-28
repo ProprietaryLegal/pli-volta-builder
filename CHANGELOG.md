@@ -3,6 +3,27 @@
 What changed for somebody who uses the skill. The version stands in `.claude-plugin/plugin.json`; `./install.sh --check` shows which one is
 installed.
 
+## 0.4.0 (2026-12-28)
+
+**What others have comes first, and now something stops who forgets it.** A build of ours swept upstream once, at its start, and then wrote
+kernels that others had opened hours before (`references/lessons.md`, "Kernels built that others had already"). The page had said "upstream
+first" all the time. The rule is the first thing in `SKILL.md` now: swept, taken in and measured before anything of our own is built, and swept
+again before every builder and before the bench.
+
+- **New: `upstream.py`.** It reads the repositories on the build's list (`templates/upstream.json`): pull requests of every state, the main
+  branch, branches, issues with figures for the model, and the branches of whoever has a pull request for it. Every row needs a verdict with a
+  reason, at its commit; when the head moves the row is open again. A repository that could not be read is INCONCLUSIVE, exit 3, never "nothing
+  new". It needs `gh` with a login and only reads.
+- **`campaign.py builder` refuses** until `upstream.py check` passes: every repository read within the last two hours, no row without a verdict.
+  **For a campaign that is under way:** put the part `upstream` from `templates/campaign.json` into your `campaign.json` and fill in
+  `templates/upstream.json`. Everything else takes the old file as it is.
+- Stage 1 of the campaign is "take in, then collect". The briefs (`KERNEL-BRIEF.md`, `LANE-BRIEF.md`) have a field that must be filled: the
+  nearest work of others, swept when and up to which commit, and why ours is still needed.
+- `references/requests.md`: what "optimize it", "kernel by kernel" and "deploy two builders" ask for. The first act is the sweep, not a brief.
+- `references/upstream-sources.md`: 1CatRT is the engine for these cards now, with a licence of its own.
+- The description asks to be loaded before any work on the speed of a model server.
+- The walk-through shows the sweep and the refusal, on recorded answers of GitHub.
+
 ## 0.3.1 (2026-12-26)
 
 Repairs of 0.3.0. **A test window made from its templates never found a healthy server:** `window_driver.sh` did not tell the health command

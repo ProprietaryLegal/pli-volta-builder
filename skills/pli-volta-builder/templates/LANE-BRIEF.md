@@ -7,8 +7,11 @@ whole>, the build's AGENTS.md (section 0 in full, and section 6), CLAUDE.md, BUI
 this brief and the common orders differ, the common orders hold unless this brief says so.
 
 ## The task
-<What to produce, in one paragraph. The size it is expected to win, from the time budget, and the overlap-table rows
-it touches (adopted / partly / not / duplicates).>
+<What to produce, in one paragraph. The size it is expected to win, from the time budget.>
+
+**Nearest work of others** (a blank here, and there is no task): <repository#number at commit, or "none">; swept <date -u>
+up to <commit> of <engine>, `upstream.py check` passed; what theirs gave here: <MEASURED ..., or why it cannot run here>;
+ours is still needed because <...>. <Or: the task *is* to take it in and measure it.>
 
 ## What you may touch
 - Read: <paths>. Write: only <your folder> and your branch `<exp/NAME-slug>` in your own worktree `<path>`, from
@@ -19,7 +22,8 @@ it touches (adopted / partly / not / duplicates).>
 - No pushes, uploads, e-mail or other external side effects.
 
 ## How you work
-- Upstream first: start from the named upstream code; say what you took.
+- Start from the work of others named above; say what you took. If you find that somebody has the whole of it already, say
+  so at once and stop.
 - Every new path behind a default-off switch; the off path unchanged.
 - Tests go through the server's real entry point (name it); expected values from arithmetic, a specification or a real
   observation, never recorded from your own code. Run every log pattern you write on the real logs at <path>.

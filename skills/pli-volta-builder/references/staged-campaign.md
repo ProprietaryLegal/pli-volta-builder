@@ -16,13 +16,13 @@ show thirty times nothing. One card, with the old and the new form in turn in on
 thirty builders can do that at the same time, and the sum of thirty small gains is large.
 
 ## Contents
-Stage 0 Ground rules · 1 Collect · 2 Fan out · 3 Prove one switch alone · 4 Merge, read, rehearse · 5 Launch
+Stage 0 Ground rules · 1 Take in, then collect · 2 Fan out · 3 Prove one switch alone · 4 Merge, read, rehearse · 5 Launch
 everything · 6 The formal bench · 7 Publish · 8 The next build · How small it can be · What a campaign gave
 
 | Stage | It ends when | Tools and templates |
 |---|---|---|
 | 0 Ground rules | the owner's standing permissions are written, the cards are healthy, the door stands | `cards.py setup`, `healthy`; `templates/campaign.json`, `ORDERS.md` |
-| 1 Collect | every idea has a row with its size in seconds of the user's task | `templates/IDEAS.md`, `workload-weighting.md` |
+| 1 Take in, then collect | what others have is in, or judged with a reason; then every idea of our own has a row with its size in seconds of the user's task | `upstream.py`, `templates/upstream.json`, `IDEAS.md`, `workload-weighting.md` |
 | 2 Fan out | no idea waits while a card is idle | `templates/LANE-BRIEF.md`, `KERNEL-BRIEF.md`; `cards.py watch` |
 | 3 Prove alone | each switch is delivered, or closed with its numbers | `templates/RULE.md`, `DELIVERY.json`; `make_broken.py`, `kernel_judge.py`, `speed_band.py laps` |
 | 4 Merge | one list of everything that is on; read by somebody who built none of it; rehearsed without cards | `take_delivery.py`, `switches.py`, `frozen_test.sh`, `suite.py` |
@@ -51,9 +51,15 @@ everything · 6 The formal bench · 7 Publish · 8 The next build · How small i
    that changes is changed there, with the time, and told to every builder at once; a rule that lives in ten briefs is
    ten different rules by evening.
 
-## Stage 1: collect every idea there is
+## Stage 1: what others have, then what they do not have
 
-Before building anything, fill `IDEAS.md`. Sources, in this order:
+**1a. Sweep** (`phases/01-upstream.md`): `upstream.py sweep`, and a verdict for every row. By the owner session itself, in
+the first hour; it is reading, no builder and no card.
+
+**1b. Take in.** What fits goes into the one engine, largest first, and is measured there: the same answers, old and new
+in laps. If the owner has named builders, these are their first tasks. Only then is it clear what is left to build.
+
+**1c. Our own ideas.** Fill `IDEAS.md`. Sources, in this order:
 
 - the build's own list: open, dropped and failed. What was dropped only because it was small comes back in: size only
   orders the work;
@@ -61,9 +67,8 @@ Before building anything, fill `IDEAS.md`. Sources, in this order:
   tried) and its fate here (there already, carries over, does not and why: another number of cards, stages, row counts
   or weight format). Do this one by one from their records. An answer in general terms is not an answer; the owner
   will ask for the list;
-- **every upstream repository on the owner's list and in `upstream-sources.md`,** each opened again for what is newer
-  than the commit read last time, its closed pull requests and its failures too. Note the commit read, so that the
-  next sweep starts there;
+- what 1a left open: `later` rows, a pull request of which half fits, a better figure of somebody else that nobody can
+  explain yet (that one comes first);
 - a profile of the build as it stands: what grew, which cards wait, what runs once per layer and need not.
 
 Each row: what it does; where from; `same` (the answers stay to the last bit) or `moves`; seconds a task, with the
@@ -73,6 +78,9 @@ work, and those are often the best.
 
 ## Stage 2: fan out
 
+- **Sweep again before every new builder's brief.** `campaign.py builder` refuses when the last sweep is older than two
+  hours or a row has no verdict. What somebody opened meanwhile is taken in, not built. The brief names the nearest work
+  of others and why ours is still needed.
 - **Stop measuring the old build.** A bench of something that changes tonight decides nothing. The cards belong to the
   builders. Before the old server goes down, take from it what later comparisons need: its greedy answers to the fixed
   questions, its settings, its log. Afterwards that costs a launch.
@@ -247,7 +255,8 @@ A finished switch that arrives now waits for the next pair, unless it only touch
 
 ## Stage 6: the formal bench
 
-One bench, on the finished build, once. `cards.py quiet on` pauses every other build, test and compile on the machine,
+`upstream.py sweep` once more, an hour before: what fits and is quickly proven goes in first, the rest is named on the
+page. Then one bench, on the finished build, once. `cards.py quiet on` pauses every other build, test and compile on the machine,
 `bench.py run` measures reads, turns, writing by kind of text and several chats at once, twice, the second time in the
 opposite order, with power, clock, heat and memory of the same seconds. `quiet off` opens the door again. Nothing that
 is measured while others work is published. If somebody asks for numbers earlier: say that it has not been benched,
@@ -275,7 +284,8 @@ next build to the front of `builds` in the settings, and write the handover. The
 
 ## How small it can be
 
-One person, one card, three ideas: keep the order, drop the crowd. The list with sizes; one switch at a time through
+One person, one card, three ideas: keep the order, drop the crowd. The sweep, for it takes a minute and may be all that
+is needed; the list with sizes; one switch at a time through
 stage 3; merged when proven; one launch with all of them; the pair; a bench. The door is still worth having: it knows
 how to end a test without hurting the card. With an engine that runs on one card the launch itself is short, but even
 then prove the switch in laps first: the launch cannot show 1 %.

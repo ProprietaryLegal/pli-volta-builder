@@ -1,8 +1,10 @@
 # Phase 7: Kernels
 
-**Entry:** a candidate is time inside a kernel (or between kernels) that no upstream kernel covers at your shapes.
+**Entry:** a candidate is time inside a kernel (or between kernels), and the sweep of the last two hours shows that no
+work of others covers it at your shapes (`01-upstream.md`; `campaign.py builder` asks for it). The brief names the nearest
+one, its commit, and what it gave here.
 
-**Do:** follow `../kernel-building.md` in order: upstream kernels first; size by speed of light and by the measured
+**Do:** follow `../kernel-building.md` in order: size by speed of light and by the measured
 interval; the numerics contract; the test, proven able to fail (`scripts/kernel_judge.py`), before the kernel; the
 kernel behind a default-off switch; old against new in laps in a whole replayed layer. If a helper writes it, fill
 `templates/KERNEL-BRIEF.md` and pick a strong model with hours to spend: first passing versions are far from final
