@@ -104,6 +104,22 @@ class Upstream(unittest.TestCase):
         self.env["PATH"] = str(self.home)   # no gh at all
         self.assertIn("there is no gh here", self.do("upstream.py", "sweep", want=3))
 
+    def test_repositories_are_read_side_by_side(self) -> None:
+        self.github(lambda d: d["answers"].update({k.replace(ENGINE, "1CatAI/Twin"): v for k, v in d["answers"].items() if ENGINE in k}))
+        good = json.loads((self.home / "upstream.json").read_text())
+        paths = good["repositories"][ENGINE]
+        (self.home / "upstream.json").write_text(json.dumps(good | {"repositories": {ENGINE: paths, "1CatAI/Twin": paths}}))
+        (self.home / "meet").mkdir()
+        self.env["MEET_AT"] = str(self.home / "meet")
+        found = rows(self.do("upstream.py", "sweep"))
+        numbers = {repo: {n.split("#")[1] for n in found if n.startswith(f"{repo}#")} for repo in (ENGINE, "1CatAI/Twin")}
+        self.assertLessEqual({str(n) for n in MISSED}, numbers[ENGINE])
+        self.assertEqual(numbers[ENGINE], numbers["1CatAI/Twin"], "neither reading lost what the other wrote")
+        del self.env["MEET_AT"]
+        (self.home / "upstream.json").write_text(json.dumps(good | {"repositories": {"nobody/nothing": [], ENGINE: paths}}))
+        (self.home / "upstream.rows.json").unlink()
+        self.assertLessEqual({f"{ENGINE}#{n}" for n in MISSED}, rows(self.do("upstream.py", "sweep", want=3)), "what could be read is kept beside one that could not")
+
     def test_a_name_of_digits_is_asked_for_as_a_name(self) -> None:
         good = json.loads((self.home / "upstream.json").read_text())
         (self.home / "upstream.json").write_text(json.dumps(good | {"repositories": {"1CatAI/123": []}}))

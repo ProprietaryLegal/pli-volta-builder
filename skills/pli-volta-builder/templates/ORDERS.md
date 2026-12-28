@@ -27,7 +27,9 @@ to build. **Changes, newest first (they hold for work already under way):**
 
 ## The order of work
 0. Your brief names the nearest work of others. Read it before you begin. If it does what you were asked to build, say so
-   and build nothing: that is a result.
+   and take it over: review it first as somebody who did not write it (faults, cases we do not have, cases it never met,
+   later repairs on its branch), bring the form that is right here, prove it, **then improve it once with its own form as
+   the measure**. How: `references/taking-over.md` of the skill.
 1. `RULE.md` before any data: what, `same` or `moves`, the size, the test, what PASS means, the prediction, what would
    refute it.
 2. Loops on the processors with buffers of exact size.
@@ -45,6 +47,8 @@ to build. **Changes, newest first (they hold for work already under way):**
 - `moves`: the error against an FP32 sum of the same inputs is no larger than today's, and faster in every lap.
 - Not shown: say so, with what would show it. Do not try a third form of the same timing.
 - Of a change with a faster and a slower half, deliver the faster half.
+- Code you would sign: one owner for each buffer, stream and event; nothing dead, nothing twice; what must not happen raises
+  with the state in its message; the smallest change that does it; comments that say why.
 - Card memory: <room in MiB> for all together. Say what yours takes **on every board**, read from the card with it and
   without it, after everything the server loads before it, in the same order; what it replaces must be gone from the
   card.
@@ -62,5 +66,5 @@ to build. **Changes, newest first (they hold for work already under way):**
 - Tell the owner session at once: a card error, a finding that others need, a new idea (one line: what, size), that
   you will be done within the half hour.
 - Done: `take_delivery.py check DELIVERY.json` says that it fits. The report leads with the verdict, then numbers
-  (MEASURED, ESTIMATE, UPSTREAM), then what was not tested.
+  (MEASURED, ESTIMATE, UPSTREAM), then what was taken from where and what is better than there, then what was not tested.
 - You do not push, publish, install, or write to anybody else.

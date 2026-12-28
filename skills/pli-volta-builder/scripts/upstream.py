@@ -27,8 +27,10 @@ import json
 import re
 import subprocess
 import sys
+import threading
 from collections import Counter
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -40,6 +42,7 @@ VERDICTS = ("in", "have", "no", "later")
 FIGURE = re.compile(r"(?<![a-z_])(?:tok(?:en)?s?\s*(?:/|per\b|a\b)\s*s(?:ec(?:ond)?)?|t/s|tps|ms|ttft)\b|\d\s*%", re.I)   # in a table the unit stands in the head, far from its numbers
 REQUEST = "number title state updatedAt mergedAt headRefOid headRefName author{login}headRepository{nameWithOwner}files(first:100){totalCount nodes{path}}"
 NEWEST_FIRST = "orderBy:{field:UPDATED_AT,direction:DESC}"
+AT_ONCE = 8   # repositories read side by side; GitHub refuses a hundred questions at a time, and each of these asks one
 
 
 class ListError(Exception):
@@ -108,6 +111,16 @@ class Book:
     def put(self, name: str, row: Row) -> None:
         old = self.rows.get(name)
         self.rows[name] = replace(row, verdict=old.verdict) if old else row
+
+    def copy(self) -> Book:
+        return Book(self.file, dict(self.readings), dict(self.rows))
+
+    def take(self, part: Book, before: Book) -> None:
+        """The rows that `part`, a copy made of `before`, has read since. A branch whose tip another reading brought in meanwhile is there once."""
+        heads = {r.head for r in self.rows.values()}
+        for name, row in part.rows.items():
+            if before.rows.get(name) is not row and (row.kind != "branch" or name in self.rows or row.head not in heads):
+                self.rows[name] = row
 
     def save(self) -> None:
         write_whole(self.file, json.dumps({"readings": {n: asdict(r) for n, r in self.readings.items()}, "rows": {n: asdict(r) for n, r in self.rows.items()}}, indent=1) + "\n")
@@ -274,27 +287,34 @@ def read_fork(w: Watch, book: Book, repo: str, parent: str) -> None:
 
 
 def sweep(w: Watch, book: Book) -> int:
-    failed = 0
+    """Every repository by itself, in a copy of the book; only what it has read is written into the book, by one at a time."""
+    failed, writing = 0, threading.Lock()
 
-    def one(repo: str, read: Callable[[], None]) -> None:
+    def one(repo: str, read: Callable[[Book], None]) -> None:
         nonlocal failed
-        was, kept = {n: r.head for n, r in book.rows.items()}, book.readings.get(repo, Reading())
+        with writing:
+            before = book.copy()
+        part, lost = before.copy(), ""
         try:
-            read()
+            read(part)
         except NotRead as e:
-            book.readings[repo] = replace(kept, failed=f"{utc()} {e}")
-            failed += 1
-            print(f"NOT READ  {repo}: {e}", flush=True)
-        else:
-            mine = {n: r for n, r in book.rows.items() if r.repo == repo}
-            print(f"read      {repo} to {book.readings[repo].to[:10]}: {sum(was.get(n) != r.head for n, r in mine.items() if r.touches)} rows new or moved, {sum(not r.touches for r in mine.values())} not ours by their files", flush=True)
-        book.save()
+            lost = str(e)
+        with writing:
+            book.take(part, before)
+            if lost:
+                book.readings[repo] = replace(before.readings.get(repo, Reading()), failed=f"{utc()} {lost}")
+                failed += 1
+                print(f"NOT READ  {repo}: {lost}", flush=True)
+            else:
+                book.readings[repo] = part.readings[repo]
+                was, mine = {n: r.head for n, r in before.rows.items()}, {n: r for n, r in book.rows.items() if r.repo == repo}
+                print(f"read      {repo} to {book.readings[repo].to[:10]}: {sum(was.get(n) != r.head for n, r in mine.items() if r.touches)} rows new or moved, {sum(not r.touches for r in mine.values())} not ours by their files", flush=True)
+            book.save()
 
-    for repo in w.repositories:
-        one(repo, lambda: read_listed(w, book, repo))
-    for repo, parent in sorted(forks(w, book).items()):
-        if not book.readings[parent].failed:
-            one(repo, lambda: read_fork(w, book, repo, parent))
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        list(pool.map(lambda repo: one(repo, lambda part: read_listed(w, part, repo)), w.repositories))
+        theirs = [(repo, parent) for repo, parent in sorted(forks(w, book).items()) if not book.readings[parent].failed]
+        list(pool.map(lambda x: one(x[0], lambda part: read_fork(w, part, *x)), theirs))
     left = show(w, book)
     if failed:
         print(f"INCONCLUSIVE: {failed} not read; what is new there nobody knows")

@@ -22,8 +22,9 @@ ours is still needed because <...>. <Or: the task *is* to take it in and measure
 - No pushes, uploads, e-mail or other external side effects.
 
 ## How you work
-- Start from the work of others named above; say what you took. If you find that somebody has the whole of it already, say
-  so at once and stop.
+- Start from the work of others named above; say what you took, what was wrong in it and what you made better, measured
+  against its own form (`references/taking-over.md`). If you find that somebody has the whole of it already, say so at once:
+  the task is then to take it over.
 - Every new path behind a default-off switch; the off path unchanged.
 - Tests go through the server's real entry point (name it); expected values from arithmetic, a specification or a real
   observation, never recorded from your own code. Run every log pattern you write on the real logs at <path>.

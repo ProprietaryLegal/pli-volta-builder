@@ -61,7 +61,7 @@ by itself, or say `/pli-volta-builder`; in Codex `$pli-volta-builder`.
 | You write | It does |
 |---|---|
 | "I have eight V100s on two boards and 512 GB of memory. Get DeepSeek-V4.1-Flash running on them. I read long documents, one at a time." | takes stock, reads what others have built for these cards, does the arithmetic of what fits, launches the nearest proven recipe, keeps a first set of figures and answers |
-| "Make it faster, kernel by kernel." "Find the next optimization." | first reads what others have built for your model on these cards, takes in what fits and measures it; then sees where the time of *your* task goes, sizes the ideas that are left in seconds, builds the largest |
+| "Make it faster, kernel by kernel." "Find the next optimization." | first reads what others have built for your model on these cards, takes in what fits, measures it and improves on it; then sees where the time of *your* task goes, sizes the ideas that are left in seconds, builds the largest |
 | "Stop testing, put ten agents on it, use every card." | one builder an idea, one door to the cards, nothing launched as a whole until everything is in |
 | "What is done, what is left, did it help?" | three short lists, and the gains in seconds of your task, promised and measured kept apart |
 | "Is it benched?" | yes or no first, then the figures with their conditions |
@@ -81,7 +81,7 @@ in seconds.
 
 | Stage | What happens |
 |---|---|
-| 1 Take in, then collect | what others have built for this model and these cards is swept, judged row by row, taken in and measured; no builder starts before, and it is swept again before each one. Then every idea that is left: your own list, everything a sibling build tried with its fate; each sized in seconds of the users' real task |
+| 1 Take in, then collect | what others have built for this model and these cards is swept, judged row by row, taken in, measured, and then made better than its source; no builder starts before, and it is swept again before each one. Then every idea that is left: your own list, everything a sibling build tried with its fate; each sized in seconds of the users' real task |
 | 2 Fan out | no more benchmarks; one builder, one idea, one worktree, one switch; every free card works; when one ends the next idea starts |
 | 3 Prove alone | the rule before the data; the same bytes, or an error no larger than today's; kernels broken on purpose are caught; the three checkers; faster in every lap of a whole replayed layer |
 | 4 Merge at once | one list of everything that is on; an independent reader goes over the joined engine; the processors rehearse it |
@@ -210,7 +210,7 @@ start while something is being timed.
 | [`references/volta-facts.md`](skills/pli-volta-builder/references/volta-facts.md), [`kernel-building.md`](skills/pli-volta-builder/references/kernel-building.md) | what the V100 has and lacks; how to write a kernel for it, what a layer does to it, how to time it |
 | [`references/porting-a-kernel.md`](skills/pli-volta-builder/references/porting-a-kernel.md), [`KERNEL-ENTRY.md`](skills/pli-volta-builder/templates/KERNEL-ENTRY.md) | Port one kernel using the installed build’s LLM-README.md and record its proof on the new card. |
 | [`references/testing-method.md`](skills/pli-volta-builder/references/testing-method.md), [`decision-table.md`](skills/pli-volta-builder/references/decision-table.md), [`lessons.md`](skills/pli-volta-builder/references/lessons.md), [`standing-rules.md`](skills/pli-volta-builder/references/standing-rules.md) | tests that can fail; what to do at a fork; what went wrong and what it cost; every rule with its reason |
-| [`references/upstream-sources.md`](skills/pli-volta-builder/references/upstream-sources.md) | whom to read before building, with licences; what to put on the list of `upstream.py` |
+| [`references/upstream-sources.md`](skills/pli-volta-builder/references/upstream-sources.md), [`taking-over.md`](skills/pli-volta-builder/references/taking-over.md) | whom to read before building, with licences; what to put on the list of `upstream.py`; how to take over their work and leave it better, and what code we would sign |
 | [`references/workload-weighting.md`](skills/pli-volta-builder/references/workload-weighting.md), [`expert-promotion.md`](skills/pli-volta-builder/references/expert-promotion.md), [`hill-climb-loop.md`](skills/pli-volta-builder/references/hill-climb-loop.md) | ranking by the users' real task; which experts get the better format; one change a launch, automated |
 
 | Scripts | |

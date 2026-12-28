@@ -56,8 +56,9 @@ everything · 6 The formal bench · 7 Publish · 8 The next build · How small i
 **1a. Sweep** (`phases/01-upstream.md`): `upstream.py sweep`, and a verdict for every row. By the owner session itself, in
 the first hour; it is reading, no builder and no card.
 
-**1b. Take in.** What fits goes into the one engine, largest first, and is measured there: the same answers, old and new
-in laps. If the owner has named builders, these are their first tasks. Only then is it clear what is left to build.
+**1b. Take in, and improve.** What fits goes into the one engine, largest first, and is measured there: the same answers,
+old and new in laps; then it is made better than its source (`taking-over.md`). If the owner has named builders, these are
+their first tasks. Only then is it clear what is left to build.
 
 **1c. Our own ideas.** Fill `IDEAS.md`. Sources, in this order:
 
@@ -166,6 +167,8 @@ The builder does not merge.
   served profile has another? Which switch is on and never reached? Does the start refuse, and after how many minutes?
   In the campaign this page comes from, that reader found that the launch with everything on would have refused its
   own start, and a switch that does nothing until the second start (it prepares itself from what the first run saw).
+  The same reader goes through "Code you would sign" in `taking-over.md`: a dozen builders leave the same helper three times
+  and switches that a later one made useless. What is found goes back to its builder and is repaired before the launch.
 - **Try every launch file without a card** (`switches.py dry`): the engine's own start check runs on each of them,
   also on one with a needed switch left out, which it must refuse; and every kernel library is opened the way a worker
   opens it. What a switch needs comes from the engine's own refusals, a line for each (over seventy in our campaign,

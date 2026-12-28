@@ -3,6 +3,20 @@
 What changed for somebody who uses the skill. The version stands in `.claude-plugin/plugin.json`; `./install.sh --check` shows which one is
 installed.
 
+## 0.5.0 (2026-12-28)
+
+**What is taken over is improved, not only copied.** The owner of the builds this skill comes from: "improve on other builds is also important ...
+Like code quality". Until now the skill said to sweep, take in and measure, and stopped there.
+
+- **New page: `references/taking-over.md`.** Five steps for every change that comes from elsewhere, an upstream pull request or a sibling build:
+  read it as a reviewer who did not write it, bring over the form that is right on these cards, prove it, improve it once with its own form as the
+  measure, say what was changed. With it a short list, "Code you would sign", for our own code too.
+- It is in the first section of `SKILL.md`, in phase 1, in stages 1 and 4 of the campaign, in the common orders and in the briefs for builders,
+  kernels and reviewers. The reader of the joined engine looks at the code's quality now, not only for faults.
+- `references/requests.md`: what to do with "do not only copy the others, improve on it" and "is that good code?".
+- **`upstream.py sweep` reads eight repositories side by side.** Nine of them one after the other had not come to their end after a quarter of an
+  hour, and the two largest stood last. Each reading works on its own copy, so that one that fails takes nothing from the others.
+
 ## 0.4.0 (2026-12-28)
 
 **What others have comes first, and now something stops who forgets it.** A build of ours swept upstream once, at its start, and then wrote

@@ -35,7 +35,9 @@ is planned. No question about what a card can do is answered from first principl
 
 4. **Take in what fits, largest first, before any idea of our own.** Onto the one engine that will be launched, author
    and licence kept (`../upstream-sources.md`), then the same proof as a switch of ours: the answers, then old and new in
-   laps (stage 3 of `../staged-campaign.md`). Merged is not measured: `in` waits for the figure.
+   laps (stage 3 of `../staged-campaign.md`). Merged is not measured: `in` waits for the figure. **A copy is half the job:**
+   review it before you take it and improve it once it runs, with its own form as the measure (`../taking-over.md`); the
+   reason beside `in` says what it gave and what we made better.
 5. **A better figure than ours,** anywhere, for this model on these cards: the first row of `IDEAS.md` is why. Compare
    settings, commit, power, kind of text and number of chats, and take what explains the difference.
 6. **Read by hand what no tool reads for you,** and go wide: the comments and reviews under the pull requests that
@@ -64,5 +66,6 @@ Every later plan row, window arm and helper brief names the nearest work of othe
 
 - One sweep at the start, and then a week of kernels. Upstream moves by the hour.
 - A pull request taken in and never looked at again: its author goes on.
+- A pull request copied as it stood: with cases this build does not have, without those it has, and with its faults.
 - A model card's serving flags written for newer cards (FP8 KV cache is a measured trap on sm_70).
 - A figure from other hardware read as a prediction for yours. Write it as UPSTREAM with its conditions.

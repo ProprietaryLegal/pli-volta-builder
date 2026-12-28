@@ -13,7 +13,8 @@ the door (`cards.py run --who <NAME> ...`).
 - What theirs gave here, at our shapes: <MEASURED: ...; or why it cannot run here>
 - So ours is still needed because: <...>
 
-If you find that somebody has it already, say so at once and stop: that is a good result.
+If you find that somebody has it already, say so at once: that is a good result. Then take theirs over and beat it
+(`references/taking-over.md`).
 
 ## What it computes
 - Formula: <output = ..., with every scale, zero point and rounding to FP16 written where it happens>
@@ -34,7 +35,8 @@ If you find that somebody has it already, say so at once and stop: that is a goo
 - The floor: <bytes> / 720 GB/s = <us>; share of a decode round: <ms>; in seconds of a typical task: <s>. A small gain
   goes in when it is shown.
 - Where today's time goes, by stage removed: <weight loads / decoding / activation loads / multiply>
-- Start from: <the code of the nearest work above, its licence>. Tried and lost: <idea, number>.
+- Start from: <the code of the nearest work above, its licence>, reviewed first: <what is wrong in it or does not fit here>.
+  Brought over unchanged it takes <us, MEASURED>: that is the second figure to beat. Tried and lost: <idea, number>.
 
 ## Done means
 First the loops on the processors with buffers of exact size; then the card for the first time under memcheck,
