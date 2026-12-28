@@ -45,7 +45,7 @@
   },
   "upstream": {
     "about": {
-      "this part": "Without it `campaign.py builder` refuses: nothing of our own is built before what others have is swept, taken in and measured.",
+      "this part": "Without it `campaign.py builder` refuses: nothing of our own is built before what others have is swept, taken in, measured and improved.",
       "list": "Where to look (templates/upstream.json). Seen from this file.",
       "hours": "How old the last sweep may be when a builder starts. Others work while we do: 2 is right, 24 the most that is allowed."
     },

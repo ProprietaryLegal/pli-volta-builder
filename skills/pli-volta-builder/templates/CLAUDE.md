@@ -4,8 +4,8 @@
 
 - Owner session: load the skill `pli-volta-builder` first, in every new session and after every compaction, also when
   the first message is only a short question.
-- Before any plan, helper brief or build, read AGENTS.md section 0 and follow its rule: what others have is swept, taken in
-  and measured first. Never answer a capability question about this card from first principles alone.
+- Before any plan, helper brief or build, read AGENTS.md section 0 and follow its rule: what others have is swept, taken in,
+  measured and improved first. Never answer a capability question about this card from first principles alone.
 - Architecture research for this card is in `research/` (start with its README); read it before any kernel or serving
   plan. The research hub: https://github.com/ProprietaryLegal/volta-v100-research.
 - Custom-kernel source material and the ranked opportunities: `research/kernels/` (read before any kernel work).

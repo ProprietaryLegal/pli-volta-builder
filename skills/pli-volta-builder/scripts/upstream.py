@@ -119,15 +119,6 @@ class Book:
         """The rows that `part`, a copy made of `before`, has read since."""
         self.rows.update({n: r for n, r in part.rows.items() if before.rows.get(n) is not r})
 
-    def once(self) -> None:
-        """A commit that a request or another branch shows is not asked about twice: the branch without a verdict goes."""
-        shown = {r.head for r in self.rows.values() if r.touches and (r.kind != "branch" or r.verdict)}
-        for name, r in list(self.rows.items()):
-            if r.kind == "branch" and r.touches and not r.verdict:
-                if r.head in shown:
-                    del self.rows[name]
-                shown.add(r.head)
-
     def save(self) -> None:
         write_whole(self.file, json.dumps({"readings": {n: asdict(r) for n, r in self.readings.items()}, "rows": {n: asdict(r) for n, r in self.rows.items()}}, indent=1) + "\n")
 
@@ -241,10 +232,10 @@ def commits(w: Watch, book: Book, repo: str) -> None:
 
 def branches(w: Watch, book: Book, repo: str, parent: str) -> None:
     """Branches with work of their own that no pull request shows. `parent` is the repository of the list; in a fork of it `repo` is another."""
-    main = book.readings[parent].to
+    main, shown = book.readings[parent].to, {r.head for _, r in rows(w, book, lambda r: bool(r.touches))}
     for x in nodes(repo, 'refs(refPrefix:"refs/heads/",first:100)', "name target{oid ... on Commit{committedDate messageHeadline author{user{login}}}}"):
         name, tip = f"{repo}:{x['name']}", x["target"]
-        if tip["committedDate"] < w.since or tip["oid"] == main or any(r.head == tip["oid"] and (r.touches or n == name) for n, r in book.rows.items()):
+        if tip["committedDate"] < w.since or tip["oid"] in {main, *shown} or (name in book.rows and book.rows[name].head == tip["oid"]):
             continue                                  # older than our base, or a row already: a pull request, or this branch as it was
         try:
             own = gh(f"repos/{repo}/compare/{main}...{tip['oid']}")
@@ -253,8 +244,9 @@ def branches(w: Watch, book: Book, repo: str, parent: str) -> None:
                 raise
             own = {"ahead_by": 1, "files": []}
         files = [f["filename"] for f in own["files"]]
-        touches = w.touches(parent, [x["name"], tip["messageHeadline"]], files) or ("unseen" if not files or len(files) >= 300 else "")
-        book.put(name, Row(repo, "branch", tip["oid"], tip["messageHeadline"], login(tip["author"]["user"]), "open", tip["committedDate"], touches if own["ahead_by"] else "", place(files)))
+        touches = (w.touches(parent, [x["name"], tip["messageHeadline"]], files) or ("unseen" if not files or len(files) >= 300 else "")) if own["ahead_by"] else ""
+        book.put(name, Row(repo, "branch", tip["oid"], tip["messageHeadline"], login(tip["author"]["user"]), "open", tip["committedDate"], touches, place(files)))
+        shown |= {tip["oid"]} if touches else set()
 
 
 def issues(w: Watch, book: Book, repo: str, down_to: str, first: bool) -> None:
@@ -321,7 +313,7 @@ def sweep(w: Watch, book: Book) -> int:
         list(pool.map(lambda repo: one(repo, lambda part: read_listed(w, part, repo)), w.repositories))
         theirs = [(repo, parent) for repo, parent in sorted(forks(w, book).items()) if not book.readings[parent].failed]
         list(pool.map(lambda x: one(x[0], lambda part: read_fork(w, part, *x)), theirs))
-    book.once()
+    once(w, book)
     book.save()
     left = show(w, book)
     if failed:
@@ -340,6 +332,17 @@ def rows(w: Watch, book: Book, keep: Callable[[Row], bool]) -> list[tuple[str, R
     mine = set(wanted(w, book))
     newest = sorted(((n, r) for n, r in book.rows.items() if r.repo in mine and keep(r)), key=lambda x: x[1].day, reverse=True)
     return sorted(newest, key=lambda x: x[1].touches != "model")
+
+
+def once(w: Watch, book: Book) -> None:
+    """A commit that a request or another branch shows is not asked about twice: the branch without a verdict goes."""
+    ours = rows(w, book, lambda r: bool(r.touches))
+    shown = {r.head for _, r in ours if r.kind != "branch" or r.verdict}
+    for name, r in ours:
+        if r.kind == "branch" and not r.verdict:
+            if r.head in shown:
+                del book.rows[name]
+            shown.add(r.head)
 
 
 def line(name: str, r: Row) -> str:

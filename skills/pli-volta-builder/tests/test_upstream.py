@@ -143,6 +143,8 @@ class Upstream(unittest.TestCase):
         found = rows(self.do("upstream.py", "sweep"))
         self.assertIn("x/other#7", found)
         self.assertNotIn(branch, found, "read before the request that now shows the same commit: once is enough")
+        (self.home / "upstream.json").write_text(json.dumps(good))
+        self.assertIn(branch, rows(self.do("upstream.py", "sweep")), "that repository is no longer on the list, so nobody would see this commit")
 
     def test_a_name_of_digits_is_asked_for_as_a_name(self) -> None:
         good = json.loads((self.home / "upstream.json").read_text())

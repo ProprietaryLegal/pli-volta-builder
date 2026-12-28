@@ -3,8 +3,8 @@
 **Entry:** phase 0's state file exists. And again, each time: before the brief of every new builder, before the formal
 bench, when a session takes a build over.
 
-**Goal:** what others have for this model on these cards is known, taken in and measured here before anything of our own
-is planned. No question about what a card can do is answered from first principles.
+**Goal:** what others have for this model on these cards is known, taken in, measured and improved here before anything of
+our own is planned. No question about what a card can do is answered from first principles.
 
 ## What counts as upstream
 
@@ -22,8 +22,8 @@ is planned. No question about what a card can do is answered from first principl
    of this model and its drafter, each repository with the paths of the code that you run too. Name it in
    `campaign.json` (part `upstream`).
 2. **Sweep.** `upstream.py sweep` prints what is not judged, the model's own rows first. A repository of kernels takes a
-   minute; the first reading of a whole engine with thousands of open requests a quarter of an hour, so start it in the
-   background before anything else. Later readings are short. What could not be read is INCONCLUSIVE, never "nothing new".
+   minute; the first reading of a whole engine with thousands of open requests twenty minutes and more, so start it in
+   the background before anything else. Later readings are short. What could not be read is INCONCLUSIVE, never "nothing new".
 3. **Judge every row, at its commit** (`upstream.py judge`). Read the body of each that may fit: what it does, its
    figures, and the hardware, power, number of chats, layout and flags they were measured under.
 

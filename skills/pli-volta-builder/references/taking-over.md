@@ -42,9 +42,9 @@ What the second half was worth to us (MEASURED on V100s):
 For new code too. The reader of stage 4 goes through this list.
 
 - **One owner** for every buffer, stream, event and counter, and one place that frees it.
-- **Nothing dead:** no branch this build cannot reach, no switch nobody needs, no second copy of a function. (The old path
-  behind a switch stays until the launch with everything on has decided; then it goes, and so does what it kept on the
-  card.)
+- **Nothing dead:** no branch this build cannot reach, no switch nobody needs, no second copy of a function. (The old path's
+  code stays behind its switch while this build serves, and goes with the next one. What it kept on the card is gone as
+  soon as the switch is on.)
 - **States have names and types,** units too. What must not happen raises, with the state in the message. No fallback,
   no retry, no catch-all.
 - **The smallest change** that does it, in the function where it belongs. Two switches that skip the same work follow
