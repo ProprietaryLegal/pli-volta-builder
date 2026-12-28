@@ -314,6 +314,36 @@ class Door(unittest.TestCase):
         self.do("quiet", "off")
         self.assertEqual(self.do(*self.words("yes", 0.1, build="second")).returncode, 0)
 
+    def test_quiet_for_nobody_keeps_out_timed_runs_too(self):
+        """A launch whose driver starts the server itself needs every card empty: a timed test of the same build took one of ours."""
+        self.assertEqual(self.do("quiet", "on", "--nobody", "--build", "main").returncode, 2)
+        r = self.do("quiet", "on", "--nobody", "--why", "launch 1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = self.do(*self.words("cell", 0.1, cards="0", extra=("--timed", "--no-wait")))
+        self.assertEqual(r.returncode, 75, r.stdout)
+        self.assertIn("launch 1", r.stdout)
+        self.assertIn("launch 1", self.do("status").stdout)
+        self.do("quiet", "off")
+        self.assertEqual(self.do(*self.words("cell", 0.1, cards="0", extra=("--timed",))).returncode, 0)
+
+    def test_quiet_for_nobody_comes_back_when_every_card_is_free(self):
+        """Also behind a timed run, and with somebody in line who would have come next: a test that has its card needs seconds until nvidia-smi sees it."""
+        timed = self.start("timed", "enough", cards="0", extra=("--timed",))
+        self.wait_for("timed")
+        after = self.start("after", 0.1, cards="4", who="c")
+        self.in_line("main/c")
+        launch = subprocess.Popen([sys.executable, str(CARDS), "quiet", "on", "--nobody", "--why", "launch 1"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=self.env)
+        time.sleep(2)
+        self.assertIsNone(launch.poll(), "it came back while a timed run was on a card")
+        self.go("enough")
+        said = launch.communicate(timeout=240)[0]
+        self.assertEqual(launch.returncode, 0, said)
+        free = self.do("status").stdout
+        self.assertEqual(free.count("  free"), 6, free)
+        self.do("quiet", "off")
+        self.end(timed, after)
+        self.assertEqual((timed.returncode, after.returncode), (0, 0))
+
     def test_a_timed_run_waits_for_the_others_and_keeps_them_out(self):
         before = self.start("before", "go", cards="5", who="b")
         self.wait_for("before")

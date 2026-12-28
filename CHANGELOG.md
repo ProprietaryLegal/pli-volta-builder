@@ -3,6 +3,12 @@
 What changed for somebody who uses the skill. The version stands in `.claude-plugin/plugin.json`; `./install.sh --check` shows which one is
 installed.
 
+## 0.5.1 (2026-12-28)
+
+- **`cards.py quiet on --nobody`:** for a launch whose driver starts the server itself. `quiet on` lets the `--timed` runs of its own build in, and
+  one of ours took a card between the question whether the cards are empty and the start of the server. With `--nobody` nothing at all starts, and
+  the command comes back when every card is free. A run already on its way is waited for: it holds its card from before it asks a last time.
+
 ## 0.5.0 (2026-12-28)
 
 **What is taken over is improved, not only copied.** The owner of the builds this skill comes from: "improve on other builds is also important ...

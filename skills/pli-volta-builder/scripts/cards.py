@@ -14,6 +14,7 @@
   cards.py healthy [--take]          is every card as well as at setup? (9 when not)   --take: a card was changed or looked at: today is the new measure
   cards.py give CARD BUILD/WHO       a card of its own for one builder;   cards.py share CARD   back to everybody
   cards.py quiet on [--build B] [--why WORDS]      a bench: nothing starts but that build's --timed runs; tells what still runs;   cards.py quiet off
+  cards.py quiet on --nobody [--why WORDS]         a launch whose driver starts the server itself: nothing at all starts; comes back when every card is free
   cards.py back program NAME | back card N | open WORDS      after somebody has looked (see FAULTS)
   cards.py watch [--minutes 3] [--share 0.5]       one line whenever so many cards have stood idle so long
 
@@ -186,7 +187,7 @@ def drop(fds: list[int]) -> None:
 
 
 def quiet(c: Campaign) -> dict | None:
-    """Who measures now, or None. A note left by a --timed run that is gone counts for nothing."""
+    """Who measures now, or None. A note left by a --timed run that is gone counts for nothing. Without a build it is a launch: no run may start."""
     p = c.state / "QUIET"
     with contextlib.suppress(FileNotFoundError):
         note = json.loads(p.read_text())
@@ -302,12 +303,16 @@ def take_out(c: Campaign, card: int, why: str) -> None:
     ledger(c, "OUT", str(card), "-", why)
 
 
+def whose(note: dict) -> str:
+    return f"{note['build']} is measuring" if note["build"] else "a launch has every card"
+
+
 def stop_asking(c: Campaign, r: Run) -> str:
     """Why nothing may start now, or nothing."""
     if why := closed(c):
         raise Refused(f"the door is closed: {why}\nNothing starts until the owner has looked and says `cards.py open WORDS`.")
     if (q := quiet(c)) and not (r.timed and r.build == q["build"]):
-        return f"{q['build']} is measuring since {q['utc']} ({q['why']})"
+        return f"{whose(q)} since {q['utc']} ({q['why']})"
     return ""
 
 
@@ -623,7 +628,7 @@ def run(c: Campaign, r: Run, no_wait: bool, tail: int) -> int:
 
 def status(c: Campaign) -> int:
     q, shut = quiet(c), closed(c)
-    print(f"{utc()}  door {'CLOSED: ' + shut if shut else 'open'}; " + (f"QUIET for {q['build']} since {q['utc']}: {q['why']}" if q else "nobody measures"))
+    print(f"{utc()}  door {'CLOSED: ' + shut if shut else 'open'}; " + (f"QUIET: {whose(q)} since {q['utc']}: {q['why']}" if q else "nobody measures"))
     for i in c.cards.all:
         words = []
         if (p := c.state / "out" / f"card-{i}").exists():
@@ -792,6 +797,7 @@ def main(argv: list[str]) -> int:
     a = sub.add_parser("quiet")
     a.add_argument("state", choices=("on", "off"))
     a.add_argument("--build", default="")
+    a.add_argument("--nobody", action="store_true")
     a.add_argument("--why", default="a bench")
     a = sub.add_parser("back")
     a.add_argument("kind", choices=("program", "card"))
@@ -843,13 +849,24 @@ def main(argv: list[str]) -> int:
             print(f"card {o.card} " + (f"belongs to {o.to}" if o.do == "give" else "is there for everybody"))
         elif o.do == "quiet" and o.state == "on":
             c.state.mkdir(parents=True, exist_ok=True)
+            if o.nobody and o.build:
+                raise Refused("--nobody lets no build in: leave --build out", 2)
             if (o.build or first) not in c.cards.builds:
                 raise Refused(f"no build {o.build} in cards.builds", 2)
+            while o.nobody and (q := quiet(c)) and q["run"]:   # a --timed run ends by itself, and takes its note away
+                time.sleep(0.5)
             if q := quiet(c):
-                raise Refused(f"{q['build']} is measuring already since {q['utc']} ({q['why']})")
-            write_whole(c.state / "QUIET", json.dumps({"build": o.build or first, "why": o.why, "utc": utc(), "run": ""}))
-            ledger(c, "QUIET", "all", o.build or first, o.why)
-            busy = [i for i in c.cards.all if held(c.state / "locks" / f"card-{i}")]
+                raise Refused(f"already: {whose(q)} since {q['utc']} ({q['why']})")
+            build = "" if o.nobody else o.build or first
+            write_whole(c.state / "QUIET", json.dumps({"build": build, "why": o.why, "utc": utc(), "run": ""}))
+            ledger(c, "QUIET", "all", build or "nobody", o.why)
+            still = lambda: [i for i in c.cards.all if held(c.state / "locks" / f"card-{i}")]
+            if o.nobody:   # a run holds its cards' locks from before it asks a last time until it is over: none held now, none comes
+                while still():
+                    time.sleep(0.5)
+                print(f"quiet: every card is free since {utc()}, and nothing starts")
+                return 0
+            busy = still()
             print(f"quiet: nothing starts now but the --timed runs of {o.build or first}. " + (f"Still running, to its own end: cards {', '.join(map(str, busy))} (a --timed run waits for them)" if busy else "Every card is free."))
         elif o.do == "quiet":
             (c.state / "QUIET").unlink(missing_ok=True)
