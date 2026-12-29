@@ -6,7 +6,11 @@
                                      in     taken in, measured here and improved (what that gave)   have   ours does the same already (which switch)
                                      no     does not fit this build (a reason to check)             later  fits and is not in yet (what it waits for)
                                      --at   the commit that was taken, when it is not the one the row stands at now
-  upstream.py check [--hours N]      may a builder start? Only when each repository was read within N hours (2) and every row is judged
+                                     ID may end in a star: one reason for all open rows whose name begins so, and with --in FOLDER only for those whose
+                                     files lie there: judge 'owner/engine#*' no "tests of their own server" --in tests/
+  upstream.py check [--about WORDS] [--hours N]
+                                     may a builder start? Only when each repository was read within N hours (2) and every row is judged; with --about
+                                     (attention,gemm) every row that has one of these words in its name, its title or the folder of its files
   upstream.py table                  all of it as a page, and what is not ours, by where its files lie
      --list upstream.json            the list (templates/upstream.json explains it); what was read and judged lies beside it in upstream.rows.json
 
@@ -15,7 +19,7 @@ A row is a pull request, a branch or a commit without a pull request that names 
 model and holds a figure (a speed, a time, a percentage). **A row is judged at the commit it stands at: when its head moves it is open again.**
 Read are the pull requests and the issues of every state (on the first reading all open ones, however old), and the main branch and the branches
 as far as they are younger than `since`; and the branches of whoever has a pull request for this model, because what they have not proposed yet
-lies there.
+lies there. An engine that you only learn from and do not run gets an empty list of paths; "every path" of a large one is thousands of rows.
 
 It needs `gh` with a login (https://cli.github.com) and only reads. ID: the number of a pull request or an issue, or the whole name from the
 table. Exit: 0 done, or a builder may start; 1 something is missing, and what; 2 usage; 3 something could not be read: that is not "nothing new".
@@ -350,22 +354,41 @@ def line(name: str, r: Row) -> str:
     return f"  {name}  {r.touches}, {r.kind}, {r.state}, {r.by}, {r.day[:16]}: {r.title[:120]}{moved}"
 
 
-def show(w: Watch, book: Book) -> list[str]:
-    left = [line(n, r) for n, r in rows(w, book, lambda r: r.open)]
+def about(name: str, r: Row, words: tuple[str, ...]) -> bool:
+    return not words or any(w in text.lower() for w in words for text in (name, r.title, r.place))
+
+
+def show(w: Watch, book: Book, words: tuple[str, ...] = ()) -> list[str]:
+    mine = rows(w, book, lambda r: r.open)
+    left = [line(n, r) for n, r in mine if about(n, r, words)]
     if left:
         print("\n".join([f"{len(left)} rows are not judged:", *left]))
+    if len(mine) > len(left):
+        print(f"{len(mine) - len(left)} more are open and not about this")
     return left
 
 
-def judge(book: Book, names: str, word: str, why: str, at: str | None) -> None:
+def named(book: Book, names: str, folder: str) -> dict[str, Row]:
+    """The rows that are meant: one for each name, or for a name with a star all that are open."""
+    found: dict[str, Row] = {}
+    for name in names.split(","):
+        if name.endswith("*"):
+            hits = {n: r for n, r in book.rows.items() if n.startswith(name[:-1]) and r.open and r.place.startswith(folder.rstrip("/"))}
+            if not hits:
+                raise ListError(f"{name}: no open row begins so" + (f" and has its files in {folder}" if folder else ""))
+            found |= hits
+            continue
+        one = [n for n in book.rows if n == name or (name.isdigit() and n.endswith(f"#{name}"))]
+        if len(one) != 1:
+            raise ListError(f"{name}: {'no such row' if not one else 'which one: ' + ', '.join(one)}")
+        found[one[0]] = book.rows[one[0]]
+    return found
+
+
+def judge(book: Book, names: str, word: str, why: str, at: str | None, folder: str) -> None:
     if word not in VERDICTS or not why.strip():
         raise ListError(f"a verdict is one of {', '.join(VERDICTS)}, with a reason that another reader can check")
-    found = {}
-    for name in names.split(","):
-        hits = [n for n, r in book.rows.items() if n == name or (name.isdigit() and n.endswith(f"#{name}"))]
-        if len(hits) != 1:
-            raise ListError(f"{name}: {'no such row' if not hits else 'which one: ' + ', '.join(hits)}")
-        found[hits[0]] = book.rows[hits[0]]
+    found = named(book, names, folder)
     if at is not None and not re.fullmatch(r"[0-9a-f]{7,40}", at):
         raise ListError(f"--at {at}: a commit is needed")
     for name, r in found.items():
@@ -374,7 +397,7 @@ def judge(book: Book, names: str, word: str, why: str, at: str | None) -> None:
     book.save()
 
 
-def check(w: Watch, book: Book, hours: float) -> int:
+def check(w: Watch, book: Book, hours: float, words: tuple[str, ...]) -> int:
     unread, late, now = [], [], datetime.now(timezone.utc)
     for repo in wanted(w, book):
         r = book.readings.get(repo, Reading())
@@ -386,16 +409,19 @@ def check(w: Watch, book: Book, hours: float) -> int:
         print("\n".join(["INCONCLUSIVE: not read, and that is not the same as nothing new", *unread]))
     if late:
         print("\n".join(["read too long ago (upstream.py sweep):", *late]))
-    left = show(w, book)
-    if waiting := rows(w, book, lambda r: r.verdict is not None and not r.open and r.verdict.word == "later"):
+    if words and not any(about(n, r, words) for n, r in rows(w, book, lambda r: bool(r.touches))):
+        print(f"INCONCLUSIVE: no row has {' or '.join(words)} in its name, its title or its folder. Other words? Or nobody has worked on it: then `check` without --about")
+        return 3
+    left = show(w, book, words)
+    if waiting := [(n, r) for n, r in rows(w, book, lambda r: r.verdict is not None and not r.open and r.verdict.word == "later") if about(n, r, words)]:
         print("\n".join([f"{len(waiting)} fit and are not in yet; they come before anything of our own:", *(f"{line(n, r)}\n          {r.verdict.why}" for n, r in waiting if r.verdict)]))
     if unread:
         return 3
     if late or left:
         print("NOT YET: no builder starts")
         return 1
-    n = Counter(r.verdict.word for _, r in rows(w, book, lambda r: r.verdict is not None and bool(r.touches)) if r.verdict)
-    print(f"UPSTREAM IS READ AND JUDGED: {len(w.repositories)} on the list and {len(wanted(w, book)) - len(w.repositories)} forks; " + ", ".join(f"{n[v]} {v}" for v in VERDICTS))
+    n = Counter(r.verdict.word for name, r in rows(w, book, lambda r: r.verdict is not None and bool(r.touches)) if r.verdict and about(name, r, words))
+    print(f"UPSTREAM IS READ AND JUDGED{' about ' + ', '.join(words) if words else ''}: {len(w.repositories)} on the list and {len(wanted(w, book)) - len(w.repositories)} forks; " + ", ".join(f"{n[v]} {v}" for v in VERDICTS))
     return 0
 
 
@@ -416,7 +442,7 @@ def table(w: Watch, book: Book) -> None:
 
 
 def main(argv: list[str]) -> int:
-    words, options = [], {"--list": "upstream.json", "--hours": "2", "--at": None}
+    words, options = [], {"--list": "upstream.json", "--hours": "2", "--at": None, "--in": "", "--about": ""}
     rest = iter(argv)
     for x in rest:
         if x in options:
@@ -440,9 +466,9 @@ def main(argv: list[str]) -> int:
             if words[0] == "sweep":
                 return sweep(watch, book)
             if words[0] == "judge":
-                judge(book, *words[1:], options["--at"])
+                judge(book, *words[1:], options["--at"], options["--in"] or "")
             elif words[0] == "check":
-                return check(watch, book, float(hours[0]))
+                return check(watch, book, float(hours[0]), tuple(x for x in (options["--about"] or "").lower().split(",") if x))
             else:
                 table(watch, book)
             return 0

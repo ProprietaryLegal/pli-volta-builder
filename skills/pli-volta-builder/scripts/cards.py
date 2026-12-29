@@ -4,7 +4,8 @@
 
   cards.py setup campaign.json --state FOLDER      write a first settings file from what this machine shows, and the cards' health today
   cards.py run [options] -- COMMAND ARGS...        one test: waits in line for its cards, runs, watches, frees them
-      --cards any | fast | board | fastboard | board:A | board:A+B | all | 0,1,2,3 | none      (default any)
+      --cards any | fast | board | fastboard | board:A | board:A+B | all | none      (default any)
+      --cards 4 | 0,1,2,3 | 8/9/10 | 0,1/2,3      this card; all four; ONE of three, the first that is free in this order; the one pair or the other
       --seconds N        the longest it may take (default: the build's longest_s)
       --build B --who W --tag T      whose it is and what it is called (default: the first build, your user name, the program's name)
       --tool memcheck | racecheck | synccheck      under NVIDIA's compute-sanitizer
@@ -17,6 +18,9 @@
   cards.py quiet on --nobody [--why WORDS]         a launch whose driver starts the server itself: nothing at all starts; comes back when every card is free
   cards.py back program NAME | back card N | open WORDS      after somebody has looked (see FAULTS)
   cards.py watch [--minutes 3] [--share 0.5]       one line whenever so many cards have stood idle so long
+
+The door stands on the machine that has the cards. From another one: ssh MACHINE cards.py --campaign FILE run ... : its locks do not reach over a network
+drive, and a run goes on when the line is cut. One door for a machine: where a ledger or a door is in use already, use that one.
 
 In COMMAND the word {} becomes the card numbers, e.g. 4,5,6,7. The program sees only its cards (CUDA_VISIBLE_DEVICES, in the
 order nvidia-smi counts them) and finds the numbers in $CARDS too. Its words go to STATE/out/, their end to the screen.
@@ -245,16 +249,18 @@ def sets_for(c: Campaign, asked: str) -> tuple[str, tuple[tuple[int, ...], ...]]
         if not set(names) <= set(k.boards):
             raise Refused(f"no board {'+'.join(sorted(set(names) - set(k.boards)))} (there are {', '.join(k.boards)})", 2)
         sets = (tuple(sorted(i for n in set(names) for i in k.boards[n])),)
-    elif re.fullmatch(r"\d+(,\d+)*", asked):
-        cards = tuple(sorted(set(map(int, asked.split(",")))))
-        if not set(cards) <= set(k.all):
-            raise Refused(f"no card {min(set(cards) - set(k.all))} in the settings", 2)
-        sets = (cards,)
+    elif re.fullmatch(r"\d+([,/]\d+)*", asked):
+        sets = tuple(tuple(sorted(set(map(int, one.split(","))))) for one in asked.split("/"))
+        if unknown := {i for one in sets for i in one} - set(k.all):
+            raise Refused(f"no card {min(unknown)} in the settings", 2)
+        if len({len(one) for one in sets}) > 1:
+            raise Refused(f"--cards {asked}: every choice has the same number of cards", 2)
     else:
-        raise Refused(f"--cards {asked}: any, fast, board, fastboard, board:NAME, all, none or numbers like 0,1", 2)
+        raise Refused(f"--cards {asked}: any, fast, board, fastboard, board:NAME, all, none or numbers: 0,1 is both, 0/1 one of them", 2)
     if not sets:
         raise Refused(f"--cards {asked}: the settings name no such cards", 2)
-    return ("-".join(map(str, sets[0])) if len(sets) == 1 else asked), sets
+    named = len(sets) == 1 or asked[0].isdigit()       # its line carries the numbers, for wanted_before()
+    return ("-or-".join("-".join(map(str, one)) for one in sets) if named else asked), sets
 
 
 def line_of(c: Campaign, build: str, key: str) -> Path:
@@ -270,7 +276,7 @@ def wanted_before(c: Campaign, build: str, cards: tuple[int, ...]) -> bool:
         if int(rank) >= c.cards.builds.index(build):
             continue
         wants = True if key in ("any", "board") else bool(set(cards) & c.cards.fast) if key in ("fast", "fastboard") else \
-            bool(set(cards) & set(map(int, key.split("-")))) if key != "none" else False
+            bool(set(cards) & set(map(int, re.findall(r"\d+", key)))) if key != "none" else False
         if wants and held(p):
             return True
     return False

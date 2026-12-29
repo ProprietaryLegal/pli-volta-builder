@@ -153,6 +153,35 @@ class Door(unittest.TestCase):
         self.do(*self.words("quick", 0.1, cards="fast"))
         self.assertEqual((self.story()["slow"][2], self.story()["quick"][2]), ("0", "4"))
 
+    def test_one_of_several_in_the_order_that_was_given(self):
+        """3/1 is card 3 or else card 1, never both; 2,3/0,1 is the one pair or the other."""
+        self.assertEqual(self.do(*self.words("first", 0.1, cards="3/1")).returncode, 0)
+        holds = self.start("holds", "go", cards="3", who="b")
+        self.wait_for("holds")
+        self.do(*self.words("second", 0.1, cards="3/1"))
+        self.do(*self.words("pair", 0.1, cards="2,3/0,1", who="c"))
+        self.go()
+        self.end(holds)
+        self.assertEqual([self.story()[n][2] for n in ("first", "second", "pair")], ["3", "1", "0,1"])
+        for wrong, why in (("0,1/2", "the same number"), ("3/9", "no card 9")):
+            r = self.do(*self.words("wrong", 0.1, cards=wrong))
+            self.assertEqual(r.returncode, 2, r.stdout)
+            self.assertIn(why, r.stdout)
+
+    def test_a_later_build_leaves_the_cards_that_an_earlier_one_would_take(self):
+        """The first build waits for 0 or 1; when 1 comes free, the second build, which came before it, does not get it."""
+        zero, one = self.start("zero", "go-0", cards="0"), self.start("one", "go-1", cards="1", who="b")
+        self.wait_for("zero"), self.wait_for("one")
+        late = self.start("late", 0.1, cards="1", who="x", build="second")
+        self.in_line("second/x")
+        early = self.start("early", 0.1, cards="0/1", who="c")
+        self.in_line("main/c")
+        self.go("go-1")
+        self.end(one, early, late)
+        self.go("go-0")
+        self.end(zero)
+        self.assertEqual(self.order()[2:], ["early", "late"])
+
     def test_two_never_meet_on_one_card(self):
         many = [self.start(f"t{i}", 0.6, cards="4", who=f"w{i}") for i in range(3)]
         self.end(*many)

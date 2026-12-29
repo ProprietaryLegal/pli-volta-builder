@@ -74,6 +74,26 @@ class Upstream(unittest.TestCase):
         self.assertRegex(self.do("upstream.py", "check"), r"1 fit and are not in yet(.|\n)*#2341(.|\n)*waits for the bench")
         self.assertIn("every row is judged", self.do("upstream.py", "sweep"), "a second reading keeps the verdicts")
 
+    def test_a_builder_needs_only_what_is_about_its_work(self) -> None:
+        """A whole engine has thousands of rows; one kernel has a handful, and those are judged before its builder starts."""
+        self.do("upstream.py", "sweep")
+        said = self.do("upstream.py", "check", "--about", "Attention,rope", want=1)
+        self.assertEqual(rows(said), {f"{ENGINE}#2261", f"{ENGINE}#2289"}, "by the folder of its files, by its title")
+        self.assertIn("16 more are open and not about this", said)
+        self.do("upstream.py", "judge", "2261,2289", "later", "the builder of attention takes them in")
+        self.assertIn("about attention, rope", self.do("upstream.py", "check", "--about", "attention,rope"))
+        self.assertIn("NOT YET", self.do("upstream.py", "check", want=1), "the whole list is another question")
+        self.assertIn("no row", self.do("upstream.py", "check", "--about", "atention", want=3), "nothing found may be a slip of the pen")
+
+    def test_one_reason_for_many_rows(self) -> None:
+        """A star stands for the rest of a name; only what is open gets the verdict."""
+        self.do("upstream.py", "sweep")
+        self.do("upstream.py", "judge", "2334", "in", "measured here")
+        said = self.do("upstream.py", "judge", f"{ENGINE}#*", "no", "the scheduler of an engine that this build does not run", "--in", "crates/onecat-engine/")
+        self.assertEqual({int(n) for n in re.findall(r"#(\d+): no", said)}, {2335, 2329, 2260})
+        self.assertEqual(rows(self.do("upstream.py", "sweep")) & {f"{ENGINE}#{n}" for n in (2334, 2335, 2329, 2260, 2261)}, {f"{ENGINE}#2261"})
+        self.assertIn("no open row", self.do("upstream.py", "judge", f"{ENGINE}#*", "no", "a reason", "--in", "crates/onecat-engine/", want=1))
+
     def test_a_head_that_moves_opens_its_row_again(self) -> None:
         def on_the_27th(d: dict) -> None:
             for name, answer in d["answers"].items():
