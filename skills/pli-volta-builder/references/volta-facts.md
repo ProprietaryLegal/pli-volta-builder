@@ -71,8 +71,11 @@ MEASURED in December 2026 by PLI Labs' kernel builders with small programs, one 
   results where they are: 11,500 and 12,300. (So they do not empty L2 in a test either: use plain loads for that.)
 - **A fence for the whole system (`membar.sys`) by one thread, never by all:** by every thread of a small launch 75
   us, by one a block 18, by one in six blocks 4.5; the launch without it took 2.9.
-- A word from block to block takes 365 clocks. Whoever waits for one in the card's own memory reads it with
-  `ld.relaxed.gpu`: `__ldcv` can give what an earlier kernel left in L1.
+- **A word from block to block** takes 365 clocks. The giver writes the results first, then the word with
+  `st.release.gpu`; the one that waits reads the word with `ld.acquire.gpu`, then the results (in CUDA C++
+  `__nv_atomic_store_n` and `__nv_atomic_load_n`, scope DEVICE). On this card an acquire is a relaxed load and one
+  instruction more, which empties L1; without it the results behind the word can be old ones. `atomicAdd` is relaxed
+  too, and `__ldcv` can give what an earlier kernel left in L1.
 
 ## What an instruction costs
 
