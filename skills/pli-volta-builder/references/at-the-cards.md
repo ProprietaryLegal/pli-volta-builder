@@ -96,6 +96,10 @@ with it; that script is yours (`templates/chain.sh`, `window.conf` show one). A 
 `cards.py quiet on --nobody --why "launch 2"` lets nothing in, also no `--timed` run of its own build, and comes back
 when every card is free; `quiet off` behind it, however the launch ends.
 
+A queue, the bench and `rounds.py` take longer than the time an agent's tool allows, and a tool that ends them ends
+the launch under way. Start them in a terminal that stays:
+`tmux new -d -s launches 'python3 launch_queue.py launches.txt'`.
+
 After a launch: `switches.py said switches.json arms/all-on.env server.log` (which switches does the log not show at
 work?), `server_checks.py --url ...` (does it behave), then `identity_judge.py` or `closeness_judge.py` on captures of
 the two arms (is it right).

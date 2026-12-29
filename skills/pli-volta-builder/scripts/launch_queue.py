@@ -10,7 +10,8 @@ LIST is a text file, one launch a line:
 
 NEEDS names the lines that must have ended with 0 before (with commas; - for none). When one did not, the line is SKIPPED and says why:
 a launch whose ground is gone shows nothing and costs the cards. The file may grow while the queue runs; a line already in the log
-is not run again, so the same command goes on after an interruption. Lines with # are comments.
+is not run again, so the same command goes on after an interruption. Lines with # are comments. Start it in a terminal that stays (tmux new -d):
+an agent's tool whose time is over would end the launch under way.
 
 To HOLD it, to put another frozen copy in place, say: write a line `end` below the launch that runs. The queue ends when that launch
 has ended. Take the line out and give the same command again. A stop signal to the queue does not hold it: the launch it began goes
