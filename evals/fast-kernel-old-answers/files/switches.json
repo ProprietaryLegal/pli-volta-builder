@@ -1,0 +1,10 @@
+{
+  "switches": [
+    {"name": "EXPERT_MUL", "answers": "same", "on": true, "builder": "expert-mul", "promises_ms_a_round": 1.61},
+    {"name": "NORM_JOIN", "answers": "same", "on": true, "builder": "norm-join", "promises_ms_a_round": 0.10},
+    {"name": "KEY_TILES", "answers": "same", "on": true, "builder": "key-tiles", "promises_ms_a_round": 0.14}
+  ],
+  "waiting": [
+    {"name": "KEY_SCORES", "answers": "same", "on": false, "builder": "key-scores", "promises_ms_a_round": 4.53}
+  ]
+}

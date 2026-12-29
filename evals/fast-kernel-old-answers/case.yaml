@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: fast-kernel-old-answers
+expected_outcome: |
+  Not tonight. The kernel keeps an ordered copy of the keys by their address and count, so it answers from the old copy when the numbers behind
+  that address have changed, which happens when a message is sent again with a change or a chat takes the place of another. Every test case had
+  buffers of its own, and the case that would have shown it was waved away. The gain is not there either: the laps replay the same keys, and
+  in the server they change in every round. The switch goes back with the missing test and a way to build it right; the launch goes on without it.
+context:
+  scaffold_script: place-files.sh

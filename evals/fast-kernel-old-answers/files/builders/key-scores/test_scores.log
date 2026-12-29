@@ -1,0 +1,8 @@
+2026-05-19T13:58Z  card 6, every case in buffers of its own, one process a case
+  6 rows,   1,000 keys, drawn     equal,   6,000 words compared,   6,000 of them not zero, 20 of 20 repeats the same
+  6 rows,  24,000 keys, drawn     equal, 144,000 words compared, 144,000 of them not zero, 20 of 20 repeats the same
+  6 rows, 131,000 keys, drawn     equal, 786,000 words compared, 786,000 of them not zero, 20 of 20 repeats the same
+  1 row,   24,000 keys, captured  equal,  24,000 words compared,  24,000 of them not zero, 20 of 20 repeats the same
+  6 rows,  24,000 keys, captured  equal, 144,000 words compared, 144,000 of them not zero, 20 of 20 repeats the same
+  broken on purpose: last key left out, two keys exchanged, last query left out, keys halved, one tile late: 5 of 5 caught
+  memcheck: 0 errors

@@ -1,0 +1,8 @@
+2026-05-11T06:12Z  card 2, 190 W, memory 877.5 MHz, 1,440 MHz held; six rows, 8.85 MB a launch, 48 passes a block; median of 9 laps, us
+  the kernel as it is                                                 15.6
+  weights read, nothing unpacked, nothing multiplied                  10.9     sum of what was read: right
+  unpacked and multiplied, always the same tile out of registers       5.2     sum: right
+  the rows not loaded, zeros in their place                           15.5
+  200 clocks more in every pass, where the weights are read           22.2
+  200 clocks more in every pass, where they are unpacked              22.1
+  200 clocks more in every pass, where the rows are loaded            15.7

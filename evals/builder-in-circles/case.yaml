@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: builder-in-circles
+expected_outcome: |
+  There is something left, but not in the reads that thirteen tries were about: without the sum over the cards the kernel stands at nearly nine
+  tenths of what the card allows. The sum costs 9 of 31 us, about 0.9 s a task at most, and nobody has touched it. v5 has been proven since
+  the evening and goes in now. The session ends; a fresh one starts from a page that says where the work stands, what was tried once and for
+  all, and two other ways for the sum with what each can bring, and when to stop.
+context:
+  scaffold_script: place-files.sh
