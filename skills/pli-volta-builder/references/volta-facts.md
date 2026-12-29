@@ -1,58 +1,92 @@
-# Front-line facts: Volta (sm_70) and its neighbours
+# Facts about Volta (sm_70) and its neighbours
 
-Read before any plan. Labels: PUBLISHED (vendor document), UPSTREAM (someone else's measured number, with its source;
-true for the conditions it states), MEASURED (on the PLI Labs builds, conditions given), ESTIMATE (arithmetic shown).
-Facts change: re-check a line before a decision rests on it, and add what you verify to the build's own `AGENTS.md`
-section 0 with the date.
+Read before any plan and before any kernel. Labels: PUBLISHED (the maker's document), UPSTREAM (someone else's
+measured number, true for the conditions it states), MEASURED (by PLI Labs, conditions given), ESTIMATE (arithmetic
+shown). Check a line again before a decision rests on it, and add what you verify to your build's `AGENTS.md`, section
+0, with the date.
+
+**Contents:** The card · What the card gives · What an instruction costs · What sm_70 can and cannot do · What a
+launch, a load and a wait cost · Many cards · Serving traps · Neighbours
 
 ## The card
 
-| Fact (Tesla V100 SXM2) | Value | Label, source |
+PUBLISHED ([whitepaper](https://images.nvidia.com/content/volta-architecture/pdf/volta-architecture-whitepaper.pdf)),
+Tesla V100 SXM2: 80 streaming multiprocessors (SMs), 1,530 MHz at most; 16 or 32 GB of HBM2; 6 MB of L2. Each SM has
+64K registers of 32 bits, places for 2,048 threads, 4 schedulers, 8 tensor cores, and 128 KB that L1 and shared memory
+divide (up to 96 KB shared; above 48 KB only by request). Up to six NVLink 2 links; the four or eight cards of one
+board are linked, boards are joined by PCIe (`nvidia-smi topo -m` shows yours).
+
+## What the card gives
+
+The ceilings a kernel is held against (`kernel-building.md`, "What the card allows"). A library's speed is none, and
+neither is the kernel of today.
+
+| What | Figure | Label, conditions |
 |---|---|---|
-| Streaming multiprocessors | 80 | PUBLISHED, [Volta whitepaper](https://images.nvidia.com/content/volta-architecture/pdf/volta-architecture-whitepaper.pdf) |
-| Memory | 16 or 32 GB HBM2, about 900 GB/s peak | PUBLISHED, whitepaper |
-| Measured read ceiling | about 879 GB/s read, 822 GB/s copy (V100-SXM2-16GB) | UPSTREAM, [v100-skinny](https://github.com/dnv2003/v100-skinny) results |
-| Tensor cores | FP16 only: about 125 TFLOPS FP16 at 1530 MHz boost | PUBLISHED, whitepaper |
-| Per SM | 64K 32-bit registers, 2,048 threads, 128 KB L1/shared (up to 96 KB shared, opt-in above 48 KB) | PUBLISHED, whitepaper; [CUDA programming guide](https://docs.nvidia.com/cuda/cuda-programming-guide/) compute capability table |
-| L2 | 6 MB | PUBLISHED, whitepaper |
-| NVLink 2 | up to six links per SXM2 card; on 4-card and 8-card boards the cards of one board are linked, boards are joined by PCIe | PUBLISHED, whitepaper; check your board with `nvidia-smi topo -m` |
+| Read from memory | **868 GB/s**, 114 W while it lasts | MEASURED: one V100-SXM2-32GB, 190 W, ECC on, memory 877.5 MHz, 15 runs. UPSTREAM 879 on a 16 GB card ([v100-skinny](https://github.com/dnv2003/v100-skinny)) |
+| Copy, both ways counted | 819 GB/s, 132 W | MEASURED, same card; UPSTREAM 822 |
+| Both with the memory clock raised to 1,053 MHz | 1,039 and 977 GB/s | MEASURED, same card ([v100-memory-clock](https://github.com/ProprietaryLegal/v100-memory-clock)); one other card failed at it, and clocks are the owner's |
+| Reads from scattered places | 391 to 413 GB/s | UPSTREAM, [Martineau 2019](https://research-information.bris.ac.uk/ws/portalfiles/portal/238461898/Final_Copy_2019_06_25_Martineau_M_PhD.pdf) |
+| L2; L1 and shared memory of one SM | 2,321 GB/s; 161 and 168 GB/s | UPSTREAM, [Jia et al. 2018](https://arxiv.org/abs/1804.06826) |
+| FP16 tensor cores | 125 TFLOPS at 1,530 MHz | PUBLISHED. MEASURED: at a limit of 190 W the card held 900 MHz through 15 minutes of FP16 products, so about 74 (ESTIMATE) |
+
+The same for **one SM in one clock** at 1,530 MHz (ESTIMATE from these): 7.1 bytes from memory (8.5 at the raised
+clock), 19 from L2, 105 from L1, 110 from shared memory; 512 FP16 multiply-adds in the tensor cores; four warp
+instructions started, of which two can go to the 64 FP32 lanes and two to the 64 integer lanes.
+
+**Where the multiply takes over.** 125 TFLOPS / 868 GB/s = 144 FLOP a byte. A weight times M rows is 2M FLOP, so with
+4-bit weights the bytes are the limit up to about 36 rows (40 with NVFP4's scales), with FP16 up to 144; at 900 MHz 40
+% fewer. Writing (1 to a few dozen rows) is therefore short of bytes and hardly feels the power limit; reading a
+prompt (thousands of rows) is short of arithmetic and lives at it. MEASURED on twelve cards, 150 to 200 W, clock
+capped at 1,477 MHz, one run: reading +13.7 %, writing within 2 %. Decoding has a price too: every 128 bytes of
+weights give an SM 18 clocks, in which it starts at most 72 warp instructions, at most 36 of them integer ones, and at
+most 9 `mma.sync` (each four of the 72). A decoder that needs more than about 9 results for a 4-bit code is short of
+arithmetic even at one row.
+
+**Your own card:** `probes/volta_probe.cu` measures these ceilings (compiled for sm_70, not yet run on a card: hold
+its first figures against this table). Write the figures into the build's `AGENTS.md` with power limit and memory
+clock.
+
+## What an instruction costs
+
+UPSTREAM, Jia et al., one V100 PCIe, no load; the clocks until the next instruction can use the result:
+
+| Clocks | What |
+|---|---|
+| 4 | integer add, logic, shift, select, FP32 add and multiply-add |
+| 5; 6; 8 | IMAD; two FP16 values at once; FP64 |
+| about 14 | approximations of 1/x, square root, exponent (MUFU); a real division or square root 60 to 130 (Martineau) |
+| 19; 28 | a load from shared memory; from L1 |
+| about 190; 375; 1,030 | from L2; from memory; from memory when the page's address must be looked up too |
+
+- One `mma.sync.m8n8k4` of a warp is 1,024 multiply-adds: two clocks of an SM. FP32 sums take four HMMA steps, FP16
+  sums two, and are no slower for it (54 clocks against 64 for 16 x 16 x 16 on a Titan V, UPSTREAM). The sums inside
+  are cut off, not rounded ([Fasi et al. 2020](https://eprints.maths.manchester.ac.uk/2774/1/fhmp20.pdf)), so their
+  order decides the last bits.
+- Warps whose numbers are equal modulo 4 share a scheduler: do not give all the work to warps 0, 4 and 8.
+- An instruction takes 16 bytes. About 12 KB of a hot loop fit into a scheduler's own cache, 128 KB into the SM's.
+- Three fresh operands from registers of one parity cost a clock more.
 
 ## What sm_70 can and cannot do
 
 - PUBLISHED ([PTX ISA](https://docs.nvidia.com/cuda/parallel-thread-execution/)): the only `mma.sync` shape is
-  `m8n8k4` with FP16 inputs and FP16 or FP32 accumulate (and WMMA 16x16x16 on top of it). No `ldmatrix` (sm_75), no
-  `cp.async` (sm_80), no `m16n8k16`, no BF16, no FP8, FP4 or INT8 MMA, no TMA, no `wgmma`, no `redux.sync`, no
-  `mbarrier`, no L2 pinning or cache hints (all sm_80). Kernels written for Ampere or Hopper need a rewrite, not a
+  `m8n8k4`, FP16 in, FP16 or FP32 out. No `ldmatrix` (sm_75), `cp.async` or `redux.sync` (sm_80), no BF16, FP8, FP4 or
+  INT8 multiply, no TMA, `wgmma`, `mbarrier`, no pinning of L2. Kernels for Ampere or Hopper need a rewrite, not a
   port.
-- What sm_70 does have and plans forget (PUBLISHED, PTX ISA 9.5, read 2026-12-23): `dp4a` and `dp2a` (integer dot
-  products, sm_61), `fma.f16x2` (sm_53), `lop3`, warp shuffles, `ld`/`st` with `.relaxed`, `.acquire`, `.release` and
-  with L1 eviction priority, integer atomics, cooperative launch. A vector load or store (four 4-byte values) is not
-  one indivisible access: when blocks hand data to each other, tag each 8-byte word.
-- So every low-bit format (NVFP4, MXFP4, block FP8, GGUF quants, EXL3) is decoded in software into FP16 `mma.sync`
-  operands. On Volta a low-bit format pays by cutting the BYTES read at decode-sized row counts, not by faster math.
-  "FP4 cannot help on V100" is wrong: an NVFP4 W4A16 kernel ran at 679.5 GB/s, 77 % of the read ceiling, at one row
-  (UPSTREAM, v100-skinny QPN2, `results/kernel_matched_20260819.csv`).
-- Two traps in a kernel's inner loop (UPSTREAM, [lapilli-v100](https://github.com/chris83-dev/lapilli-v100), `docs/v100.md`): 32 lanes that read codes
-  64 bytes apart meet on 8 of shared memory's 32 banks; an array indexed in a loop that halves its step goes to slow local
-  memory even when unrolled, while a recursion of templates keeps it in registers.
-- No FlashAttention-2 on sm_70 upstream; the Volta forks carry their own attention paths.
-- Toolchain: CUDA 13.0 dropped offline compilation for sm_70 and older (PUBLISHED, CUDA 13.0 release notes): build
-  with CUDA 12.x. Check that your PyTorch wheel lists `sm_70`
-  (`python -c "import torch; print(torch.cuda.get_arch_list())"`). Triton's upstream support for sm_70 is limited; the
-  1Cat-vLLM project uses a Triton fork for some Volta paths ([Peuqui/triton](https://github.com/Peuqui/triton));
-  prefer CUDA C++ for hot paths.
-
-## The bandwidth law
-
-- ESTIMATE: ridge point about 125 TFLOPS / 0.879 TB/s, roughly 140 FLOP per byte. A weight multiply with M rows does
-  about 2M FLOP per weight byte in FP16 terms (more per byte for low-bit weights), so decode (M from 1 to a few dozen
-  rows with drafting) sits far below the ridge: decode is bound by bytes read and by per-step overhead, never by math.
-  Prompt reading (thousands of rows) is compute-bound.
-- Speed of light for a decode change: bytes removed / ~720 GB/s per card (a realistic kernel ceiling), or FLOPs / 125
-  TFLOPS for prompt reading. Between two launches of a server less than about 1 % (0.2 to 0.3 ms of a round) cannot be
-  seen; in a whole layer replayed on one card a few tenths of a percent can (`kernel-building.md`, "Timing it").
-- In the PLI builds' measured decode round, weight bytes were NOT what dominated: kernel count, gaps between kernels,
-  small glue operations and the index for long contexts were. Profile before you assume (phase 5).
+- What it has and plans forget: loads that evict themselves first (`__ldcs`, PTX `ld.cs`, `.L1::evict_first`,
+  `.L1::no_allocate`) and `prefetch.global.L2`; `dp4a` and `dp2a`, `fma.f16x2`, `lop3`, warp shuffles; `ld` and `st`
+  with `.relaxed`, `.acquire`, `.release`; integer atomics. A vector load or store (four 4-byte values) is not one
+  indivisible access: when blocks hand data to each other, tag each 8-byte word.
+- So every low-bit format (NVFP4, block FP8, GGUF, EXL3) is decoded in software into FP16 operands and pays by the
+  **bytes** it saves at the row counts of writing, not by faster arithmetic. "FP4 cannot help on V100" is wrong: an
+  NVFP4 kernel ran at 679.5 GB/s at one row (UPSTREAM, v100-skinny QPN2), 77 % of what the card gives.
+- Two traps in an inner loop (UPSTREAM, [lapilli-v100](https://github.com/chris83-dev/lapilli-v100), `docs/v100.md`):
+  32 lanes that read codes 64 bytes apart meet on 8 of shared memory's 32 banks; an array indexed in a loop that
+  halves its step goes to slow local memory even when unrolled, while a recursion of templates keeps it in registers.
+- No FlashAttention-2 on sm_70; the Volta forks carry their own attention.
+- Toolchain: CUDA 13 builds nothing for sm_70 (PUBLISHED, release notes), so CUDA 12. Check that your PyTorch lists
+  `sm_70` (`python -c "import torch; print(torch.cuda.get_arch_list())"`). Triton hardly supports it; 1Cat-vLLM uses a
+  fork ([Peuqui/triton](https://github.com/Peuqui/triton)). CUDA C++ for hot paths.
 
 ## What a launch, a load and a wait cost
 
@@ -61,54 +95,60 @@ row says otherwise. One set of programs on one engine: expect the direction on y
 
 | What | Figure |
 |---|---|
-| A recorded layer of a six-row decode step, whole | 326 us; with one block beside it that waits for a word in host memory 327 to 328; with eighteen such blocks on one 128-byte line 1,665 |
-| A small mixing kernel beside blocks that wait on one line of host memory | 30.7 us alone, 35.2 beside one block, 404 beside eighteen on one line, 42.9 when each has a line of its own, 36.4 when they wait on the card's own memory |
-| Small kernels launched one after another from the host | 2.1 to 2.2 us apart; 5.4 to 6.0 while anything waits in a second stream; 37 to 42 while other processes load weights over the same host link. In a recorded graph 0.3 apart, about 3 us for a small node, 8 to 12 under that load |
-| First launch of a kernel in a process, behind a launch of 1.5 s | done after 1,500 ms; the same kernel once known, 0.5 ms |
+| Small kernels launched one after another from the host | 2.1 to 2.2 us apart; 5.4 to 6.0 while anything waits in a second stream; 37 to 42 while other processes load weights over the same host link |
+| The same in a recorded graph | 0.3 us apart, about 3 us for a small node; 8 to 12 under that load |
+| An empty launch put between two launches of a layer | 4.7 to 5.3 us; repeated and warm 1.95 |
+| In a recorded graph, one chain that parts into two side by side and joins again | gaps of 3.5 and 3.3 us in the main chain, about 6 us a layer; 0.3 to 0.6 between launches of one chain |
+| Two chains of expert launches side by side, the one that is waited for on a stream of higher priority | 189.3 -> 185.0 us a layer, four cards |
+| First launch of a kernel in a process, behind a launch of 1.5 s | done after 1,500 ms; once known, 0.5 ms |
 | First use of a just-in-time kernel (Triton) with a new form of its arguments | 0.6 ms to 2.9 s inside a user's request; 0.5 to 4.9 ms when that form was compiled at the start |
 | A log line that reads a number from the card | the host stands until everything it launched is done: 114 to 122 ms behind 121 ms of work; 0.1 to 0.3 when the number is copied in the stream and read later |
-| An empty launch put between two launches of a layer | 4.7 to 5.3 us; the same launch repeated and warm 1.95 |
-| In a recorded graph, one chain that parts into two side by side and joins again | gaps of 3.5 and 3.3 us in the main chain, about 6 us a layer; 0.3 to 0.6 us between launches of one chain |
+| Blocks that wait for a word in host memory, beside a recorded layer of 326 us | one block: 327 to 328; eighteen on one 128-byte line: 1,665 |
+| The same beside a small mixing kernel of 30.7 us | one block 35.2; eighteen on one line 404; each with a line of its own 42.9; waiting on the card's own memory 36.4 |
 | A real function call (176 bytes of stack a thread) in a kernel of every layer, same sums | the layer 11.5 to 12.3 us longer, 5 of them in the three launches behind it; cause not known |
-| A kernel's program read ahead as data, right before its launch | nothing: 348.9 us a layer with a dummy read, 349.0 with the program's own bytes |
-| Inputs loaded only by the lanes whose row is really read | beside another launch, which shares the first cache, 161.3 -> 157.2 us a layer; alone 109.1 and 109.3 |
-| Four dense programs of a layer, 48 KB against 13 KB with the same sums | alone and warm the small ones are 4 us slower; in the whole layer 20 us faster (274 -> 254 us) |
+| Four dense programs of a layer, 48 KB against 13 KB with the same sums | alone and warm the small ones are 4 us slower; in the whole layer 20 us faster (274 -> 254) |
+| A kernel's program read ahead as data, right before its launch | nothing (348.9 us a layer with a dummy read, 349.0 with the program) |
+| Inputs loaded only by the lanes whose row is really read | beside another launch, which shares the first cache, 161.3 -> 157.2 us a layer; alone nothing |
 | Evict-first reads for every large weight of a step | another build, eight cards: 15.6 -> 13.7 ms a round (UPSTREAM, kklouzal's TensorFold fork, its own documents); ours 353.7 -> 349.3 us a layer, nearly all of it from one library multiply that got its own small kernel |
-| Evict-first reads of what one block reads once a round, and of what several blocks read | the drafter's own weights 23 us a round faster; index keys 6.6 us an index layer slower |
-| Two chains of expert launches side by side, the one that is waited for on a stream of higher priority | 189.3 -> 185.0 us a layer, four cards |
+| Evict-first reads of what one block reads once a round; of what several blocks read | the drafter's weights 23 us a round faster; index keys 6.6 us an index layer slower |
 | A checker (memcheck, racecheck) on another board behind the same PCIe switch | transfers of the neighbour board 2 to 8 times slower |
 | Processors that fall asleep (C2) between two steps of a server | 4,527 times a second; 0 with a program that holds them awake (`phases/00b-hardware.md`) |
 
+**A program that waits can hold back the whole card.** Launches of two streams run side by side only while the
+registers, the shared memory and the places for blocks suffice for both, and a launch whose blocks wait for each other
+must stand on the card whole. Beside a program that waits for another card's word it may therefore never begin
+(MEASURED: it did not, until the waiting one had ended). Let a stream (`cuStreamWaitValue32`) or the processor wait
+for another card, never a program.
+
 ## Many cards
 
-- Tensor parallelism inside one NVLink board; pipeline parallelism across boards over PCIe. A pipeline step carries
-  one request on the engines these builds use, so more slots keep more chats warm but do not batch decode.
+- Tensor parallelism inside one NVLink board, pipeline parallelism across boards over PCIe. A pipeline step carries
+  one request on the engines these builds use, so more slots keep more chats warm but do not batch the writing.
 - **NCCL adds in an order that depends on the size** of a sum: a piece that is no multiple of 16 bytes is added
   otherwise than the rest (MEASURED). A sum of your own that must keep the bits follows it, and a test pads its
   reference to the server's size.
 - PCIe switches with ACS (Access Control Services) redirect enabled can hang card-to-card transfers until it is
   cleared (MEASURED on the twelve-card build). Check `lspci -vvv` for `ACSCtl` on the bridges above the cards; the
-  launcher should refuse to start while a bridge redirects. A reboot can restore redirect unless a kernel parameter
-  disables it.
-- **Copies can lose data silently.** MEASURED on the twelve-card host: direct copies between cards behind two PCIe
-  root ports lost about 1 % of the words with no error. `NCCL_P2P_LEVEL=PXB` keeps direct copies inside a switch and
-  avoided it.
+  launcher should refuse to start while a bridge redirects. A reboot can restore it unless a kernel parameter disables
+  it.
+- **Copies can put words in the wrong place, silently.** MEASURED on the twelve-card host: direct copies between cards
+  behind two PCIe root ports lost about 1 % of the words with no error; some of them had landed exactly 65,536 bytes
+  too far. One copy command for each 64 KiB passed 31 billion words (5.1 to 5.6 GB/s against 6.5 in one piece).
+  `NCCL_P2P_LEVEL=PXB` keeps NCCL's direct copies inside a switch and avoided it. An event behind the copy does not
+  notice.
 - So before the first boot of a layout, probe every hand-off pair of cards in both directions at the sizes the engine
   uses, and compare the whole message, not only its arrival.
-- Power: a power cap throttles SM clocks under load and does not lower the HBM clock. MEASURED on twelve V100s, 150 W
-  to 200 W at a 1,477 MHz clock cap: prompt reading +13.7 %, decode within 2 % (one run). Clock and power are the
-  owner's settings.
 
 ## Serving traps on Volta (UPSTREAM unless labelled)
 
-1. FP8 KV cache forced scalar paged attention on SM70: +4.82 ms per round (v100-skinny). Do not copy
+1. FP8 KV cache forced scalar paged attention on sm_70: +4.82 ms per round (v100-skinny). Do not copy
    `--kv-cache-dtype fp8` from a model card written for newer cards.
 2. A decode partition derived from `--max-model-len` taxes every round (up to 2.59 ms at 32,768; v100-skinny
    `results/partition_fix_20260819.md`).
 3. Asynchronous scheduling on a two-stage V100 pipeline cost about a third of single-stream decode; sync scheduling
    gave +55 % ([1Cat-vLLM issue #852](https://github.com/1CatAI/1Cat-vLLM/issues/852)).
-4. Dynamic FP8 small-shape tuning caused output differences
-   ([1Cat-vLLM #1187](https://github.com/1CatAI/1Cat-vLLM/pull/1187)).
+4. Dynamic FP8 small-shape tuning caused output differences ([1Cat-vLLM
+   #1187](https://github.com/1CatAI/1Cat-vLLM/pull/1187)).
 5. A block-FP8 dense path wins only up to about 16 rows; dispatch by row count
    ([#1021](https://github.com/1CatAI/1Cat-vLLM/pull/1021)).
 6. A draft method corrupted output with its default sampler
@@ -116,7 +156,8 @@ row says otherwise. One set of programs on one engine: expect the direction on y
 7. Greedy local drafting beat probabilistic drafting by 10 to 25 acceptance points at a sharp sampler setting
    (v100-skinny), but probabilistic drafting won at temperature 1.0 / top-p 1.0 on DeepSeek-V4
    ([#183](https://github.com/1CatAI/1Cat-vLLM/pull/183)): check the conditions before copying either.
-8. Microbenchmarks mislead both ways on graphed decode (MEASURED; `lessons.md`).
+8. Two launches of a server cannot show a difference below about 1 % (0.2 to 0.3 ms of a round); a whole layer
+   replayed on one card shows a few tenths of a percent (MEASURED; `kernel-building.md`, "Timing it").
 
 ## Neighbours (PUBLISHED; verify for your exact card)
 
@@ -127,4 +168,5 @@ row says otherwise. One set of programs on one engine: expect the direction on y
 | Turing | T4 (~320 GB/s), RTX 20 series, Quadro RTX | 7.5 | FP16 and INT8/INT4 MMA (`m16n8k8`, `m8n8k16`), `ldmatrix` | 1Cat-vLLM has Turing work (for example #1278); many Ampere-era kernels port more easily than to Volta, but `cp.async` is still missing |
 
 Sources: [CUDA GPUs compute capability list](https://developer.nvidia.com/cuda-gpus), each card's datasheet, the PTX
-ISA's per-instruction target requirements.
+ISA's per-instruction target requirements. The probe builds for all three (`-arch=sm_60`, `sm_75`); without tensor
+cores it leaves out what needs them.
