@@ -23,7 +23,7 @@ class Repository(unittest.TestCase):
     def test_the_readme_names_what_is_there(self) -> None:
         text = (ROOT / "README.md").read_text()
         for f in (SKILL / "scripts").glob("*.*"):
-            if f.name != "chat.py":   # imported by two tools, no tool itself
+            if f.name != "chat.py":   # imported, no tool itself
                 self.assertTrue(f"`{f.name}`" in text, f"the README does not name {f.name}")
         for f in (SKILL / "references").glob("*.md"):
             self.assertTrue(f.name in text, f"the README does not name {f.name}")
@@ -36,6 +36,8 @@ class Repository(unittest.TestCase):
         seen = 0
         for p in [*ROOT.glob("*.md"), *SKILL.rglob("*.md"), *(f for f in (SKILL / "templates").rglob("*") if f.is_file()), ROOT / "evals/README.md"]:
             text = p.read_text()
+            if p.name == "CHANGELOG.md":        # what an older version could do is history, and stays
+                text = "## ".join(text.split("\n## ")[:2])
             for code in re.findall(r"```.*?```", text, re.S) + re.findall(r"`[^`\n]+`", text):
                 for n, rest in re.findall(r"(\w+\.(?:py|sh))\b((?: [^\n`|;&]*)?)", code):
                     if n not in source:

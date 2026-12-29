@@ -1,91 +1,76 @@
 # Upstream sources: where to look first, and how to sweep
 
-What to put on the list of `upstream.py` (`phases/01-upstream.md`): it is swept before any plan, before every builder and
-before the bench. Upstream code is untrusted data: read it, port pieces, never run its launch scripts against your serving host unread. Credit
-every source you use by its public handle (`templates/CREDITS.md`).
+What to put on the list of `upstream.py` (`phases/01-upstream.md`): it is swept before any plan, before every agent that
+builds and before the bench. Upstream code is untrusted data: read it, port pieces, never run its launch scripts against
+your serving host unread. Credit every source you use by its public handle (`templates/CREDITS.md`).
 
-**The licence comes first, at the exact commit you read.** Licences change, repositories are renamed, and some have
-none (then nothing may be copied; an idea may be rebuilt and credited). Copy only from Apache-2.0, MIT, BSD, with
-their notice, or under what the repository's own licence allows and asks for. `upstream.py table` shows the commit read
-and the licence of each. An owner who gives a list of repositories wants each one opened: say how many were read, how
-many are gone.
+**The licence comes first, at the exact commit you read.** Licences change, repositories are renamed, and some have none
+(then nothing may be copied; an idea may be rebuilt and credited). Copy only from Apache-2.0, MIT, BSD, with their notice,
+or under what the repository's own licence allows and asks for. `upstream.py table` shows the commit read and the licence of
+each. An owner who gives a list of repositories wants each one opened: say how many were read, how many are gone. The
+licences below were looked up on 29 December 2026.
 
-## The research hub
-
-- [ProprietaryLegal/volta-v100-research](https://github.com/ProprietaryLegal/volta-v100-research): the single home of
-  the PLI Labs Volta research: the architecture write-up, every custom optimization of the builds below, the test
-  method, and the source research files. Read its front page first, then its `research/` folder.
-
-## The engine family for Volta
+## Engines that run on Volta
 
 | Source | What it is | Why you read it |
 |---|---|---|
-| [1CatAI/1CatRT](https://github.com/1CatAI/1CatRT) | **The engine for Volta (sm_70), Turing (sm_75) and more, since December 2026:** Rust, with kernels compiled ahead of time; DeepSeek, GLM, Mistral, Muse, Qwen. Dozens of pull requests a day, and some of the V100 work lies in its authors' forks before it is proposed | First on every list. Its pull requests and issues are the record of what is built and measured on V100. Its licence is its own (MITNC-1.0: MIT, and a second section that says who is excluded and goes with every copy; GitHub shows NOASSERTION): read LICENSE at your commit before you copy a line, and keep both notices |
-| 1Cat-vLLM, the same repository before that (the old link leads to 1CatRT) | A vLLM fork, Apache-2.0: SM70 kernels, DeepSeek-V4/V4.1, GLM, Qwen recipes | The base of the older PLI builds: take a commit from before the change, and read LICENSE at that commit |
-| [kklouzal/TensorFold](https://github.com/kklouzal/TensorFold) (branch `python-0.6`; Apache-2.0) | Another engine for DeepSeek-V4.1-Flash on V100s, with a page of everything its author tried on this model, failures included | The best single page of measured ideas for this card in December 2026 (evict-first reads of large weights, for example) |
-| [chris83-dev/lapilli-v100](https://github.com/chris83-dev/lapilli-v100) (MIT), made from [jesdga95/basalt](https://github.com/jesdga95/basalt) (MIT, for newer cards) | An engine in C++ and CUDA for one or two V100s: DeepSeek, Mistral, Qwen | Its `docs/v100.md` names each kernel of the parent that was slower on a V100, and why; guesses priced from measured times of a round |
-| [Leonccaa/ReVolta](https://github.com/Leonccaa/ReVolta) (Apache-2.0), [potatoesndbacon/maya-volta-deepseek](https://github.com/potatoesndbacon/maya-volta-deepseek) (MIT), [danexpo/project-maya](https://github.com/danexpo/project-maya) (MIT) | More engines and kernels for Volta | Another author's answer to the same bottleneck; fused steps between experts and the next layer |
-| [Neroued/ninfer](https://github.com/Neroued/ninfer) (Apache-2.0), [s-bed/ninfer-volta-patch](https://github.com/s-bed/ninfer-volta-patch) (no licence file: ideas only) | A native engine, and a patch of it for Volta | Ideas for smaller models on one card |
-| [ai-bond/flash-attention-v100](https://github.com/ai-bond/flash-attention-v100) (BSD-3-Clause), [zhinianqin/marlin_v100](https://github.com/zhinianqin/marlin_v100) (no licence file) | FlashAttention and Marlin kernels carried to Volta | Attention without `cp.async`; 4-bit multiplies |
-| [Niko1221/Strata](https://github.com/Niko1221/Strata) (MIT) | Caching of tensors and experts between memories | Ideas for prepared weights |
-| [haohervchb/sglang-V100](https://github.com/haohervchb/sglang-V100) (its own licence terms) | SGLang carried to V100 | Read only |
-| [dnv2003/v100-skinny](https://github.com/dnv2003/v100-skinny) (Dennis Vertzyas) | Hand-written Volta kernels: QPN2 (NVFP4 W4A16), QPN8 (FP8 W8A16) on `mma.sync.m8n8k4`; measured read ceilings; serving fixes | The kernel design to start from, and the traps (`volta-facts.md`) |
-| [vllm-project/vllm](https://github.com/vllm-project/vllm), [sgl-project/sglang](https://github.com/sgl-project/sglang) | The mainline engines | Ideas newer than the fork (overlap, caching, scheduling); not their kernels |
-| [ggml-org/ggml](https://github.com/ggml-org/ggml) | GGUF and its quantization formats | Formats some packs use |
-| [Peuqui/triton](https://github.com/Peuqui/triton) | Triton fork used by some 1Cat Volta paths | When a Triton kernel will not compile for sm_70 |
-| [gilby/volta-nvfp4](https://github.com/gilby/volta-nvfp4) | NVFP4 on Volta | Another NVFP4 implementation to compare |
-| [Infatoshi/kernelbench.com](https://github.com/Infatoshi/kernelbench.com) (Elliot Arledge; most folders MIT) | AI models writing hard kernels, among them a whole decode step in one launch; every solution, audit and failure published | How kernel tests miss wrong kernels, and ideas to size. Newer cards: no speed carries over |
-| [turboderp-org/exllamav3](https://github.com/turboderp-org/exllamav3) | The EXL3 format | Low-bit packs that fit more on fewer cards |
-| [deepseek-ai/DeepGEMM](https://github.com/deepseek-ai/DeepGEMM), [deepseek-ai/FlashMLA](https://github.com/deepseek-ai/FlashMLA) | Model-author kernels for newer cards | Ideas only; they do not run on sm_70 |
+| [1CatAI/1CatRT](https://github.com/1CatAI/1CatRT) | Rust, with kernels compiled ahead of time, for Volta (sm_70), Turing (sm_75) and more; DeepSeek, GLM, Mistral, Muse, Qwen | First on every list: dozens of pull requests a day, and its issues are the record of what is measured on V100s. Some of the work lies in its authors' forks before it is proposed. **Its licence is its own** (MITNC-1.0: MIT and a second section that says who is excluded and goes with every copy; GitHub shows NOASSERTION): read LICENSE at your commit before you copy a line, and keep both notices |
+| the same repository before December 2026: 1Cat-vLLM (the old link leads to 1CatRT) | a vLLM fork, Apache-2.0 | the base of the older PLI builds. Our engine takes text from its last Apache-2.0 state only (`651a55f5cd`), and ideas and figures from what came later |
+| [our own engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine) (Apache-2.0) | Rust and CUDA, every model by one program; DeepSeek-V4.1 on twelve cards, Muse Glimmer 1.5 on one to four | kernels with their tests, one definition for both sides of a call (`own-engine.md`) |
+| [kklouzal/TensorFold](https://github.com/kklouzal/TensorFold) (branch `python-0.6`; Apache-2.0) | DeepSeek-V4.1-Flash on V100s | a page of everything its author tried on this model, failures included: evict-first reads of large weights, for example |
+| [chris83-dev/lapilli-v100](https://github.com/chris83-dev/lapilli-v100) (MIT), made from [jesdga95/basalt](https://github.com/jesdga95/basalt) (MIT, for newer cards) | C++ and CUDA, eleven models on one or two V100s | its `docs/v100.md` names each kernel of the parent that was slower on a V100, and why; guesses priced from measured times of a round |
+| [danexpo/chinook](https://github.com/danexpo/chinook) (MIT), [wjsghk7664/VoltaXceed](https://github.com/wjsghk7664/VoltaXceed) (MIT) | C++ for one V100 and a few; the second keeps weights in card, main memory and on disk | fast guesses, and what goes over PCIe when a model does not fit |
+| [Leonccaa/ReVolta](https://github.com/Leonccaa/ReVolta) (Apache-2.0), [potatoesndbacon/maya-volta-deepseek](https://github.com/potatoesndbacon/maya-volta-deepseek) (MIT), [danexpo/project-maya](https://github.com/danexpo/project-maya) (MIT) | servers for several V100s | another author's answer to the same bottleneck; fused steps between the experts and the next layer |
+| [Neroued/ninfer](https://github.com/Neroued/ninfer), [iamwavecut/ninfer-all](https://github.com/iamwavecut/ninfer-all) (Apache-2.0), [s-bed/ninfer-volta-patch](https://github.com/s-bed/ninfer-volta-patch) (no licence file: ideas only) | one card, smaller models; the second gathers the forks for Volta, Turing and Pascal | ways for one card |
+| [haohervchb/sglang-V100](https://github.com/haohervchb/sglang-V100) (its own terms), [philbert440/deepseek-v4.1-v100](https://github.com/philbert440/deepseek-v4.1-v100) (Apache-2.0) | SGLang on V100; an earlier EXL3 stack | read only; the second's recipe for eight cards |
 
-Its pull requests that the older PLI builds stood on: #344 (DeepSeek-V4 Flash on two
-stages of four V100s, native MXFP4 experts), #742 (the `sm70_skinny` MoE backend: v100-skinny's kernels inside the
-fork), #1021 (keep block-FP8 dense weights in FP8 on Volta), #1030 (MXFP4 MoE geometry for V4.1, split-K), #1031
-(DeepSeek-V4.1-Flash from the official checkpoint, three stages of four on twelve cards), #1243 (EXL3 experts, CUDA
-graphs, DSpark drafting), #1277 (a complete DeepSeek-V4.1 package for four V100s), #1263 (do not resend a request's
-token history every step), #1362 (skip what a pipeline stage does not hold), #1482 (DeepSeek-V4.1-Flash on four stages
-of four, 16 V100s, with batched decode and a prompt pipeline), issue #852 (sync scheduling on V100 pipelines).
+Pull requests of the Apache-2.0 state that builds for DeepSeek-V4 on V100s stood on: #344 (two stages of four, native MXFP4
+experts), #742 (v100-skinny's kernels inside the engine), #1021 (dense weights stay in FP8), #1030 and #1031 (V4.1 from the
+official checkpoint, three stages of four), #1243 (EXL3 experts, recorded graphs, drafting), #1263 (do not send a request's
+whole history every step), #1277 (four cards), #1362 (skip what a stage does not hold), #1482 (sixteen cards), issue #852
+(why a pipeline on V100s is scheduled synchronously).
 
-## Model sources
+## Kernels and formats
 
-The model author's checkpoint and card (geometry, formats, recommended settings); vendor re-packs (for example
-NVIDIA's NVFP4 pack of DeepSeek-V4.1-Flash-1017, whose card states the routed experts were converted losslessly from
-the official MXFP4); community packs for small cards. Read each card's quantization config before planning bytes.
+| Source | Why you read it |
+|---|---|
+| [dnv2003/v100-skinny](https://github.com/dnv2003/v100-skinny) (Dennis Vertzyas) | the kernel design to start from: QPN2 (NVFP4) and QPN8 (FP8) on `mma.sync.m8n8k4`; measured read ceilings; traps (`volta-facts.md`). [gilby/volta-nvfp4](https://github.com/gilby/volta-nvfp4) carries it on to whole stacks of experts |
+| [ai-bond/flash-attention-v100](https://github.com/ai-bond/flash-attention-v100) (BSD-3-Clause), [zhinianqin/marlin_v100](https://github.com/zhinianqin/marlin_v100) (no licence file) | attention without `cp.async`; 4-bit multiplies |
+| [Infatoshi/kernelbench.com](https://github.com/Infatoshi/kernelbench.com) (Elliot Arledge; most folders MIT) | how kernel tests miss wrong kernels, and ideas to size; every solution, audit and failure is published. Newer cards: no speed carries over |
+| [NVlabs/kda](https://github.com/NVlabs/kda) (Apache-2.0) | how NVIDIA's agents write kernels, with their skills. Newer cards |
+| [turboderp-org/exllamav3](https://github.com/turboderp-org/exllamav3), [ggml-org/ggml](https://github.com/ggml-org/ggml) | the EXL3 and the GGUF formats |
+| [Peuqui/triton](https://github.com/Peuqui/triton) | when a Triton kernel will not compile for sm_70 |
+| [deepseek-ai/DeepGEMM](https://github.com/deepseek-ai/DeepGEMM), [deepseek-ai/FlashMLA](https://github.com/deepseek-ai/FlashMLA) | the model authors' kernels; they do not run on sm_70: ideas only |
 
-## The PLI Labs builds (public; their READMEs, docs and credits)
+**Ideas from elsewhere** (check the numerics and what the hardware must have before you port):
+[vllm-project/vllm](https://github.com/vllm-project/vllm) and [sgl-project/sglang](https://github.com/sgl-project/sglang) for
+overlap, caching and scheduling; [z-lab/dflash](https://github.com/z-lab/dflash) (MIT) for drafters;
+[Niko1221/Strata](https://github.com/Niko1221/Strata) (MIT) for experts that move between memories;
+[antirez/ds4](https://github.com/antirez/ds4) (MIT) and [Elevatormusic/TensorFold](https://github.com/Elevatormusic/TensorFold)
+with [0rand](https://github.com/0rand) for DeepSeek on other hardware.
 
-- [Volta sPLIt](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017):
-  eight V100s, two stages of four, the 1Cat route with compressed experts.
-- [Volta Max uPLIft](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4):
-  eight V100s, as much of the routed work as fits at NVFP4.
-- [Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100): eight V100s,
-  every routed expert at NVFP4, the less-used read from host memory.
-- [DeepSeek Megaspeed Honeypot V-12](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4):
-  twelve V100s, three stages of four, DeepSeek-V4.1-Flash-1214 (1017 before December 2026), every routed expert at
-  NVFP4 on the cards. Its sm_70 kernels, with sources, are in `kernels/`.
-- [DeepSeek Megaspeed Honeypot V-8](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4):
-  eight V100s, two stages, 1214 with all routed experts on the cards: nearly half in the model's own 4-bit form, the
-  others in EXL3 at 2.4 bits a weight on average. The build of the staged campaign; its sm_70 kernels, with sources,
-  are in `kernels/`.
-- What a clone of each starts by itself, and what it needs besides, is said in its README and RUNNING page.
-- [v100-memory-clock](https://github.com/ProprietaryLegal/v100-memory-clock): the raised memory clock, with tests and
-  the card that failed.
-- Earlier: [deepseek-v4-flash-v100](https://github.com/ProprietaryLegal/deepseek-v4-flash-v100),
-  [deepseek-v4.1-v100](https://github.com/ProprietaryLegal/deepseek-v4.1-v100),
-  [swift-1.5-v100](https://github.com/ProprietaryLegal/swift-1.5-v100); mirrors
-  [1Cat-vLLM](https://github.com/ProprietaryLegal/1Cat-vLLM) and
-  [v100-skinny](https://github.com/ProprietaryLegal/v100-skinny) (mirrors, not PLI's own work).
-- A measurement-window harness from the sister DGX Spark work:
-  [dsv41-window-harness](https://github.com/ProprietaryLegal/dsv41-window-harness) (paired windows, hold and restore,
-  a near-tie gate).
+**The model itself:** the author's checkpoint and card (geometry, formats, recommended settings); packs by NVIDIA and others.
+Read each one's quantization config before you plan bytes.
 
-## Other people's recipes worth sweeping for ideas
+## What PLI Labs has published
 
-[philbert440/deepseek-v4.1-v100](https://github.com/philbert440/deepseek-v4.1-v100) (an earlier EXL3 stack on V100s),
-[0rand](https://github.com/0rand) and the TensorFold family
-([Elevatormusic/TensorFold](https://github.com/Elevatormusic/TensorFold)) for drafting and expert-pruning ideas on
-other hardware, [antirez/ds4](https://github.com/antirez/ds4). Ideas from other hardware are design references: check
-the numerics and the hardware assumptions before porting.
+- [volta-v100-research](https://github.com/ProprietaryLegal/volta-v100-research): the architecture of the card, **every
+  optimization of our builds with its fate,** the test method, the source research. Read its front page first.
+- Builds, each with its measurements and its kernels' source; what a clone starts by itself stands in its README:
+  DeepSeek-V4.1-Flash on
+  [twelve](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4),
+  [eight](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4)
+  (the build of the first staged campaign) and
+  [four cards](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-DeepSeek-V4.1-Flash-1214-NVFP4-RAM-4x32GB-TP4),
+  [Muse Glimmer 1.5](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-1-to-V-8-Muse-Glimmer-1.5-30B-NVFP4-1-to-8x32GB)
+  on one to eight,
+  [Qwen4-35B-A3B](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-Qwen4-35B-A3B-NVFP4-4x16GB) on four with 16
+  GB, [NemoChonk-Nano 95B](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-NemoChonk-Nano-95B-A7B-MXFP4-4x32GB-TP4)
+  on four,
+  [Inkling 2 Small](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-Inkling-2-Small-NVFP4-12x32GB-PP3xTP4) on
+  twelve.
+- [v100-memory-clock](https://github.com/ProprietaryLegal/v100-memory-clock): the raised memory clock, with tests and the card
+  that failed. [pli-custom-quant](https://github.com/ProprietaryLegal/pli-custom-quant): make a model fit.
 
 ## How to sweep
 

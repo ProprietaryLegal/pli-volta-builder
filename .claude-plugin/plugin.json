@@ -1,7 +1,7 @@
 {
   "name": "pli-volta-builder",
-  "version": "0.6.0",
-  "description": "Build, run, speed up, bench and publish a large language model server on old NVIDIA cards (Tesla V100 / Volta first): what others have built is swept and taken in first, phases from the first launch on, a staged campaign with many builders at once, the tools for it, and the gates PLI Labs used for its Volta builds.",
+  "version": "0.7.0",
+  "description": "Build, run, speed up, bench and publish a large language model server on old NVIDIA cards (Tesla V100 / Volta first): what others have built is swept and taken in first, phases from the first launch on, a staged campaign with several agents at once, an engine of one's own, the tools for it, and the gates PLI Labs used for its Volta builds.",
   "author": {
     "name": "PLI Labs",
     "url": "https://github.com/ProprietaryLegal"

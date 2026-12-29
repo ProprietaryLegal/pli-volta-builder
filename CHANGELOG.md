@@ -3,6 +3,69 @@
 What changed for somebody who uses the skill. The version stands in `.claude-plugin/plugin.json`; `./install.sh --check` shows which one is
 installed.
 
+## 0.7.0 (2026-12-30)
+
+**What an engine of our own taught.** In December some eighty agents wrote one for V100s, with this skill at hand. We went
+through what they had used of it, what they had built again by hand, and what nobody had ever opened. What was built again
+by hand is a tool now, what nobody used is gone, and what the work taught stands in the pages. The whole is shorter by a
+seventh.
+
+**New**
+
+- **`whole_pass.py`: where a whole pass goes.** It reads a recording by NVIDIA's `nsys` of a prompt or a round of writing,
+  holds each program against what the card allows, and ranks them by what could be saved; it shows what waits for another
+  card, how many blocks an SM gets, and one recording beside another.
+- **`by_turns.py`: old against new.** It runs both in changing order, programs or whole servers, and gives the word:
+  shown, not shown, or nothing to decide by.
+- **`machine_code.py`: what the compiler really made.** Registers, stack, length of the text, loads behind a choice; whether
+  two builds are the same or another; whether a layer's programs fit together into 128 KB.
+- **`lanes.py`: agents at work.** Begins one on its order (not before what others have about it is judged), tells it
+  something while it runs, lists how all stand, closes what has ended and is merged.
+- **`volta_probe.cu product`:** a whole product of two matrices, part after part, as a share of what the tensor cores can
+  do. It shows which part of the usual form costs what.
+- **`references/own-engine.md`:** a serving engine of one's own: when it pays, in which order, one definition from which both
+  sides of a call are made.
+- In `references/kernel-building.md`: the limit of a product, long passes against short rounds, one load of keys and values
+  for many rows, and why much that wins alone loses in the round.
+
+**Better**
+
+- **`SKILL.md` says which page to open at which moment.** After a compaction it is the only page that comes back; now it says
+  so, and what a summary has to carry.
+- **An answer to the owner** has a form: what is done, what is left, tokens a second as they are today beside the new
+  (`references/requests.md`).
+- `make_broken.py` tries your test on every broken form and says caught, missed or not tried, and refuses a broken form
+  whose machine code is that of the good one.
+- `cards.py run --cards 8/9/10` takes one of these cards, in this order.
+- `upstream.py check --about WORDS` asks about one kind of work only, and `judge` takes one reason for many rows: with
+  thousands of open rows the gate could not be passed.
+- `fill_page.py places` compares every place that shows a figure with the bench's file.
+- The pages for agents (`templates/ORDERS.md`, the briefs, `AGENTS.md`) are short, and hold what an agent must know without
+  opening another page.
+
+**Gone:** `speed_band.py`, for `by_turns.py` has taken it over, and nine tools that no campaign had ever used.
+
+| It was | Take |
+|---|---|
+| `speed_band.py` | `by_turns.py judge`: the same word on the same laps |
+| `kernel_judge.py` | a test program of your own, tried by `make_broken.py` |
+| `take_delivery.py`, and `builder` of `campaign.py` | `lanes.py start` and `close` |
+| `launch_queue.py` | lines of `cards.py run` joined by `&&` |
+| `timebudget_parse.py` | `whole_pass.py` |
+| `mem_sampler.py` | one line of `nvidia-smi` (`references/at-the-cards.md`, "Whole launches") |
+| `suite.py` | pytest behind `frozen_test.sh` |
+| `window_driver.sh`, `serving_record.py`, `hill_climb.py` | your own start script, with `by_turns.py run` around it |
+
+`references/decision-table.md` is part of `references/lessons.md`, `references/workload-weighting.md` part of
+`references/phases/05-time-budget.md`. In `campaign.json` the part `lanes` stands in place of `engine`, and an agent's folder is
+`lanes/NAME`, not `builders/NAME`. In the middle of a campaign stay on 0.6.0 (`git checkout f5add0f`) until it is over.
+
+**Repaired**
+
+- The page of `rounds.py` told kernel builders to use Codex's sandbox `workspace-write`. In it an agent sees no card and
+  cannot commit.
+- `volta-facts.md`: the 48 KB of shared memory that a program may declare are a limit of the assembler and not of the card.
+
 ## 0.6.0 (2026-12-29)
 
 **A kernel is held against what the card allows, not against its last version.** In December NVIDIA published how its

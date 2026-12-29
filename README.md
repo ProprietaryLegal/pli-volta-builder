@@ -4,10 +4,11 @@
 
 **An agent skill that puts a large language model on old NVIDIA cards and then makes it fast.** You own the cards; an
 agent (Claude Code, Codex, or another one that reads `SKILL.md`) does the engineering: what fits, how to split it, the
-first launch, tests that catch a wrong answer, kernels for the card, a campaign with many builders at once, one honest
+first launch, tests that catch a wrong answer, kernels for the card, a campaign with several agents at once, one honest
 bench, and the pages for GitHub and Hugging Face.
 
-It comes from PLI Labs' servers for DeepSeek-V4.1-Flash on eight and twelve Tesla V100 cards: their method, the tools
+It comes from PLI Labs' servers for DeepSeek, Muse, Qwen and others on one to twelve Tesla V100 cards, and from the
+[engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine) we wrote for them: their method, the tools
 that carried it, and what went wrong on the way. How it builds a single kernel also follows what NVIDIA published in
 December 2026 about agents that write kernels, as far as that holds on a V100.
 
@@ -32,7 +33,7 @@ git clone https://github.com/ProprietaryLegal/pli-volta-builder && cd pli-volta-
 | bring every installed copy up to date | `git pull && ./install.sh --update` |
 | is my copy the same as this clone, and as the one on another machine? | `./install.sh --check` prints a fingerprint: equal fingerprints are equal copies |
 | see what would be written | `./install.sh --both --dry-run` |
-| test what is installed (no card needed, about five minutes) | `./install.sh --test` |
+| test what is installed (no card needed, some minutes) | `./install.sh --test` |
 | remove it | delete `~/.claude/skills/pli-volta-builder` and `~/.codex/skills/pli-volta-builder` |
 
 A copy that you changed by hand, or a folder of the same name that this script did not write, is overwritten only with
@@ -47,10 +48,9 @@ As a Claude Code plugin instead:
 
 Any other agent: point it at `skills/pli-volta-builder/SKILL.md`; it opens the other pages when it needs them.
 
-The scripts need Linux, Python 3.10 or later and bash. `campaign.py builder`, `take_delivery.py`, `frozen_test.sh`,
-`suite.py --rest` and the walk-through need git, `upstream.py` needs [`gh`](https://cli.github.com) with a login (it
-only reads), `suite.py` needs pytest. Nothing runs on a card until you
-or your agent start it there.
+The scripts need Linux, Python 3.10 or later and bash, and nothing to install. Besides: `lanes.py` git and tmux,
+`frozen_test.sh` git, `upstream.py` [`gh`](https://cli.github.com) with a login (it only reads), `machine_code.py` a CUDA
+toolkit, `whole_pass.py` a recording by NVIDIA's `nsys`. Nothing runs on a card until you or your agent start it there.
 
 ## What to say
 
@@ -60,10 +60,11 @@ by itself, or say `/pli-volta-builder`; in Codex `$pli-volta-builder`.
 | You write | It does |
 |---|---|
 | "I have eight V100s on two boards and 512 GB of memory. Get DeepSeek-V4.1-Flash running on them. I read long documents, one at a time." | takes stock, reads what others have built for these cards, works out what fits, launches the nearest proven recipe, keeps a first set of figures and answers |
-| "Make it faster, kernel by kernel." | first takes in and measures what others have built for your model on these cards, and improves on it; then sees where the time of *your* task goes, sizes the ideas that are left in seconds, builds the largest |
+| "Make it faster, kernel by kernel." | first takes in and measures what others have built for your model on these cards, and improves on it; then records where the time of *your* task goes, sizes the ideas that are left in seconds, builds the largest |
+| "How well are the cards used?" | holds each part of a recorded pass against what the card allows, for reading and for writing, and names the two or three that hold it down |
 | "Is this kernel at its limit?" | works out the least time the card could need, says how near the kernel is, what holds it up and what to try next |
-| "Stop testing, put ten agents on it, use every card." | one builder an idea, one door to the cards, nothing launched as a whole until everything is in |
-| "What is done, what is left, did it help?" | three short lists, and the gains in seconds of your task, promised and measured kept apart |
+| "Stop testing, put ten agents on it, use every card." | one agent an idea, one door to the cards, nothing launched as a whole until everything is in |
+| "What is done, what is left, how fast is it now?" | two short lists and a table: tokens a second, what you have today beside the new |
 | "Is it benched?" | yes or no first, then the figures with their conditions |
 | "What did the other build try that this one never had?" | goes through that list row by row |
 | "Finish this one, then the others get the cards." | the order in the settings, idle cards lent now, everybody paused during the bench |
@@ -75,22 +76,22 @@ All of them, each with what a good answer is:
 
 ## The campaign
 
-Many small exact improvements, each proven alone on one card, all launched together once. A launch of a whole model
-takes many minutes and cannot show half a percent; a card can, in seconds.
+Many small exact improvements, each proven alone on one card and then in a whole pass, all launched together once. A
+launch of a whole model takes many minutes and cannot show half a percent; a card can, in seconds.
 
 ```mermaid
 flowchart LR
-  A["1 Take in what others have,<br/>then ideas with sizes"] --> B["2 Fan out:<br/>one builder an idea"]
-  B --> C["3 Prove alone,<br/>on one card"]
-  C -- "delivered, or closed:<br/>sweep again" --> B
+  A["1 Take in what others have,<br/>record a whole pass,<br/>give ideas their sizes"] --> B["2 Agents at work:<br/>one an idea"]
+  B --> C["3 Prove it: alone,<br/>then in the pass"]
+  C -- "in, or closed with<br/>its number: the next" --> B
   C -- "exact and faster" --> D["4 Merge<br/>into one list"]
   D --> E["5 Launch everything,<br/>twice"]
   E -- "answers differ" --> H["halve down<br/>to the culprit"] --> C
-  E -- "answers equal" --> F["6 One bench,<br/>all else still"] --> G["7 Publish"] --> I["8 Cards to the<br/>next build"]
+  E -- "answers equal" --> F["6 One bench,<br/>all else still"] --> G["Publish,<br/>cards to the next build"]
 ```
 
 **What goes in:** whatever is exact and shown to be faster, however small. "Shown" means faster in every lap, old and
-new in turn, by more than the old form's own spread. Thirty times 0.3 % is 9 %. What is not shown, makes answers
+new by turns, by more than the old form's own spread. Thirty times 0.3 % is 9 %. What is not shown, makes answers
 worse, or takes card memory you have not given stays out. One person with one card keeps the order and drops the
 crowd.
 
@@ -98,13 +99,13 @@ crowd.
 tools on a pretended machine. A few of its lines:
 
 ```text
-$ campaign.py builder gate rope tiles hop sums
-  REFUSED: no builder before what others have is swept and judged
-$ python3 builders/gate/test_gate.py builders/gate/broken/last-row/gate.py
-  DIFFERENT at 1 rows                                   <- the test sees a kernel broken on purpose
-$ speed_band.py laps --old 341.0,342.4,340.6,341.9 --new 340.1,341.0,341.2,340.0
+$ lanes.py start tiles --builds attention
+  REFUSED: nobody builds before what others have about attention is swept and judged
+$ make_broken.py lanes/gate/faults.json lanes/gate/broken
+  caught    last-row: the last row is left out: FAIL: other experts at 1 rows      <- the test sees a kernel broken on purpose
+$ by_turns.py judge --old 341.0,342.4,340.6,341.9 --new 340.1,341.0,341.2,340.0
   NOT SHOWN: ... shorter in 3 of 4 laps                 <- out for now, and not because it is small
-$ switches.py halve switches.json halving.json same
+$ switches.py halve switches.json halving.json PASS
   DECIDED after 3 launches: leave out KEY_TILES. The other 4 passed together.
 $ fill_page.py fill pages/README.template.md bench/results.json facts.json --out release/README.md
   NOT WRITTEN: line 4: no file gives a figure named licence
@@ -114,13 +115,15 @@ $ fill_page.py fill pages/README.template.md bench/results.json facts.json --out
 
 It is held against what the card allows, not against its last version.
 
-1. **The limit first.** `probes/volta_probe.cu` measures what your card gives; from that comes the least time the work
-   could take, and `speed_band.py laps ... --floor` says how near a kernel is to it.
-2. **The judge before the kernel, and frozen.** Real, extreme and overwritten inputs against a reference that is not
-   the kernel. It counts only if it also catches kernels broken on purpose (`make_broken.py`, `kernel_judge.py`).
-3. **Then hours, in rounds.** `rounds.py` starts a fresh session for each round; it reads the order and the page that
-   says where the work stands.
-4. **It ends** at 95 % of the limit, or when each missing part is explained and measured. Not at the first version
+1. **The limit first.** `probes/volta_probe.cu` measures what your card gives, a whole product of two matrices among it;
+   from that comes the least time the work could take.
+2. **The test before the kernel.** Real, extreme and overwritten inputs against a reference that is not the kernel. It
+   counts only if it also catches kernels broken on purpose (`make_broken.py`).
+3. **Then hours, in rounds.** `lanes.py start --hours` begins a fresh session for each round; it reads the order and the
+   page that says where the work stands.
+4. **Alone, then in the pass.** `by_turns.py` runs old and new in changing order, first the kernel in a recorded layer,
+   then the whole pass; much that wins alone loses there.
+5. **It ends** at 95 % of the limit, or when each missing part is explained and measured. Not at the first version
    that passes.
 
 ## The tools without an agent
@@ -132,7 +135,8 @@ cd my-campaign; S=/path/to/pli-volta-builder/skills/pli-volta-builder/scripts
 $S/upstream.py sweep                                               # what is new for my model and my cards, everywhere on my list
 $S/cards.py setup campaign.json --state state                      # one settings file, from what the machine shows
 $S/cards.py run --who me --tag try --tool memcheck -- ./my_test    # waits for a card, watches heat, time and card errors, frees it
-$S/speed_band.py laps --old 341.2,341.0,341.4 --new 337.0,336.8,337.1
+$S/whole_pass.py pass.sqlite --work WORK.json                      # where a recorded pass goes, ranked by what could be saved
+$S/by_turns.py run --old ./old --new ./new --figures 'lap ([\d.]+) ms'   # which is faster, or is it noise?
 $S/bench.py run --url http://127.0.0.1:8000 --out bench/today      # reading, turns, writing, several chats; twice
 ```
 
@@ -146,27 +150,26 @@ start while something is being timed.
 
 | Page | What it is for |
 |---|---|
-| [`SKILL.md`](skills/pli-volta-builder/SKILL.md) | the entry: what was asked → where to go, the phases, the campaign, the owner's four gates, the rules |
+| [`SKILL.md`](skills/pli-volta-builder/SKILL.md) | the entry: which page at which moment, the phases, how it is made fast, the owner's four gates, the rules |
 | [`requests.md`](skills/pli-volta-builder/references/requests.md) | what an owner writes in the middle of the work, and what to do |
-| [`phases/`](skills/pli-volta-builder/references/phases) | one page a phase: intake, hardware, upstream, layout, first launch, tests, time budget, one change after the other, review, research, publishing |
-| [`staged-campaign.md`](skills/pli-volta-builder/references/staged-campaign.md), [`many-builds.md`](skills/pli-volta-builder/references/many-builds.md) | the stages in full; several builds on one machine |
-| [`at-the-cards.md`](skills/pli-volta-builder/references/at-the-cards.md) | the commands of all tools, card errors, times that count |
-| [`kernel-building.md`](skills/pli-volta-builder/references/kernel-building.md), [`kernel-tests.md`](skills/pli-volta-builder/references/kernel-tests.md), [`volta-facts.md`](skills/pli-volta-builder/references/volta-facts.md) | one kernel: its limit, how it is written and timed; its judge; what the V100 has and lacks |
-| [`porting-a-kernel.md`](skills/pli-volta-builder/references/porting-a-kernel.md), [`KERNEL-ENTRY.md`](skills/pli-volta-builder/templates/KERNEL-ENTRY.md) | one of our kernels on another card |
+| [`phases/`](skills/pli-volta-builder/references/phases) | one page a phase: intake, hardware, upstream, layout, first launch, tests, time budget, one change a launch, review, research, publishing |
+| [`staged-campaign.md`](skills/pli-volta-builder/references/staged-campaign.md), [`many-builds.md`](skills/pli-volta-builder/references/many-builds.md) | the stages in full, agents at work; several builds on one machine |
+| [`at-the-cards.md`](skills/pli-volta-builder/references/at-the-cards.md) | the commands, card errors, times that count |
+| [`kernel-building.md`](skills/pli-volta-builder/references/kernel-building.md), [`kernel-tests.md`](skills/pli-volta-builder/references/kernel-tests.md), [`volta-facts.md`](skills/pli-volta-builder/references/volta-facts.md) | one kernel: its limit, how it is written and timed; its test; what the V100 has and lacks |
+| [`own-engine.md`](skills/pli-volta-builder/references/own-engine.md) | a serving engine of one's own: when it pays, in which order, what it must hold |
 | [`upstream-sources.md`](skills/pli-volta-builder/references/upstream-sources.md), [`taking-over.md`](skills/pli-volta-builder/references/taking-over.md), [`engine-gains.md`](skills/pli-volta-builder/references/engine-gains.md) | whom to read before building, with licences; how to take over their work and leave it better; what paid in other engines |
-| [`testing-method.md`](skills/pli-volta-builder/references/testing-method.md), [`decision-table.md`](skills/pli-volta-builder/references/decision-table.md), [`lessons.md`](skills/pli-volta-builder/references/lessons.md), [`standing-rules.md`](skills/pli-volta-builder/references/standing-rules.md) | tests that can fail; what to do at a fork; what went wrong and what it cost; every rule with its reason |
-| [`workload-weighting.md`](skills/pli-volta-builder/references/workload-weighting.md), [`expert-promotion.md`](skills/pli-volta-builder/references/expert-promotion.md) | ranking by the users' real task; which experts get the better format |
+| [`testing-method.md`](skills/pli-volta-builder/references/testing-method.md), [`lessons.md`](skills/pli-volta-builder/references/lessons.md), [`standing-rules.md`](skills/pli-volta-builder/references/standing-rules.md) | tests that can fail; forks in the road, what went wrong and what it cost; every rule with its reason |
+| [`expert-promotion.md`](skills/pli-volta-builder/references/expert-promotion.md), [`porting-a-kernel.md`](skills/pli-volta-builder/references/porting-a-kernel.md) | which experts get the better format; one of our kernels on another card |
 
 | Scripts for | |
 |---|---|
-| what others have | `upstream.py` (pull requests, branches, commits and issues of every repository on your list, a verdict for each at its commit) |
-| the cards | `cards.py`, `campaign.py` (the settings; a worktree and a folder for each builder), `launch_queue.py`, `probes/volta_probe.cu` |
-| the switches | `switches.py` (the list, its launches, halving), `take_delivery.py`, `hill_climb.py` |
-| is it right? | `make_broken.py`, `kernel_judge.py`, `identity_judge.py`, `closeness_judge.py`, `server_checks.py` |
-| is it faster? | `speed_band.py`, `bench.py`, `timebudget_parse.py` |
-| a long job | `rounds.py` |
-| the processors | `frozen_test.sh`, `suite.py` |
-| serving and pages | `window_driver.sh`, `serving_record.py`, `log_patterns.py`, `mem_sampler.py`, `fill_page.py`, `boundary_check.py` |
+| what others have | `upstream.py`: pull requests, branches, commits and issues of every repository on your list, a verdict for each at its commit |
+| where the time goes | `whole_pass.py` ranks a recorded pass by what could be saved; `probes/volta_probe.cu` what the card gives; `machine_code.py` what the compiler made |
+| is it faster? | `by_turns.py` old against new; `bench.py` the formal bench |
+| the cards, the agents | `cards.py` the door; `lanes.py` begin an agent, tell it something, list, close; `rounds.py` a long job in fresh sessions; `campaign.py` the settings |
+| is it right? | `make_broken.py`, `frozen_test.sh`, `identity_judge.py`, `closeness_judge.py`, `server_checks.py`, `log_patterns.py` |
+| the switches | `switches.py`: the list, its launches, halving |
+| pages | `fill_page.py` one figure, every place; `boundary_check.py` nothing private goes out |
 
 `templates/` has the pages a build and a campaign need, `tests/` the tests of tools, pages and templates,
 `agents/openai.yaml` the words Codex shows. In the repository: `examples/` the walk-through, `evals/` requests the
@@ -182,16 +185,21 @@ other hardware settings; stopping a server that others use; publishing; spending
 name. On a new card error (an Xid line in the kernel's log) it starts nothing and tells you; you may allow work to go
 on after a program's own mistake on healthy cards. It writes no password, card identifier or private name into a page.
 
+**Agents that it begins** (`lanes.py`) have nobody to ask, so their command says beforehand what they may do. The words in
+`templates/campaign.json` let them do whatever your user may, because in Codex's narrower sandbox an agent sees no card
+and cannot commit. Read that part before the first one starts; a user or a container of their own is the safer way.
+
 ## How far to trust it
 
-- **Measured:** figures marked MEASURED come from V100-SXM2-32GB cards on one host, most of them with one
-  mixture-of-experts model in an engine of the vLLM family. Each says its conditions. UPSTREAM figures are other
-  people's, many from newer cards; ESTIMATE is arithmetic.
+- **Measured:** figures marked MEASURED come from V100-SXM2-32GB cards on one host, with several models in engines of the
+  vLLM family and in our own. Each says its conditions. UPSTREAM figures are other people's, many from newer cards;
+  ESTIMATE is arithmetic.
 - **Experience:** the order of the stages, the size of the crowd, the hours. It worked in our campaigns; we have not
   compared it with another order.
-- **The tools** are general versions of the scripts we used, tested without a card (stand-ins for `nvidia-smi`, the
-  kernel's log and the server). In this general form they have not carried a campaign yet: start with one small test
-  through `cards.py`. `probes/volta_probe.cu` has run on one V100.
+- **The tools:** the door, the bench, the judges and `make_broken.py` have carried campaigns of ours, in earlier forms.
+  `whole_pass.py`, `by_turns.py`, `machine_code.py` and `lanes.py` are new in 0.7.0: made from what our agents had written
+  by hand, tried on real recordings, libraries and laps, and not yet through a whole campaign. All are tested without a
+  card (stand-ins for `nvidia-smi`, the kernel's log, the server and the agent). `probes/volta_probe.cu` has run on a V100.
 - **Not covered:** training; image or speech models; kernels for cards newer than Volta (the method carries over, the
   numbers do not); Windows. AMD and other makers' cards: the campaign and its judges only, the door reads `nvidia-smi`.
 - It does not know your engine. The script that starts your server is yours; the templates show the form.
@@ -200,7 +208,7 @@ on after a program's own mistake on healthy cards. It writes no password, card i
 
 ```bash
 ./check.sh quick          # a minute: every tool's own test, the installer, links, open marks, private names
-./check.sh                # six minutes: also the door with several builds at once, a test window, the bench, the walk-through
+./check.sh                # some minutes: also the door with several builds at once, the bench, the walk-through
 ```
 
 [`evals/`](evals/README.md) holds realistic requests with what a good answer must contain, and how the skill did on
@@ -210,11 +218,22 @@ it, with its number and its conditions.
 
 ## The builds it comes from
 
-- [Volta sPLIt](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017): eight V100s, two stages.
-- [Volta Max uPLIft](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4): eight V100s, as much routed work as fits at NVFP4.
-- [Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100): eight V100s, every routed expert at NVFP4, the less-used from host memory.
-- [DeepSeek Megaspeed Honeypot V-12](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4): twelve V100s, three stages, every routed expert at NVFP4 on the cards.
-- [DeepSeek Megaspeed Honeypot V-8](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4): eight V100s, two stages, all routed experts on the cards: nearly half in the model's own 4-bit form, the others in EXL3 at 2.4 bits a weight on average. The build of the staged campaign.
+All on Tesla V100 cards, each with its measurements and its kernels' source:
+[our own engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine) in Rust and CUDA; DeepSeek-V4.1-Flash on
+[twelve](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4),
+[eight](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4) and
+[four](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-DeepSeek-V4.1-Flash-1214-NVFP4-RAM-4x32GB-TP4) cards;
+[Muse Glimmer 1.5](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-1-to-V-8-Muse-Glimmer-1.5-30B-NVFP4-1-to-8x32GB)
+on one to eight;
+[Qwen4-35B-A3B](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-Qwen4-35B-A3B-NVFP4-4x16GB) on four cards of
+16 GB;
+[NemoChonk-Nano 95B](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-NemoChonk-Nano-95B-A7B-MXFP4-4x32GB-TP4)
+on four;
+[Inkling 2 Small](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-Inkling-2-Small-NVFP4-12x32GB-PP3xTP4) on
+twelve. Before them
+[Volta sPLIt](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017),
+[Volta Max uPLIft](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4) and
+[Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100), where the method began.
 
 Credits: [CREDITS.md](CREDITS.md). Licence: Apache-2.0 ([LICENSE](LICENSE)).
 

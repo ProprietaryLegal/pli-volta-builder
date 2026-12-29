@@ -3,10 +3,9 @@ Copyright 2026 PLI Labs (Proprietary Legal Intelligence)
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-skills/pli-volta-builder/scripts/hill_climb.py is derived in part from bench/hillclimb.py of
-https://github.com/0xSero/Inkling-Small-2-Sparks by 0xSero, licensed under the Apache License, Version 2.0;
-the derived file says so at its top. The product contains no other third-party source code.
-Third-party projects it refers to are listed in CREDITS.md under their own licences.
+The product contains no third-party source code. (Versions before 0.7.0 held one file derived from a program of
+0xSero, https://github.com/0xSero/Inkling-Small-2-Sparks, Apache License, Version 2.0.) Third-party projects it refers
+to are listed in CREDITS.md under their own licences.
 
 Parts of the method for building and testing kernels follow ideas and published figures of NVIDIA's Kernel Design
 Agents (https://github.com/NVlabs/kda, Apache License, Version 2.0, Copyright 2026 NVIDIA CORPORATION & AFFILIATES).
