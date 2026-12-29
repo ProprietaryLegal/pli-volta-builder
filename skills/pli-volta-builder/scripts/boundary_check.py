@@ -21,7 +21,7 @@ text in UTF-8 is a hit: nobody has looked into it.
 
 Exit 0 CLEAN (it says how many files it read), 1 HITS (every hit printed), 2 usage, 3 INCONCLUSIVE: TREE is no folder, there
 is nothing to read in it or a folder that cannot be read, or DENY.txt cannot be read or holds no pattern. Never a pass.
-The tree is walked whole (hidden folders too, but not .git).
+The tree is walked whole (hidden folders too, but not .git, which is a file in a worktree).
 `--self-test` builds a temporary tree with one planted item per rule and checks each is found.
 """
 import argparse
@@ -51,7 +51,7 @@ def scan(tree, deny, max_bytes):
     for root, dirs, files in os.walk(tree, onerror=lambda e: unread.append(f"{e.filename}: {e.strerror}")):
         links = [d for d in dirs if os.path.islink(os.path.join(root, d))]   # os.walk does not go into these
         dirs[:] = [d for d in dirs if d != ".git"]
-        for name in files + links:
+        for name in [f for f in files if f != ".git"] + links:
             path = os.path.join(root, name)
             rel = os.path.relpath(path, tree)
             # a name has no place for the marker: a version of four numbers or a folder called home is left alone
@@ -131,6 +131,7 @@ def self_test():
         os.makedirs(os.path.join(d, nobodys))
         for k, v in {**planted, card: "watts\n", nobodys + "/ok.md": "nothing private here\n"}.items():
             open(os.path.join(d, k), "w").write(v)
+        open(os.path.join(d, ".git"), "w").write("gitdir: /home/alice/repo/.git/worktrees/here\n")   # in a worktree a file and no folder; git never takes it  # boundary: allow (a planted test value)
         open(os.path.join(d, "u.txt"), "wb").write("served from bigbox\n".encode("utf-16-le"))
         open(os.path.join(d, "big.txt"), "w").write("x" * 2000)
         for name, to in (("out.md", ".."), ("gone.md", "gone"), ("whole.md", os.path.join(d, "ok.md")), ("fine.md", "ok.md")):
