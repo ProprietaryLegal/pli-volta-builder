@@ -1,7 +1,7 @@
 // volta_probe.cu : what this card can do, measured: the ceilings that a kernel's time is held against. One figure a line.
 //
 //   nvcc -O3 -std=c++17 -arch=sm_70 volta_probe.cu -o volta_probe      with CUDA 12; version 13 builds nothing for Volta
-//   cards.py run --who probe --tag card -- ./volta_probe all           a minute or two, on a card that nobody else uses
+//   cards.py run --who probe --tag card -- ./volta_probe all           40 seconds, on a card that nobody else uses
 //
 //   memory     reads from memory (plain and evict-first), from L2, from L1, and a copy: the ceiling of a kernel that is short of bytes
 //   tensor     the FP16 tensor cores for ten seconds: the ceiling of a kernel that is short of arithmetic, at the clock the power limit leaves

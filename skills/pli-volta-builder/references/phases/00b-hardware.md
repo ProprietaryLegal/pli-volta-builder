@@ -26,6 +26,9 @@ owner may want to try as measured levers.
   supply's and the circuit's rating, with margin for the host. Old servers on household circuits trip under full load:
   say which combination of cards may run at full load at once.
 - **Thermals:** temperature and clock throttle reasons under a short load (`nvidia-smi -q -d PERFORMANCE`).
+- **What each card gives:** `probes/volta_probe.cu`, through the door, 40 seconds a card. One that stays well below
+  the table in `volta-facts.md`, or below its neighbours at the same power limit, is looked into before the engine is
+  blamed.
 
 ## Hardware settings as measured levers (gate 1: the owner applies them)
 
@@ -57,7 +60,8 @@ Two that are easily forgotten:
 ## Writes
 
 The hardware table in `BUILD-STATE.md`: per card, index, board, link (current / capable), NVLink state, temperature
-under load, faults; the power budget per supply and circuit; the hardware levers proposed, applied and measured.
+under load, what the probe measured, faults; the power budget per supply and circuit; the hardware levers proposed,
+applied and measured.
 
 ## Gate to phase 1
 
