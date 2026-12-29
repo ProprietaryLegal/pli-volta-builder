@@ -24,15 +24,17 @@ the output is small.
 
   FAIL          a candidate has a wrong element or the wrong size, or a repeat is not bit-identical to it. A wrong answer
                 that is right for another case is called so: the inputs were not read again
-  INCONCLUSIVE  no mutants were given; a mutant passed every case it was run on (this test cannot see that fault);
-                no repeats; a reference is empty, all zero, or not finite in a case that is not "special"; an "after" whose
-                two answers are the same (a kept answer would pass); no case, or a file that cannot be read. Never a pass.
+  INCONCLUSIVE  no mutants were given; a mutant passed every case it was run on (this test cannot see that fault), or its
+                output has another size than the reference (it did not run); no repeats; one file in two parts of a case;
+                a reference is empty, all zero, or not finite in a case that is not "special"; an "after" whose two
+                answers are the same (a kept answer would pass); no case, or a file that cannot be read. Never a pass.
   PASS          every candidate holds, every repeat is identical, every mutant was caught at least once
 
 --final, before a delivery: INCONCLUSIVE too without a case of real inputs, one that ran after another, and one unseen.
-freeze writes CASES.frozen.json beside the list: the rule and the fingerprint of every reference and mutant, before the
-kernel is written. From then on the rule stands there, and a changed reference or a missing case is INCONCLUSIVE; cases
-may be added. It is against slips and quiet edits, not against somebody who wants to cheat.
+freeze writes CASES.frozen.json beside the list, before the kernel is written: the rule, the fingerprint of every
+reference and mutant, and what the list says of each case. From then on the rule stands there, and a changed reference, a
+changed word or a missing case is INCONCLUSIVE; cases and mutants may be added. It is against slips and quiet edits, not
+against somebody who wants to cheat.
 
 It prints, per case, the largest absolute and relative error, the norm ratio (a wrong scale moves it and leaves cosine at
 1.0) and the first wrong element. How to choose the cases: references/kernel-tests.md. The rule comes from KernelBench
@@ -176,8 +178,14 @@ def judge(rows: Any, tol: Rule, dtype: str, read: Callable[[str], bytes], final:
         return ""
 
     def one(c: Case) -> None:
+        parts = {"reference": c.reference, "candidate": c.candidate} | {f"repeat {i}": p for i, p in enumerate(c.repeats, 1)} | {f"mutant '{m}'": p for m, p in c.mutants.items()}
+        first: dict[str, str] = {}
+        for part, path in parts.items():
+            if (other := first.setdefault(os.path.normpath(path), part)) != part:
+                unsure.append(f"{c.name}: {other} and {part} are the same file, {path}: held against itself it shows nothing")
         ref = load(c.reference, c)
-        if not ref[1] or not any(ref[1]) or (c.inputs != "special" and not all(map(math.isfinite, ref[1]))):
+        finite = [x for x in ref[1] if math.isfinite(x)]
+        if not ref[1] or (finite and not any(finite)) or (len(finite) < len(ref[1]) and c.inputs != "special"):
             unsure.append(f"{c.name}: the reference is empty, all zero or not finite")
             return
         new = load(c.candidate, c)
@@ -198,8 +206,12 @@ def judge(rows: Any, tol: Rule, dtype: str, read: Callable[[str], bytes], final:
         if not c.repeats:
             unsure.append(f"{c.name}: no repeats, so nothing shows it gives the same answer twice")
         for m, path in c.mutants.items():
+            broken = load(path, c)
+            if len(broken[0]) != len(ref[0]):
+                unsure.append(f"{c.name}: mutant '{m}' gave {len(broken[1])} values where the reference has {len(ref[1])}: it did not run to its end, and that is no fault this test has seen")
+                continue
             tried.add(m)
-            if errors(ref, load(path, c), rule(c))[0]:
+            if errors(ref, broken, rule(c))[0]:
                 caught.setdefault(m, []).append(c.name)
 
     for c in cases.values():
@@ -212,7 +224,7 @@ def judge(rows: Any, tol: Rule, dtype: str, read: Callable[[str], bytes], final:
         if m not in caught:
             unsure.append(f"mutant '{m}' passes: this test cannot see that fault")
     if not tried:
-        unsure.append("no mutants: nothing shows this test can fail")
+        unsure.append("no mutants that ran: nothing shows this test can fail")
     seen = {"no case has real inputs": sum(c.inputs == "real" for c in cases.values()),
             "no case ran after another in the same buffers": sum(bool(c.after) for c in cases.values()),
             "no case is unseen": sum(c.unseen for c in cases.values())}
@@ -228,16 +240,25 @@ def judge(rows: Any, tol: Rule, dtype: str, read: Callable[[str], bytes], final:
     return verdict, lines + [f"KERNEL {verdict}"]
 
 
-def fingerprint(rows: Any, dtype: str, read: Callable[[str], bytes]) -> dict[str, dict[str, str]]:
-    """For each case the files that must not change: what is compared with. What the new kernel wrote is not among them."""
-    cases = [parse(c, i, dtype) for i, c in enumerate(rows, 1)]
-    return {c.name: {p: hashlib.sha256(read(p)).hexdigest() for p in (c.reference, *c.mutants.values())} for c in cases}
+def fingerprint(rows: Any, dtype: str, read: Callable[[str], bytes]) -> dict[str, dict[str, Any]]:
+    """For each case what must not change: what its files hold, each by the part it plays, and what the list says of the case.
+    What the new kernel wrote is not among them, and neither is the width, which only gives a fault its row and column."""
+    out: dict[str, dict[str, Any]] = {}
+    for i, row in enumerate(rows, 1):
+        c = parse(row, i, dtype)
+        if c.name in out:
+            raise ValueError(f"two cases are called '{c.name}'")
+        files = {"reference": c.reference} | {f"mutant '{m}'": p for m, p in c.mutants.items()}
+        out[c.name] = {"dtype": c.dtype, "inputs": c.inputs, "after": c.after, "unseen": c.unseen} | {part: hashlib.sha256(read(p)).hexdigest() for part, p in files.items()}
+    if not out:
+        raise ValueError("no cases")
+    return out
 
 
-def changed(frozen: dict[str, dict[str, str]], now: dict[str, dict[str, str]]) -> list[str]:
+def changed(frozen: dict[str, dict[str, Any]], now: dict[str, dict[str, Any]]) -> list[str]:
     out = [f"'{name}' is gone" for name in frozen if name not in now]
-    for name, files in frozen.items():
-        out += [f"'{name}': {p} has changed or is not in the list any more" for p, sha in files.items() if name in now and now[name].get(p) != sha]
+    for name, marks in frozen.items():
+        out += [f"'{name}': its {part} has changed or is gone" for part, mark in marks.items() if name in now and now[name].get(part) != mark]
     return out
 
 
@@ -253,7 +274,14 @@ def self_test():
 
     def check(name, want, tol, has, **case):
         nonlocal bad
-        got, lines = judge([{"case": "c", **case}] if case else [], tol, "f32", lambda b: b)
+        disk = {}
+
+        def put(path, raw):
+            disk[path] = raw
+            return path
+        row = {part: put(part, x) if part in ("reference", "candidate") else [put(f"repeat {i}", raw) for i, raw in enumerate(x)] if part == "repeats"
+               else {m: put(f"mutant {m}", raw) for m, raw in x.items()} for part, x in case.items()}
+        got, lines = judge([{"case": "c", **row}] if case else [], tol, "f32", disk.__getitem__)
         good = got == want and any(has in x for x in lines)
         bad += not good
         print(f"{'ok  ' if good else 'FAIL'} {name}: want {want} with '{has}', got {got}: {' | '.join(lines)}")
@@ -271,6 +299,7 @@ def self_test():
     check("NaN", "FAIL", ok, "1 NaN where the reference has a number; first at 3", reference=ref, candidate=f32(3, 4, 0, math.nan), repeats=[], mutants=m)
     check("short output", "FAIL", ok, "size 3 values", reference=ref, candidate=f32(3, 4, 0), repeats=[], mutants=m)
     check("dead reference", "INCONCLUSIVE", ok, "all zero", reference=zeros, candidate=zeros, repeats=[zeros], mutants={"x": ref})
+    check("a mutant that wrote nothing", "INCONCLUSIVE", ok, "gave 0 values where the reference has 4", reference=ref, candidate=ref, repeats=[ref], mutants={"half scale": b""})
     check("no cases", "INCONCLUSIVE", ok, "no cases")
     check("a case without its reference", "INCONCLUSIVE", ok, "cannot be read: KeyError 'reference'", candidate=ref, repeats=[ref], mutants=m)
     check("a candidate cut in a number", "INCONCLUSIVE", ok, "not a whole number", reference=ref, candidate=ref[:-1], repeats=[ref], mutants=m)
@@ -335,7 +364,7 @@ def main(argv: list[str]) -> int:
             rule, dtype, since = theirs, f["dtype"], f", frozen on {f['frozen']}"
             doubts = changed(f["cases"], fingerprint(cases, dtype, read))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
-        print(f"KERNEL INCONCLUSIVE: the cases cannot be read: {type(e).__name__} {e}")
+        print(f"{'NOT FROZEN' if freeze else 'KERNEL INCONCLUSIVE'}: the cases cannot be read: {type(e).__name__} {e}")
         return 3
     print(f"applied: {in_words(rule, dtype)}{since}")
     verdict, lines = judge(cases, rule, dtype, read, a.final, tuple(doubts))
