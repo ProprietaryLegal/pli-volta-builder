@@ -47,8 +47,10 @@ class Processor(unittest.TestCase):
                      r"from the host +41\.94 us each", r"in a recorded graph +41\.94 us each",
                      r"4 multiplies a pass: reads only +45\d clocks a pass, multiplies only +10\d, both +45\d: side by side",
                      r"128 multiplies a pass: reads only +45\d clocks a pass, multiplies only +307\d, both +307\d: side by side",
-                     r"both on the whole card: 3 GB/s and 0\.5 TFLOPS at once"):     # 128 KiB, and 8 passes of 16 blocks x 6 warps x 12 multiplies
+                     r"both on the whole card: 3 GB/s and 0\.5 TFLOPS at once",      # 128 KiB, and 8 passes of 16 blocks x 6 warps x 12 multiplies
+                     r"product +128 rows by 256 columns, 128 deep: 100 % is 4096 clocks of every SM"):       # 4,194,304 multiply-adds, two SMs of 512 a clock
             self.assertRegex(said, line)
+        self.assertEqual(re.findall(r"product +(?:the products alone|\+ |the whole).+? (\d+\.\d) %", said), ["9.8"] * 9)              # 4,096 of 41,943 clocks, form after form
         self.assertEqual(re.findall(r"(reading|multiplying) +held up .+: (.+)", said),
                          [("reading", "it is what the kernel waits for"), ("multiplying", "it has time to spare"), ("reading", "it has time to spare"), ("multiplying", "it is what the kernel waits for")])
 
@@ -60,17 +62,38 @@ class Processor(unittest.TestCase):
                 self.assertIn(f"INCONCLUSIVE  {line}: the launch did not do the work", said)
                 self.assertNotRegex(said, rf"(?m)^\w+ +{line} .*\d MHz")          # and no figure beside it
 
+    def test_every_form_of_a_product_is_proven(self) -> None:
+        """Whole numbers drawn by lot: the sums of 128 rows by 256 columns must be the ones the processor finds, else the form gets no figure."""
+        said = self.run_it("product", 1, SPOIL="twice product<")
+        self.assertEqual(len(re.findall(r"INCONCLUSIVE  product, .+: the launch did not do the work", said)), 9)
+        self.assertNotIn("% of the limit", said)
+
+    def test_what_a_part_costs_is_the_step_down_to_its_line(self) -> None:
+        said = self.run_it("product", 0, SPOIL="slow product<ROOM | LAID>")
+        self.assertEqual(re.findall(r"(\d+\.\d) % of the limit +([+-]\S+|)", said), [("9.8", ""), ("9.8", "+0.0"), ("4.9", "-4.9"), ("9.8", "+4.9"), ("9.8", "+0.0"), ("9.8", "+0.0"), ("9.8", "+0.0"), ("9.8", "+0.0"), ("9.8", "+0.0")])
+
     def test_a_launch_that_the_card_refused_ends_it(self) -> None:
-        for what, kernel in (("launch", "nothing"), ("ops", "chain<OP>"), ("memory", "copy_rows")):
+        for what, kernel in (("launch", "nothing"), ("ops", "chain<OP>"), ("memory", "copy_rows"), ("product", "product<WHOLE>")):
             with self.subTest(kernel):
                 self.assertRegex(self.run_it(what, 1, SPOIL=f"refused {kernel}"), r"cudaGetLastError\(\): ")
 
     def test_an_address_outside_a_buffer_is_found(self) -> None:
-        self.assertIn("heap-buffer-overflow", self.run_it("memory", 1, SPOIL="beyond copy_rows"))
+        for what, kernel in (("memory", "copy_rows"), ("product", "product<WHOLE>")):
+            with self.subTest(kernel):
+                self.assertIn("heap-buffer-overflow", self.run_it(what, 1, SPOIL=f"beyond {kernel}"))
 
     def test_the_method_says_when_the_known_answer_does_not_come_out(self) -> None:
         said = self.run_it("pipeline", 1, READ_CLOCKS="20")       # memory that answers at once: then the reads never limit
         self.assertIn("INCONCLUSIVE  pipeline: what limits is known here", said)
+
+    def test_another_generation_gets_no_figure_of_these_tensor_cores(self) -> None:
+        """m8n8k4 is Volta's form. A Pascal has none; from Ampere on it is imitated: right sums on an RTX 3090, at 0.7 % of the speed."""
+        for major, why in (("6", "this generation has no tensor cores"), ("8", "left out: ")):
+            for what in ("tensor", "product", "pipeline"):
+                with self.subTest(major, what=what):
+                    said = self.run_it(what, 0, MAJOR=major)
+                    self.assertRegex(said, rf"{what} +{why}")
+                    self.assertNotIn("clocks", said)
 
     def test_without_a_word_it_says_what_it_is(self) -> None:
         r = subprocess.run([self.probe], capture_output=True, text=True)
@@ -112,6 +135,15 @@ class MachineCode(unittest.TestCase):
                            ("pipelineILb0ELb1E", "HMMA.884.F32.F32.STEP3"), ("multiply_only", "HMMA.884.F32.F32.STEP3")):
             with self.subTest(kernel, op=op):
                 self.assertTrue(any(x.startswith(op) for x in self.ops(kernel)))
+
+    def test_a_product_is_all_there(self) -> None:
+        """A step of 32 numbers is eight times sixteen multiplies and eight loads; what the loop fetches and lays is there too."""
+        for parts, wanted in ((0, {}), (1, {"LDS.U.64": 64}), (3, {"LDS.U.64": 64, "STS.128": 8}), (7, {"LDS.U.64": 64, "STS.128": 8, "LDG.E.128": 8}), (15, {"STG.E.128": 32}), (15 + 16, {}), (15 + 32, {"LDG.E.128": 8}), (7 + 64, {"STG": 128}), (15 + 128, {"LDG.E.EF.128": 8})):
+            ops = self.ops(f"7productILi{parts}E")
+            with self.subTest(parts):
+                self.assertEqual(sum(op.startswith("HMMA.884.F32.F32.STEP0") for op in ops), 128)
+                for op, least in wanted.items():
+                    self.assertGreaterEqual(sum(x.startswith(op) for x in ops), least, op)
 
     def test_no_kernel_spills_or_keeps_a_stack(self) -> None:
         frames = re.findall(r"(\d+) bytes stack frame, (\d+) bytes spill stores, (\d+) bytes spill loads", self.log)

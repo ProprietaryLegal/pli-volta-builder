@@ -1,22 +1,25 @@
 // volta_probe.cu : what this card can do, measured: the ceilings that a kernel's time is held against. One figure a line.
 //
 //   nvcc -O3 -std=c++17 -arch=sm_70 volta_probe.cu -o volta_probe      with CUDA 12; version 13 builds nothing for Volta
-//   cards.py run --who probe --tag card -- ./volta_probe all           40 seconds, on a card that nobody else uses
+//   cards.py run --who probe --tag card -- ./volta_probe all           55 seconds, on a card that nobody else uses
 //
 //   memory     reads from memory (plain and evict-first), from L2, from L1, and a copy: the ceiling of a kernel that is short of bytes
 //   tensor     the FP16 tensor cores for ten seconds: the ceiling of a kernel that is short of arithmetic, at the clock the power limit leaves
 //   ops        plain instructions: how long one takes and how many an SM does in a clock. A decoder's clock budget comes from these
 //   launch     empty launches from the host, and the same in a recorded graph
+//   product    a whole product of two FP16 matrices, part after part, each form as a share of what the tensor cores can do: what each part of its
+//              loop costs, and what four usual ways to write it lose. The pattern for a product of yours (references/kernel-building.md, "A product")
 //   pipeline   a small kernel with two works, reading and multiplying: each alone, both together, then each held up on purpose. It is the
 //              pattern for a kernel of yours (references/kernel-building.md, "What holds it up")
-//   all        these five
+//   all        these six
 //
 // Each figure stands beside a proof that its launches did their work: a sum known beforehand came out; every warp of `ops` came to the same numbers;
-// every block of `pipeline` came to its end. Else the line says INCONCLUSIVE and the program ends with 1. A launch that the card refuses ends it at once.
-// Write the power limit beside the figures (nvidia-smi --query-gpu=power.limit --format=csv); the program cannot see it.
+// every block of `pipeline` came to its end; the product's sums are those that the processor finds. Else the line says INCONCLUSIVE and the program ends
+// with 1. A launch that the card refuses ends it at once. Write the power limit beside the figures (nvidia-smi --query-gpu=power.limit --format=csv);
+// the program cannot see it. `tensor`, `product` and `pipeline` are for Volta and Turing; on other cards they are left out and say why.
 //
-// State: run on a V100-SXM2-32GB on 29 December 2026; its figures are in references/volta-facts.md, "What the card gives". Hold yours against them. The
-// proofs of `ops` and `pipeline` are younger than that run; the kernels are the same to the byte. tests/test_probe.py runs every loop on a processor.
+// State: run whole on a V100-SXM2-32GB on 29 December 2026: 52 seconds, every proof held. Its figures are in references/volta-facts.md, "What the card
+// gives" and "What a product of two matrices gives". Hold yours against them. tests/test_probe.py runs every loop on a processor.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -31,9 +34,9 @@
 #else
 #include "cuda_on_cpu.h"        // tests/: the same loops on a processor, with buffers of exact size
 #endif
-struct Size { size_t bytes; unsigned passes, rounds, chains; double lap_s; };
+struct Size { size_t bytes; unsigned passes, rounds, chains, down, across, steps, laps; double lap_s; };
 #ifndef SIZE                    // the test takes less of everything
-#define SIZE {size_t(1) << 30, 1024, 20000, 100000, 0.2}
+#define SIZE {size_t(1) << 30, 1024, 20000, 100000, 24, 2, 96, 5, 0.2}
 #endif
 constexpr Size size = SIZE;
 
@@ -94,15 +97,16 @@ template <class Work> static Took timed(Work work) {
   return {ms * 1e-3, clocks[clocks.size() / 2] / (ms * 1e3)};
 }
 
-struct Lap { double us, mhz, spread; unsigned launches; double clocks() const { return us * mhz; } };     // one launch: the middle one of five laps; spread in %; how many it took in all
+struct Lap { double us, mhz, spread; unsigned launches; double clocks() const { return us * mhz; } };     // one launch: the middle one of the laps; spread in %; how many it took in all
 
 template <class Launch> static Lap laps(Launch launch) {
   timed(launch);                             // a program's first launch loads it
   const int k = std::max(1, int(std::ceil(size.lap_s / timed(launch).s)));
-  std::vector<Took> t(5);
+  std::vector<Took> t(size.laps);
   for (Took& x : t) x = timed([&] { for (int i = 0; i < k; ++i) launch(); });
   std::sort(t.begin(), t.end(), [](const Took& a, const Took& b) { return a.s < b.s; });
-  return {t[2].s * 1e6 / k, t[2].mhz, 100 * (t[4].s - t[0].s) / t[2].s, 2u + 5 * k};
+  const Took middle = t[size.laps / 2];
+  return {middle.s * 1e6 / k, middle.mhz, 100 * (t.back().s - t[0].s) / middle.s, 2u + size.laps * k};
 }
 
 // ---- memory ----------------------------------------------------------------------------------------------------------------------------------------
@@ -181,7 +185,8 @@ static void memory() {
 
 static bool no_tensor_cores(const char* what) {
   if (card.major < 7) printf("%-9s this generation has no tensor cores\n", what);
-  return card.major < 7;
+  if (card.major > 7) printf("%-9s left out: from Ampere on the tensor cores take m16n8k8, and Volta's m8n8k4 is only imitated, at a hundredth of the speed\n", what);
+  return card.major != 7;
 }
 
 // 8 x 8 += (8 x 4)(4 x 8) in each quarter of a warp: 1,024 multiply-adds a warp, two clocks of an SM on Volta
@@ -191,7 +196,7 @@ __device__ __forceinline__ void multiply(float (&d)[8], const unsigned (&a)[2], 
                : "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3]), "+f"(d[4]), "+f"(d[5]), "+f"(d[6]), "+f"(d[7])
                : "r"(a[0]), "r"(a[1]), "r"(b[0]), "r"(b[1]));
 #elif !defined(__CUDACC__)
-  multiply_equal(d, a, b);      // right when all numbers of a, and all of b, are equal
+  multiply_on_cpu(d, a, b);
 #endif
 }
 
@@ -209,12 +214,11 @@ __global__ void multiply_only(const unsigned* data, unsigned rounds, float* out)
   out[blockIdx.x * blockDim.x + threadIdx.x] = s;
 }
 
-static unsigned half_bits(int thousandths) {        // of a number between -1 and 1
-  const float x = std::fabs(thousandths * 1e-3f);
-  if (x < 1e-4f) return 0;
+static unsigned half_bits(float x) {                // of 0, or a number whose size is between 0.0001 and 65,000
+  if (x == 0) return 0;
   int e;
-  const float m = std::frexp(x, &e);                // x = m 2^e, m from 0.5 to 1
-  return (thousandths < 0 ? 0x8000u : 0u) + (unsigned(e + 14) << 10) + unsigned(std::lround((2 * m - 1) * 1024));
+  const float m = std::frexp(std::fabs(x), &e);     // |x| = m 2^e, m from 0.5 to 1
+  return (x < 0 ? 0x8000u : 0u) + (unsigned(e + 14) << 10) + unsigned(std::lround((2 * m - 1) * 1024));
 }
 
 static void tensor() {
@@ -229,7 +233,7 @@ static void tensor() {
   if (!proven(std::all_of(sums.begin(), sums.end(), [&](float s) { return s == 32.f * 4.f * rounds; }), "tensor")) return;
   srand(1);
   std::vector<unsigned> drawn(data.n);
-  for (unsigned& w : drawn) w = half_bits(rand() % 1999 - 999) << 16 | half_bits(rand() % 1999 - 999);      // drawn numbers: equal ones or zeros would cost less power
+  for (unsigned& w : drawn) w = half_bits((rand() % 1999 - 999) * 1e-3f) << 16 | half_bits((rand() % 1999 - 999) * 1e-3f);      // drawn numbers: equal ones or zeros would cost less power
   data.set(drawn);
   const double flop = 2. * 1024 * 4 * rounds * blocks * (threads / 32);
   const int k = std::max(1, int(std::ceil(5 * size.lap_s / timed(launch).s)));      // a second
@@ -325,6 +329,177 @@ static void launches() {
   if (proven(nodes == N, "launch, recorded graph")) printf("launch    empty, in a recorded graph         %8.2f us each\n", replay.us / N);
   DO(cudaGraphExecDestroy(recorded));
   DO(cudaGraphDestroy(graph));
+}
+
+// ---- a whole product, part after part ---------------------------------------------------------------------------------------------------------------
+//
+// Rows of FP16 numbers times columns of FP16 numbers, sums in FP32: most of a language model's arithmetic. A block of 128 threads finds the sums of 128
+// rows by 128 columns, each warp 32 rows of them: four by four tiles of 8 x 8 for each of its four groups of eight threads. So whatever a warp loads goes
+// into four multiplies, and a sum waits for fifteen others before its turn comes again. A step is 32 numbers of the depth. While one is multiplied, the
+// next is laid into the block's shared memory and the one behind it is on its way. Two blocks share an SM, and every SM gets the same number of them: a
+// launch that does not come out even loses up to a fifth at its end.
+
+enum Part { ROOM = 1, LAID = 2, FETCHED = 4, STORED = 8, WHOLE = 15, ASKED = 16, LATE = 32, SINGLY = 64, FIRST_OUT = 128 };
+
+// Shared memory serves sixteen threads beside each other in one clock if they meet sixteen different places of eight bytes: so the eight places of a line
+// are turned, from line to line another way. A line is 32 numbers of a row or a column.
+__device__ __forceinline__ unsigned turned(unsigned line) { return (line & 2) ^ (line >> 1 & 4) ^ (line >> 4 & 1); }
+__device__ __forceinline__ unsigned place(unsigned line, unsigned eighth) { return 8 * line + (eighth ^ turned(line)); }
+// A thread ends with columns 0, 1, 4 and 5 of its half of a tile. If the block takes its columns in this order, they are four neighbours of the matrix.
+__device__ __forceinline__ unsigned beside(unsigned line) { return (line & ~6u) | (line & 2) << 1 | (line & 4) >> 1; }
+__host__ __device__ __forceinline__ unsigned weight(unsigned line) { return line * STEP | 1; }
+
+// `there`: how many rows there are. All of them are; the kernel cannot know it.
+template <int PARTS>
+__global__ __launch_bounds__(128, 2) void product(const uint4* rows, const uint4* columns, unsigned panels, unsigned steps, unsigned there, float* sums, unsigned* proof) {
+  __shared__ uint4 room[2048 + 64];          // 128 rows and 128 columns of this step, and of the next. The 64 keep a third block out, whatever the form
+  const unsigned t = threadIdx.x, lane = t % 32, warp = t / 32, group = lane / 4 % 4, line = lane % 4 + lane / 16 * 4;
+  const unsigned down = blockIdx.x % panels * 128, across = blockIdx.x / panels * 128, length = 4 * steps;
+  // What a thread fetches in a step: eight numbers of each of four rows and four columns. Four threads beside each other share a line.
+  const uint4* from[8];
+  uint4 coming[8];
+#pragma unroll
+  for (unsigned i = 0; i < 8; ++i) {
+    from[i] = (i < 4 ? rows + size_t(down + t / 4 + 32 * i) * length : columns + size_t(across + beside(t / 4 + 32 * (i - 4))) * length) + t % 4;
+    coming[i] = *from[i];
+  }
+  const unsigned own = place(t / 4, 2 * (t % 4)) / 2;
+  auto lay = [&](unsigned i, unsigned half) {
+    const uint4 v = coming[i];
+    room[half + 128 * i + own] = t / 4 & 16 ? make_uint4(v.z, v.w, v.x, v.y) : v;
+  };
+  auto fetch = [&](unsigned i, unsigned step) { coming[i] = PARTS & FIRST_OUT ? __ldcs(from[i] + 4 * step) : from[i][4 * step]; };
+  auto load = [&](unsigned at, unsigned (&to)[2]) { const uint2 v = reinterpret_cast<const uint2*>(room)[at]; to[0] = v.x; to[1] = v.y; };
+#pragma unroll
+  for (unsigned i = 0; i < 8; ++i) lay(i, 0);
+#pragma unroll
+  for (unsigned i = 0; i < 8; ++i) if (PARTS & FETCHED) fetch(i, 1);                         // on its way while the first is multiplied
+  __syncthreads();
+
+  float d[16][8] = {};
+  unsigned a[4][2], b[4][2], here = 0;
+  const unsigned row = place(32 * warp + line, 0), column = place(128 + 8 * group + line, 0);
+  auto numbers = [&](unsigned eighth) {
+#pragma unroll
+    for (unsigned i = 0; i < 4; ++i) { load(2 * here + (row ^ turned(8 * i) ^ eighth) + 64 * i, a[i]); load(2 * here + (column ^ eighth) + 256 * i, b[i]); }
+  };
+  numbers(0);
+#pragma unroll 1
+  for (unsigned step = 0; step < steps; ++step) {
+    if (PARTS & LATE) {
+#pragma unroll
+      for (unsigned i = 0; i < 8; ++i) fetch(i, step);
+#pragma unroll
+      for (unsigned i = 0; i < 8; ++i) lay(i, here);
+      __syncthreads();
+    }
+    const unsigned ahead = step + 2 < steps ? step + 2 : steps - 1;                           // the last step's numbers come twice more; nobody uses them
+#pragma unroll
+    for (unsigned k = 0; k < 8; ++k) {
+      if ((PARTS & LAID) && !(PARTS & LATE)) lay(k, here ^ 1024);
+      if ((PARTS & FETCHED) && !(PARTS & LATE)) fetch(k, ahead);
+      if (PARTS & ROOM) numbers(k);
+#pragma unroll
+      for (unsigned i = 0; i < 16; ++i) if (!(PARTS & ASKED) || down + 32 * warp + 8 * (i % 4) < there) multiply(d[i], a[i % 4], b[i / 4]);
+    }
+    if (PARTS & LAID) { __syncthreads(); if (!(PARTS & LATE)) here ^= 1024; }
+  }
+
+  unsigned total = 0;
+#pragma unroll
+  for (unsigned i = 0; i < 16; ++i)
+#pragma unroll
+    for (unsigned h = 0; h < 4; h += 2) {    // two rows, one below the other but one
+      const float v[4] = {d[i][h], d[i][h + 1], d[i][h + 4], d[i][h + 5]};
+      const unsigned r = down + 32 * warp + 8 * (i % 4) + lane / 16 * 4 + lane % 2 + h, c = across + 32 * (i / 4) + 8 * group + 2 * (lane & 2);
+      float* to = sums + size_t(r) * (gridDim.x / panels * 128) + c;
+      if (PARTS & STORED) *reinterpret_cast<uint4*>(to) = make_uint4(__float_as_uint(v[0]), __float_as_uint(v[1]), __float_as_uint(v[2]), __float_as_uint(v[3]));
+#pragma unroll
+      for (unsigned n = 0; n < 4; ++n) {
+        if (PARTS & SINGLY) to[n] = v[n];
+        if (proof) total += weight(r) * weight(c + n) * unsigned(int(v[n]));
+      }
+    }
+  if (proof) atomicAdd(proof + blockIdx.x, total);
+}
+
+// Whole numbers from -31 to 31, drawn by lot: whatever the order in which 3,072 products are added, each sum is exact.
+struct Matrix {
+  unsigned lines, depth;
+  std::vector<int> v;
+  Matrix(unsigned lines, unsigned depth) : lines(lines), depth(depth), v(size_t(lines) * depth) { for (int& x : v) x = rand() % 63 - 31; }
+  std::vector<uint4> as_halves() const {
+    unsigned bits[63];
+    for (int x = -31; x <= 31; ++x) bits[x + 31] = half_bits(float(x));
+    std::vector<uint4> out(v.size() / 8);
+    for (size_t i = 0; i < out.size(); ++i) {
+      auto two = [&](int k) { return bits[v[8 * i + k] + 31] | bits[v[8 * i + k + 1] + 31] << 16; };
+      out[i] = make_uint4(two(0), two(2), two(4), two(6));
+    }
+    return out;
+  }
+  // of 128 lines, each times its weight, number after number
+  std::vector<unsigned> weighed(unsigned first) const {
+    std::vector<unsigned> out(depth);
+    for (unsigned l = first; l < first + 128; ++l) for (unsigned k = 0; k < depth; ++k) out[k] += weight(l) * unsigned(v[size_t(l) * depth + k]);
+    return out;
+  }
+};
+
+static void products() {
+  if (no_tensor_cores("product")) return;
+  const unsigned sms = card.multiProcessorCount, panels = size.down, steps = size.steps, depth = 32 * steps, wide = size.across * sms, blocks = panels * wide;
+  srand(3);
+  const Matrix rows(128 * panels, depth), columns(128 * wide, depth);
+  OnCard<uint4> a(rows.v.size() / 8), b(columns.v.size() / 8);
+  OnCard<float> sums(size_t(rows.lines) * columns.lines);
+  OnCard<unsigned> proof(blocks);
+  a.set(rows.as_halves()); b.set(columns.as_halves());
+  // What block after block must come to if a form takes the first `far` numbers of the depth `times` over
+  auto wanted = [&](unsigned far, unsigned times) {
+    std::vector<std::vector<unsigned>> r, c;
+    for (unsigned p = 0; p < panels; ++p) r.push_back(rows.weighed(128 * p));
+    for (unsigned q = 0; q < wide; ++q) c.push_back(columns.weighed(128 * q));
+    std::vector<unsigned> out(blocks);
+    for (unsigned block = 0; block < blocks; ++block) { for (unsigned k = 0; k < far; ++k) out[block] += r[block % panels][k] * c[block / panels][k]; out[block] *= times; }
+    return out;
+  };
+  auto stored = [&] {                        // the same, from what lies in the card's memory
+    const std::vector<float> s = sums.get();
+    std::vector<unsigned> out(blocks);
+    for (unsigned r = 0; r < rows.lines; ++r) for (unsigned c = 0; c < columns.lines; ++c) out[c / 128 * panels + r / 128] += weight(r) * weight(c) * unsigned(int(s[size_t(r) * columns.lines + c]));
+    return out;
+  };
+  const double limit = double(rows.lines) * columns.lines * depth / 512 / sms;
+  printf("product   %u rows by %u columns, %u deep: 100 %% is %.0f clocks of every SM\n", rows.lines, columns.lines, depth, limit);
+  double before = 0;
+  auto form = [&](const char* name, int parts, auto launch) {
+    proof.zero(); sums.zero();
+    launch(proof.p);
+    const bool right = proof.get() == ((parts & FETCHED) ? wanted(depth, 1) : (parts & ROOM) ? wanted(32, steps) : wanted(4, 8 * steps));
+    sums.zero();
+    const Lap l = laps([&] { launch(nullptr); });
+    if (!proven(right && (!(parts & (STORED | SINGLY)) || stored() == wanted(depth, 1)), name)) { before = 0; return; }
+    const double share = 100 * limit / l.clocks();
+    printf("product   %-58s %5.1f %% of the limit ", name + strlen("product, "), share);
+    if (before) printf(" %+5.1f", std::fabs(share - before) < 0.05 ? 0. : share - before); else printf("      ");
+    printf("   %7.1f us at %5.0f MHz\n", l.us, l.mhz);
+    before = share;
+  };
+#define FORM(name, parts) form("product, " name, parts, [&](unsigned* p) { LAUNCH(blocks, 128, product<parts>, a.p, b.p, panels, steps, rows.lines, sums.p, p); })
+  FORM("the products alone, numbers in registers", 0);
+  FORM("+ each number from the block's shared memory", ROOM);
+  FORM("+ the next step laid there, a barrier a step", ROOM | LAID);
+  FORM("+ fetched from the card's memory, two steps ahead", ROOM | LAID | FETCHED);
+  FORM("+ the sums stored: a whole product", WHOLE);
+  const double whole = before;
+  FORM("the whole, asking at each multiply whether its row exists", WHOLE | ASKED);
+  before = whole;
+  FORM("the whole, each step fetched only when it begins", WHOLE | LATE);
+  before = whole;
+  FORM("the whole, the sums stored one by one", (WHOLE - STORED) | SINGLY);
+  before = whole;
+  FORM("the whole, its loads marked evict-first (__ldcs)", WHOLE | FIRST_OUT);
 }
 
 // ---- which work holds a kernel up? -------------------------------------------------------------------------------------------------------------------
@@ -423,11 +598,11 @@ static void pipelines() {
 }
 
 int main(int argc, char** argv) {
-  struct { const char* name; void (*measure)(); } all[] = {{"memory", memory}, {"tensor", tensor}, {"ops", ops}, {"launch", launches}, {"pipeline", pipelines}};
+  struct { const char* name; void (*measure)(); } all[] = {{"memory", memory}, {"tensor", tensor}, {"ops", ops}, {"launch", launches}, {"product", products}, {"pipeline", pipelines}};
   const char* what = argc == 2 ? argv[1] : "";
   const bool every = !strcmp(what, "all");
   if (!every && std::none_of(std::begin(all), std::end(all), [&](auto& a) { return !strcmp(what, a.name); })) {
-    printf("volta_probe memory | tensor | ops | launch | pipeline | all : what this card can do, measured. The head of volta_probe.cu says more.\n");
+    printf("volta_probe memory | tensor | ops | launch | product | pipeline | all : what this card can do, measured. The head of volta_probe.cu says more.\n");
     return 2;
   }
   DO(cudaGetDeviceProperties(&card, 0));
