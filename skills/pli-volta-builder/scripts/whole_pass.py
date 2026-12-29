@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""whole_pass.py RECORDING.sqlite [options] : where one whole pass of the server spends its time, program by program, and what of it could be saved.
+
+  nsys profile -t cuda --cuda-graph-trace=node -s none --cpuctxsw=none -o PASS  SERVER OR TIMER ...     records (through the door, like every test)
+  nsys export -t sqlite -o PASS.sqlite PASS.nsys-rep                                                    makes the file that is read here
+
+  --work WORK.json     what the programs have to do, so that each stands beside what the card allows and the list is ranked by what could be saved:
+                         {"card": {"sms": 80, "mhz": 1300, "read_gb_s": 868},
+                          "programs": {"multiply_tall": {"multiply_adds": 1.3e12, "bytes": 3.1e9}, "gather": {"bytes": 2.0e8}}}
+                       For each part of a program's name: what ALL its launches in ONE pass on ONE card must do at least, worked out from the model
+                       (rows x columns x depth x layers; bytes read and written). The card's figures: probes/volta_probe.cu; mhz is what it holds at
+                       work under its power limit, not what is printed on it
+  --waits A,B          programs that wait for other cards (parts of their names): their time is told apart, and the card that waits least is named:
+                       it is the one the others wait for
+  --against OLD.sqlite the same pass of the build before: what became shorter, and what nobody touched and became longer all the same
+  --begins NAME        the pass begins with this program; for passes that follow each other without a pause
+  --pause MS           a pass is a stretch without a pause of so many ms on all cards (default 1);   --pass N: the N-th from the end (default 1)
+  --unrecorded MS      how long the same pass takes when nobody records: what the recorder itself costs
+  --list CARD          every launch of the pass on that card, in order: begin, nothing before it, time, grid, registers
+
+How the time is given out, on each card: a moment in which several programs run is shared by them (what waits gets only what nobody else uses); one
+in which only a copy or a memory-set runs is "copies alone"; one in which nothing runs stands before the program that comes next. The table is the
+mean of the cards. So the lines add up to the pass, and a program is not made to look long by what ran beside it.
+Exit: 0 read, 2 usage, 3 INCONCLUSIVE: nothing recorded, or a program that would have been faster than the card can be.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sqlite3
+import sys
+from collections import defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+MULTIPLY_ADDS = 512         # FP16 multiply-adds that the tensor cores of one Volta SM do in a clock (references/volta-facts.md)
+
+
+class Nothing(Exception):
+    """The recording cannot answer; the text says why."""
+
+
+class Wrong(Exception):
+    """The question does not fit the recording; the text says why."""
+
+
+@dataclass(frozen=True)
+class Event:
+    card: int
+    start: int              # nanoseconds
+    end: int
+    name: str
+    program: bool           # else a copy or a memory-set
+    shape: str = ""
+
+
+@dataclass
+class Card:
+    programs: dict[str, float] = field(default_factory=lambda: defaultdict(float))      # milliseconds, shared where several run
+    before: dict[str, float] = field(default_factory=lambda: defaultdict(float))        # nothing ran, and then this one came
+    times: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+    copies: float = 0
+    nothing: float = 0
+    launches: int = 0
+
+
+def short(name: str) -> str:
+    """`void read<(int)8, float>(const float *, int)` is read<8,float>."""
+    name = re.sub(r"(?:\(anonymous namespace\)|<unnamed>)::", "", name)
+    name = re.sub(r"\([\w: ]+\)(?=-?\d)", "", name)               # (int)8 and (Kind)1
+    depth = 0
+    for i, c in enumerate(name):
+        depth += (c == "<") - (c == ">" and name[i - 1] != "-")
+        if c == "(" and depth == 0:
+            name = name[:i]
+            break
+    depth, begin = 0, 0
+    for i, c in enumerate(name):                # what stands before the last space outside <> is the type it gives back
+        depth += (c == "<") - (c == ">")
+        if c == " " and depth == 0:
+            begin = i + 1
+    return name[begin:].replace(" ", "") or "?"
+
+
+def read(file: Path) -> list[Event]:
+    if not file.is_file():
+        raise Wrong(f"there is no file {file}")
+    db = sqlite3.connect(f"file:{file}?mode=ro", uri=True)
+    try:
+        tables = {n for (n,) in db.execute("select name from sqlite_master where type='table'")}
+        events: list[Event] = []
+        if "CUPTI_ACTIVITY_KIND_KERNEL" in tables:
+            names = {i: short(v) for i, v in db.execute("select id, value from StringIds where id in (select demangledName from CUPTI_ACTIVITY_KIND_KERNEL)")}
+            for card, start, end, name, gx, gy, gz, bx, by, bz, registers in db.execute(
+                    "select deviceId, start, end, demangledName, gridX, gridY, gridZ, blockX, blockY, blockZ, registersPerThread from CUPTI_ACTIVITY_KIND_KERNEL"):
+                events.append(Event(card, start, end, names[name], True, f"{gx * gy * gz} blocks of {bx * by * bz}, {registers} registers"))
+        for table, words in (("MEMCPY", "a copy"), ("MEMSET", "a memory-set")):
+            if f"CUPTI_ACTIVITY_KIND_{table}" in tables:
+                events += [Event(card, start, end, words, False, f"{size} bytes") for card, start, end, size in db.execute(f"select deviceId, start, end, bytes from CUPTI_ACTIVITY_KIND_{table}")]
+        if not any(e.program for e in events):
+            whole = "CUPTI_ACTIVITY_KIND_GRAPH_TRACE" in tables and db.execute("select count(*) from CUPTI_ACTIVITY_KIND_GRAPH_TRACE").fetchone()[0]
+            raise Nothing("no program ran in it" + (", only recorded graphs, each seen as one block: record with --cuda-graph-trace=node" if whole else ""))
+    except sqlite3.DatabaseError as e:
+        raise Nothing(f"{file} is no recording that nsys exported as sqlite ({e})") from e
+    finally:
+        db.close()
+    return sorted(events, key=lambda e: (e.start, e.end))
+
+
+def stretches(events: list[Event], pause: float) -> list[list[Event]]:
+    out: list[list[Event]] = []
+    upto = 0
+    for e in events:
+        if not out or e.start - upto >= pause * 1e6:
+            out.append([])
+        out[-1].append(e)
+        upto = max(upto, e.end)
+    return out
+
+
+def the_pass(events: list[Event], pause: float, begins: str | None, which: int) -> tuple[list[Event], str]:
+    if begins is None:
+        parts = stretches(events, pause)
+        if which > len(parts):
+            raise Wrong(f"there are {len(parts)} stretches without a pause of {pause:g} ms, not {which}")
+        note = f"stretch {len(parts) - which + 1} of {len(parts)} without a pause of {pause:g} ms" if len(parts) > 1 else f"the recording holds no pause of {pause:g} ms: this is all of it. Several passes in it? --begins NAME"
+        return parts[-which], note
+    starts: list[int] = []
+    for card in sorted({e.card for e in events}):
+        run = [e for e in events if e.card == card and e.program]
+        mine = [e.start for i, e in enumerate(run) if begins in e.name and (i == 0 or begins not in run[i - 1].name)]
+        if len(mine) < which:
+            raise Wrong(f"no program whose name holds {begins!r} runs on card {card}" if not mine else f"card {card} begins with {begins!r} {len(mine)} times, not {which}")
+        starts.append(mine[-which])
+    after = [e.start for card in {e.card for e in events} for e in events if which > 1 and e.card == card and e.program and begins in e.name and e.start > max(starts)]
+    chosen = [e for e in events if e.start >= min(starts) and (not after or e.start < min(after))]
+    return stretches(chosen, pause)[0], f"the last pass that begins with {begins!r}" if which == 1 else f"pass {which} from the end that begins with {begins!r}"
+
+
+def give_out(events: list[Event], begin: int, end: int, waits: list[str]) -> Card:
+    """Every moment of one card, from `begin` to `end` of the pass, given to what ran in it."""
+    card = Card(launches=len(events))
+    waiting = lambda e: any(w in e.name for w in waits)
+    for e in events:
+        if e.program:
+            card.times[e.name] += 1
+    marks = sorted({begin, end, *(e.start for e in events), *(e.end for e in events)})
+    running: list[Event] = []
+    rest, nothing = list(events), 0.0
+    for a, b in zip(marks, marks[1:]):
+        running = [e for e in running if e.end > a]
+        while rest and rest[0].start <= a:
+            e = rest.pop(0)
+            if e.program and nothing:
+                card.before[e.name] += nothing
+                nothing = 0.0
+            if e.end > a:
+                running.append(e)
+        ms, programs = (b - a) * 1e-6, [e for e in running if e.program]
+        if at_work := [e for e in programs if not waiting(e)] or programs:
+            for e in at_work:
+                card.programs[e.name] += ms / len(at_work)
+        elif running:
+            card.copies += ms
+        else:
+            card.nothing += ms
+            nothing += ms
+    return card
+
+
+def limits(file: Path, names: set[str]) -> dict[str, float]:
+    """For each program that the file knows: the least time, in ms, that the card allows for its work."""
+    d = json.loads(file.read_text())
+    sms, mhz, speed = (float(d["card"][k]) for k in ("sms", "mhz", "read_gb_s"))
+    out: dict[str, float] = {}
+    for part, work in d["programs"].items():
+        if unknown := set(work) - {"multiply_adds", "bytes"}:
+            raise Wrong(f"{part}: {min(unknown)} is not known; a program has multiply_adds, bytes or both")
+        mine = {n for n in names if part in n}
+        if not mine:
+            raise Wrong(f"{part!r} is in the name of no program of this pass")
+        if len(mine) > 1 or mine & set(out):
+            raise Wrong(f"{part!r} is in the names of {len(mine)} programs, or another part names the same one: {', '.join(sorted(mine))}. One part, one program")
+        out[mine.pop()] = max(work.get("multiply_adds", 0) / (sms * MULTIPLY_ADDS * mhz * 1e3), work.get("bytes", 0) / (speed * 1e6))
+    return out
+
+
+def number(x: float) -> str:
+    return f"{x:.0f}" if x == int(x) else f"{x:.1f}"
+
+
+def cards_of(events: list[Event], waits: list[str]) -> tuple[dict[int, Card], float]:
+    begin, end = events[0].start, max(e.end for e in events)
+    return {c: give_out([e for e in events if e.card == c], begin, end, waits) for c in sorted({e.card for e in events})}, (end - begin) * 1e-6
+
+
+def mean(cards: dict[int, Card]) -> tuple[dict[str, tuple[float, float, float]], float, float]:
+    """Each program: launches, ms, ms of nothing before it, in the mean of the cards; then copies alone and nothing at all."""
+    names = {n for c in cards.values() for n in c.times}
+    n = len(cards)
+    return ({name: (sum(c.times.get(name, 0) for c in cards.values()) / n, sum(c.programs.get(name, 0) for c in cards.values()) / n, sum(c.before.get(name, 0) for c in cards.values()) / n) for name in names},
+            sum(c.copies for c in cards.values()) / n, sum(c.nothing for c in cards.values()) / n)
+
+
+def show(cards: dict[int, Card], whole: float, note: str, waits: list[str], work: Path | None, unrecorded: float | None) -> int:
+    print(f"pass of {whole:.3f} ms on {len(cards)} card{'s' * (len(cards) > 1)} ({note})")
+    if unrecorded:
+        print(f"without the recorder {unrecorded:g} ms: the recorder itself takes {100 * (whole / unrecorded - 1):.1f} %")
+    print(f"\n{'card':<6}{'programs':>10}{'copies alone':>14}{'nothing runs':>14}{'of it waiting':>15}{'launches':>10}   (ms)")
+    waited = {c: sum(ms for name, ms in x.programs.items() if any(w in name for w in waits)) for c, x in cards.items()}
+    for c, x in cards.items():
+        print(f"{c:<6}{sum(x.programs.values()):>10.3f}{x.copies:>14.3f}{x.nothing:>14.3f}{waited[c]:>15.3f}{x.launches:>10}")
+    if waits and len(cards) > 1:
+        least = min(waited, key=lambda c: waited[c])
+        print(f"card {least} waits least ({waited[least]:.3f} ms, the others up to {max(waited.values()):.3f}): the others wait for it. The same card in every pass: look at its clock, then at its share")
+    table, copies, nothing = mean(cards)
+    if unseen := [w for w in waits if not any(w in n for n in table)]:
+        raise Wrong(f"{unseen[0]!r} (--waits) is in the name of no program of this pass")
+    table = {n: x for n, x in table.items() if not any(w in n for w in waits)}
+    least_ms = limits(work, set(table)) if work else {}
+    wide = max(map(len, table), default=0) + 2
+    head = f"{'program':<{wide}}{'times':>7}{'ms':>10}{'before it':>11}"
+    if least_ms:
+        print(f"\nRanked by what could be saved, mean of the cards, ms\n{head}{'the card':>10}{'there':>7}{'to save':>12}")
+        for n in sorted(least_ms, key=lambda n: least_ms[n] - table[n][1] - table[n][2]):
+            times, ms, gap = table[n]
+            print(f"{n:<{wide}}{number(times):>7}{ms:>10.3f}{gap:>11.3f}{least_ms[n]:>10.3f}{100 * least_ms[n] / ms:>5.0f} %{ms + gap - least_ms[n]:>12.3f}")
+    if others := {n: x for n, x in table.items() if n not in least_ms}:
+        print(f"\n{f'no limit was given for these: ' if least_ms else 'no limit was given (--work), so this says where the time is, not what of it could be saved: '}{sum(x[1] + x[2] for x in others.values()):.3f} ms\n{head}")
+        for n, (times, ms, gap) in sorted(others.items(), key=lambda kv: -kv[1][1] - kv[1][2]):
+            print(f"{n:<{wide}}{number(times):>7}{ms:>10.3f}{gap:>11.3f}")
+    print(f"\nbeside the programs: copies alone {copies:.3f} ms, nothing at all {nothing:.3f} ms")
+    if early := [n for n in least_ms if table[n][1] < 0.9 * least_ms[n]]:
+        print(f"INCONCLUSIVE: {', '.join(early)}: faster than the card can be. The work given is not what it did, or the clock is not what the card held")
+        return 3
+    return 0
+
+
+def compare(old: tuple[dict[int, Card], float], new: tuple[dict[int, Card], float]) -> int:
+    (a, a_copies, a_nothing), (b, b_copies, b_nothing) = mean(old[0]), mean(new[0])
+    print(f"the pass: {old[1]:.3f} ms before, {new[1]:.3f} ms now, {new[1] - old[1]:+.3f}   ({len(old[0])} and {len(new[0])} cards, their mean; ms)")
+    lines = [(n, a.get(n, (0, 0, 0)), b.get(n, (0, 0, 0))) for n in set(a) | set(b)]
+    lines += [("(copies alone)", (0, a_copies, 0), (0, b_copies, 0)), ("(nothing runs)", (0, a_nothing, 0), (0, b_nothing, 0))]
+    wide = max(len(n) for n, _, _ in lines) + 2
+    print(f"\n{'program':<{wide}}{'times':>7}{'before':>10}{'times':>7}{'now':>10}{'change':>10}")
+    for n, x, y in sorted(lines, key=lambda line: -abs(line[2][1] - line[1][1])):
+        print(f"{n:<{wide}}{number(x[0]):>7}{x[1]:>10.3f}{number(y[0]):>7}{y[1]:>10.3f}{y[1] - x[1]:>+10.3f}")
+    print("\nLonger although nobody touched it? It finds other things in the caches now: its own text (machine_code.py), its inputs, lines that others wrote.")
+    return 0
+
+
+def every_launch(events: list[Event], card: int) -> int:
+    mine = [e for e in events if e.card == card]
+    if not mine:
+        raise Wrong(f"card {card} did nothing in this pass")
+    begin = upto = mine[0].start
+    print(f"{'at ms':>9}{'nothing':>9}{'ms':>9}")
+    for e in mine:
+        print(f"{(e.start - begin) * 1e-6:>9.3f}{max(0, e.start - upto) * 1e-6:>9.3f}{(e.end - e.start) * 1e-6:>9.3f}   {e.shape:<38} {e.name}")
+        upto = max(upto, e.end)
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        print(__doc__)
+        return 2
+    p = argparse.ArgumentParser(description="Where a whole pass goes. The full text: whole_pass.py without arguments.")
+    p.add_argument("recording", type=Path)
+    p.add_argument("--work", type=Path)
+    p.add_argument("--waits", default="")
+    p.add_argument("--against", type=Path)
+    p.add_argument("--begins")
+    p.add_argument("--pause", type=float, default=1.0)
+    p.add_argument("--pass", dest="which", type=int, default=1)
+    p.add_argument("--unrecorded", type=float)
+    p.add_argument("--list", dest="listed", type=int, metavar="CARD")
+    a = p.parse_args(argv)
+    if a.pause <= 0 or a.which < 1:
+        p.error("--pause is above 0, --pass is 1 or more")
+    waits = [w for w in a.waits.split(",") if w]
+    try:
+        events, note = the_pass(read(a.recording), a.pause, a.begins, a.which)
+        if a.listed is not None:
+            return every_launch(events, a.listed)
+        cards, whole = cards_of(events, waits)
+        if a.against:
+            before, _ = the_pass(read(a.against), a.pause, a.begins, a.which)
+            return compare(cards_of(before, waits), (cards, whole))
+        return show(cards, whole, note, waits, a.work, a.unrecorded)
+    except Nothing as e:
+        print(f"INCONCLUSIVE: {e}")
+        return 3
+    except (Wrong, OSError, ValueError, KeyError) as e:
+        print(f"cannot answer: {e if not isinstance(e, KeyError) else f'the field {e} is missing'}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

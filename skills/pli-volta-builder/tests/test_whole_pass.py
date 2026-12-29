@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""whole_pass.py as it is started, on a stretch of a real recording (recorded_pass.sql) and on passes whose times are written here, so that every
+figure it must give can be worked out by hand beside it."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TOOL = str(HERE.parent / "scripts/whole_pass.py")
+Launch = tuple[int, float, float, str]          # card, start and end in microseconds, program ("copy" for a copy)
+
+
+class WholePass(unittest.TestCase):
+    def setUp(self) -> None:
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.home = Path(t.name)
+
+    def recording(self, name: str, launches: list[Launch]) -> str:
+        """A recording in the form that nsys writes; its tables are taken from the real one."""
+        db = sqlite3.connect(self.home / name)
+        db.executescript("\n".join(line for line in (HERE / "recorded_pass.sql").read_text().splitlines() if line.startswith("CREATE")))
+        names = sorted({n for *_, n in launches})
+        db.executemany("insert into StringIds values(?,?)", [(i, f"void {n}<(int)8>(const uint4 *, unsigned int)") for i, n in enumerate(names)])
+        for card, start, end, n in launches:
+            at = (round(start * 1000), round(end * 1000), card)
+            if n == "copy":
+                db.execute("insert into CUPTI_ACTIVITY_KIND_MEMCPY(start,end,deviceId,contextId,streamId,bytes,copyKind) values(?,?,?,1,7,4096,1)", at)
+            else:
+                into = "start,end,deviceId,contextId,streamId,demangledName,shortName,registersPerThread,gridX,gridY,gridZ,blockX,blockY,blockZ,staticSharedMemory,dynamicSharedMemory,localMemoryPerThread,localMemoryTotal,gridId"
+                db.execute(f"insert into CUPTI_ACTIVITY_KIND_KERNEL({into}) values(?,?,?,1,7,?,?,64,160,1,1,256,1,1,0,0,0,0,0)", (*at, names.index(n), names.index(n)))
+        db.commit()
+        db.close()
+        return name
+
+    def says(self, want: int, *argv: str) -> str:
+        r = subprocess.run([sys.executable, TOOL, *argv], cwd=self.home, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, want, r.stdout + r.stderr)
+        return r.stdout + r.stderr
+
+    def row(self, text: str, first: str) -> list[str]:
+        """The words of the one line that begins with this."""
+        rows = [line.split() for line in text.splitlines() if line.split()[: len(first.split())] == first.split()]
+        self.assertEqual(len(rows), 1, f"{first!r} begins {len(rows)} lines of\n{text}")
+        return rows[0]
+
+    # A pass before, then 2 ms of nothing, then the pass that counts. Card 0 stands for 10 us before its second `product`; `norm` and the copy
+    # overlap by 5. Card 1 works longer and waits less.
+    PASS: list[Launch] = [
+        (0, 0, 500, "product"), (1, 0, 500, "product"),
+        (0, 2500, 2600, "product"), (0, 2610, 2710, "product"), (0, 2710, 2730, "norm"), (0, 2725, 2760, "copy"), (0, 2760, 2800, "meet"),
+        (1, 2500, 2620, "product"), (1, 2626, 2746, "product"), (1, 2746, 2770, "norm"), (1, 2770, 2800, "meet"),
+    ]
+
+    def test_the_last_pass_card_by_card(self) -> None:
+        text = self.says(0, self.recording("a.sqlite", self.PASS), "--waits", "meet")
+        self.assertIn("pass of 0.300 ms on 2 cards", text)                       # 2500 to 2800 us
+        # card 0: programs 100 + 100 + 20 + 40 = 260, the copy alone from 2730 to 2760 = 30, nothing runs for 10, waiting 40, five launches with the copy
+        self.assertEqual(self.row(text, "0")[1:], ["0.260", "0.030", "0.010", "0.040", "5"])
+        # card 1: 120 + 120 + 24 + 30 = 294, no copy, nothing for 6, waiting 30
+        self.assertEqual(self.row(text, "1")[1:], ["0.294", "0.000", "0.006", "0.030", "4"])
+        self.assertIn("card 1 waits least", text)
+
+    def test_what_could_be_saved_is_ranked(self) -> None:
+        """The table is the mean of the cards. `product`: 200 and 240 us, 220 in the middle, and 8 of nothing before it. 8.96e9 multiply-adds take a card of 80
+        SMs with 512 a clock at 1,400 MHz 8.96e9 / (80 * 512 * 1.4e9) = 156.25 us. So 220 + 8 - 156.25 = 71.75 could be saved, and it is at 71 %."""
+        rec = self.recording("a.sqlite", self.PASS)
+        (self.home / "work.json").write_text(json.dumps({"card": {"sms": 80, "mhz": 1400, "read_gb_s": 868}, "programs": {"product": {"multiply_adds": 8.96e9, "bytes": 1e6}, "norm": {"bytes": 8.68e6}}}))
+        text = self.says(0, rec, "--work", "work.json", "--waits", "meet")
+        self.assertEqual(self.row(text, "product<8>")[1:], ["2", "0.220", "0.008", "0.156", "71", "%", "0.072"])
+        # norm: 20 and 24 us; 8.68 MB at 868 GB/s take 10 us; the copy that overlaps it is no program and takes nothing from it: 22 - 10 = 12
+        self.assertEqual(self.row(text, "norm<8>")[1:], ["1", "0.022", "0.000", "0.010", "45", "%", "0.012"])
+        self.assertLess(text.index("\nproduct"), text.index("\nnorm"))
+        self.assertNotIn("\nmeet", text.split("no limit was given")[0])             # what waits has no limit of its own and is not ranked
+        self.assertIn("meet", self.says(0, rec, "--work", "work.json").split("no limit was given")[1])     # without --waits it is a program like any other
+
+    def test_two_programs_at_once_share_the_time(self) -> None:
+        """a from 0 to 100, b from 50 to 150: 150 us of work in all, 75 each, not 200."""
+        text = self.says(0, self.recording("a.sqlite", [(0, 0, 100, "a"), (0, 50, 150, "b")]))
+        self.assertEqual(self.row(text, "0")[1:4], ["0.150", "0.000", "0.000"])
+        self.assertEqual([self.row(text, f"{n}<8>")[2] for n in "ab"], ["0.075", "0.075"])
+
+    def test_a_pass_that_no_pause_shows(self) -> None:
+        """Three passes with 20 us between them: the pause is too short to be seen, so the program that begins a pass is named."""
+        rec = self.recording("a.sqlite", [(0, p * 120 + a, p * 120 + b, n) for p in range(3) for a, b, n in ((0, 30, "first"), (30, 60, "first"), (60, 100, "last"))])
+        self.assertIn("pass of 0.340 ms", self.says(0, rec))                        # 0 to 340: all three, and it says that nothing was cut off
+        self.assertIn("the recording holds no pause of 1 ms", self.says(0, rec))
+        self.assertIn("pass of 0.100 ms", self.says(0, rec, "--begins", "first"))   # 240 to 340; both launches of `first` belong to it
+        self.assertIn("no program whose name holds 'fist'", self.says(2, rec, "--begins", "fist"))
+
+    def test_old_and_new(self) -> None:
+        """The new product saves 30 us, and `norm`, which nobody touched, takes 12 more: the pass gains 18."""
+        old = self.recording("old.sqlite", [(0, 0, 100, "product"), (0, 100, 140, "norm")])
+        new = self.recording("new.sqlite", [(0, 0, 70, "product"), (0, 70, 122, "norm")])
+        text = self.says(0, new, "--against", old)
+        self.assertIn("0.140 ms before, 0.122 ms now", text)
+        self.assertEqual(self.row(text, "product<8>")[1:], ["1", "0.100", "1", "0.070", "-0.030"])
+        self.assertEqual(self.row(text, "norm<8>")[1:], ["1", "0.040", "1", "0.052", "+0.012"])
+
+    def test_the_real_recording(self) -> None:
+        """From its lines: 5463635493 to 5467743012 ns; the programs 2,786,559 + 1,243,296 + 1,568; copies and memory set alone 1,312 + 1,664 + 2,112 + 1,760 +
+        1,472 + 1,472. A copy of 1 GB reads and writes 2^31 bytes: at 868.4 GB/s 2.473 ms. The read: 1,243,296 and 3,648 of nothing before it, less 2^30 bytes
+        at 868.4 GB/s = 1,236,460: 10,484 ns could be saved."""
+        db = sqlite3.connect(self.home / "real.sqlite")
+        db.executescript((HERE / "recorded_pass.sql").read_text())
+        db.close()
+        (self.home / "work.json").write_text(json.dumps({"card": {"sms": 80, "mhz": 1530, "read_gb_s": 868.4}, "programs": {"copy_rows": {"bytes": 2 ** 31}, "read_rows": {"bytes": 2 ** 30}}}))
+        text = self.says(0, "real.sqlite", "--work", "work.json", "--unrecorded", "4.0")
+        self.assertIn("pass of 4.108 ms on 1 card", text)
+        self.assertEqual(self.row(text, "0")[1:], ["4.031", "0.010", "0.066", "0.000", "9"])
+        self.assertEqual(self.row(text, "copy_rows")[1:], ["1", "2.787", "0.000", "2.473", "89", "%", "0.314"])
+        self.assertEqual(self.row(text, "read_rows<0>")[1:], ["1", "1.243", "0.004", "1.236", "99", "%", "0.010"])
+        self.assertIn("the recorder itself takes 2.7 %", text)                      # 4.1075 / 4.0
+
+    def test_names_as_a_reader_wants_them(self) -> None:
+        """What nsys writes for templates, for programs without a name of their own space, and for a value of an enumeration."""
+        sys.path.insert(0, str(Path(TOOL).parent))
+        from whole_pass import short
+        for long, want in (("void read_rows<(int)0>(const uint4 *, unsigned int)", "read_rows<0>"), ("fill(uint4 *)", "fill"), ("void engine::<unnamed>::send<engine::<unnamed>::Heads>(int)", "engine::send<engine::Heads>"),
+                           ("void links::(anonymous namespace)::exchange<(links::(anonymous namespace)::Job)1, (int)4>(int, float)", "links::exchange<1,4>"), ("void mix<float (*)(int), (int)-1>()", "mix<float(*)(int),-1>")):
+            self.assertEqual(short(long), want)
+
+    def test_every_launch_in_its_order(self) -> None:
+        lines = self.says(0, self.recording("a.sqlite", self.PASS), "--list", "0").splitlines()
+        self.assertEqual([line.split()[:3] for line in lines if line.split()[-1:] in (["product<8>"], ["norm<8>"], ["meet<8>"])],
+                         [["0.000", "0.000", "0.100"], ["0.110", "0.010", "0.100"], ["0.210", "0.000", "0.020"], ["0.260", "0.000", "0.040"]])
+
+    def test_what_shows_nothing_is_no_pass(self) -> None:
+        rec = self.recording("a.sqlite", self.PASS)
+        empty = self.recording("empty.sqlite", [])
+        self.assertIn("INCONCLUSIVE: no program ran", self.says(3, empty))
+        (self.home / "work.json").write_text(json.dumps({"card": {"sms": 80, "mhz": 1400, "read_gb_s": 868}, "programs": {"prodct": {"bytes": 1}}}))
+        self.assertIn("'prodct' is in the name of no program of this pass", self.says(2, rec, "--work", "work.json"))
+        self.assertIn("'meeting' (--waits) is in the name of no program", self.says(2, rec, "--waits", "meeting"))
+        # 1e12 multiply-adds take 17 ms: a program of 0.22 that is said to have done them has been given the wrong figure
+        (self.home / "work.json").write_text(json.dumps({"card": {"sms": 80, "mhz": 1400, "read_gb_s": 868}, "programs": {"product": {"multiply_adds": 1e12}}}))
+        self.assertIn("faster than the card can be", self.says(3, rec, "--work", "work.json"))
+        # a recording that sees a recorded graph as one block shows no program in it
+        db = sqlite3.connect(self.home / "graph.sqlite")
+        db.executescript("create table StringIds(id integer primary key, value text); create table CUPTI_ACTIVITY_KIND_GRAPH_TRACE(start, end, deviceId, graphId); insert into CUPTI_ACTIVITY_KIND_GRAPH_TRACE values(0, 1000, 0, 1);")
+        db.close()
+        self.assertIn("--cuda-graph-trace=node", self.says(3, "graph.sqlite"))
+
+
+if __name__ == "__main__":
+    unittest.main()
