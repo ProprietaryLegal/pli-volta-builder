@@ -58,6 +58,5 @@ closeness figures.
 ## Where it fits in the campaign
 
 Phase 2 sizes it (how many experts fit at the higher precision per stage). Phase 3 can launch the all-compressed
-recipe first. The promotion is then a phase 6 candidate with closeness lines (it moves rounding on purpose), its own
-build tree, and its own reference arm. A later build with more cards may hold every expert at the higher precision;
-the promoted build stays useful as the option for fewer cards.
+recipe first. The promotion is then a build of its own, judged by closeness, for it moves rounding on purpose. The skill
+[pli-custom-quant](https://github.com/ProprietaryLegal/pli-custom-quant) makes such a pack.

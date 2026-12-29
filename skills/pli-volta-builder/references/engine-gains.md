@@ -1,6 +1,6 @@
 # What has paid in other engines
 
-A list to lay beside your own ideas (stage 1c of `staged-campaign.md`): work outside the big kernels. All of it is
+A list to lay beside your own ideas (stage 1 of `staged-campaign.md`): work outside the big kernels. All of it is
 UPSTREAM, from NVIDIA's account of a serving engine on H200 and GB300 cards ([KDA](https://github.com/NVlabs/kda),
 `engine/skills`, December 2026), nearly all from one engine with one model, some from a single run. The direction may
 hold on a V100, the size will not: size each row again in seconds of your users' task, and prove it like any other.
