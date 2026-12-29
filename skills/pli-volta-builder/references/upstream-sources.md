@@ -97,9 +97,9 @@ figures, and the branches of whoever has a pull request for this model. For the 
 gh pr view <N> -R 1CatAI/1CatRT --json title,body,state,author,mergedAt,files
 gh pr view <N> -R 1CatAI/1CatRT --comments
 # take it in: its own commits, onto your engine, authors kept
-git fetch https://github.com/1CatAI/1CatRT main:upstream-main pull/<N>/head && git log --oneline upstream-main..FETCH_HEAD
-# its head has moved: what is new in it since the commit you took, also when the branch was rebased meanwhile
-git fetch https://github.com/1CatAI/1CatRT <commit taken, all 40 characters> && git range-diff upstream-main..<commit taken> upstream-main..<its head now>
+git fetch https://github.com/1CatAI/1CatRT +main:upstream-main +pull/<N>/head:upstream-<N> && git log --oneline upstream-main..upstream-<N>
+# its head has moved: the same line again, then what is new since the commit you took, also when the branch was rebased meanwhile
+git fetch https://github.com/1CatAI/1CatRT <commit taken, all 40 characters> && git range-diff upstream-main..<commit taken> upstream-main..upstream-<N>
 # whose fork was pushed last (put it on the list if work for your card lies there)
 gh api 'repos/1CatAI/1CatRT/forks?sort=newest&per_page=100' --paginate --jq '.[] | [.pushed_at, .full_name] | @tsv' | sort -r | head -40
 # the licence, when GitHub shows NOASSERTION: the file itself, at your commit

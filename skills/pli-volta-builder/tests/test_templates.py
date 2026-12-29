@@ -371,6 +371,37 @@ class Files(unittest.TestCase):
         self.assertEqual(codes("HEAD"), [0, 0, 1, 0], "the second time as well: a commit message names a host")
         self.assertEqual(codes("HEAD..HEAD"), [0, 0, 3, 0], "no commit is no pass")
 
+    def test_the_commands_that_bring_a_pull_request_here(self) -> None:
+        """The two git lines of upstream-sources.md, on a repository made here: they show the request's own commits, and what is new once its head has moved."""
+        take, moved = re.findall(r"^git fetch https://github\.com/1CatAI/1CatRT .*$", (SKILL / "references/upstream-sources.md").read_text(), re.M)
+        theirs, mine = self.home / "theirs", self.home / "mine"
+        for d in (theirs, mine):
+            d.mkdir()
+            self.do("git", "init", "-q", "-b", "main", cwd=d)
+
+        def commit(branch: str, text: str, message: str) -> str:
+            self.do("git", "checkout", "-q", *branch.split(), cwd=theirs)
+            (theirs / "kernel.cu").write_text(text)
+            self.do("git", "add", "kernel.cu", cwd=theirs)
+            self.do("git", "commit", "-q", "-m", message, cwd=theirs)
+            if "request" in branch:
+                self.do("git", "update-ref", "refs/pull/7/head", "HEAD", cwd=theirs)
+            return self.do("git", "rev-parse", "HEAD", cwd=theirs).strip()
+
+        def run(line: str) -> str:
+            for mark, word in (("https://github.com/1CatAI/1CatRT", str(theirs)), ("<N>", "7"), ("<commit taken, all 40 characters>", taken), ("<commit taken>", taken)):
+                line = line.replace(mark, word)
+            return self.do("bash", "-c", line, cwd=mine)
+
+        commit("-B main", "rows\n", "the engine")
+        tiles = "".join(f"tile {i}\n" for i in range(12))
+        taken = commit("-B request main", "rows\n" + tiles, "tiles of 8 rows")
+        self.assertRegex(run(take), r"\A[0-9a-f]+ tiles of 8 rows\n\Z")
+        commit("main", "rows\nwarps\n", "warps")          # its author puts it onto a newer main, and adds a line
+        commit("-B request main", "rows\nwarps\n" + tiles + "and their ends\n", "tiles of 8 rows")
+        self.assertRegex(run(take), r"\A[0-9a-f]+ tiles of 8 rows\n\Z")
+        self.assertIn("+and their ends", run(moved))
+
     def test_none_is_left_out(self) -> None:
         self.assertEqual({p.name for p in T.iterdir()}, RUN_HERE | READ_BY_PEOPLE, "a new template is filled in and run here, or stands among those that only people read")
 
