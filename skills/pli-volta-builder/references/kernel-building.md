@@ -33,10 +33,10 @@ kernel · The numerics contract · Writing it · Testing it · Timing it · Hand
 
 ## What the card allows
 
-**The bound** is the longest of three times: the bytes that must be moved at the measured rate (868 GB/s read, 819
-copied); the multiply-adds at 125 TFLOPS times the clock that is really held; one launch. Example: a 4096 x 2048
-matrix in NVFP4 is 4.72 MB with its scales, 5.4 us to read; six rows are 101 MFLOP, 0.8 us to multiply. A kernel of
-7.6 us stands at 71 %.
+**The bound** is the longest of three times: the bytes that must be moved, at the rate measured on your own card (else
+868 GB/s read, 819 copied); the multiply-adds at 125 TFLOPS times the share of 1,530 MHz that is really held; one
+launch. Example: a 4096 x 2048 matrix in NVFP4 is 4.72 MB with its scales, 5.4 us to read; six rows are 101 MFLOP, 0.8
+us to multiply. A kernel of 7.6 us stands at 71 %.
 
 **Three times belong in every report:** what the card allows (5.4 us); what is reachable, the best that a stripped
 version of yours measured, for example one that reads everything and multiplies nothing (5.9); and the kernel today

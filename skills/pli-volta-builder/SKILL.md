@@ -170,7 +170,8 @@ campaign's settings) to the README of a release.
   links between cards measure the best tensor-parallel and the best pipeline layout before choosing.
 - **No access to the cards.** Go as far as a phase allows (0 to 2 need none; stage 1 and every processor test
   neither), then write the exact commands, in order, under "To run on the machine" in `BUILD-STATE.md`: who runs them,
-  what each writes, what you will do with it. Never a figure you did not measure.
+  what each writes, what you will do with it. Never a figure you did not measure, and never "delivered" or "stopped"
+  in a file before it is.
 
 ## Reporting and closing
 

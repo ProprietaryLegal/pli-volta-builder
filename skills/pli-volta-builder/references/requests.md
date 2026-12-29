@@ -45,6 +45,9 @@ engineer, read it once and decide something?
 | "Did you try everything the other build has?" | go through the sibling's list **row by row** (stage 1 of `staged-campaign.md`) | a table: the idea in a few plain words (what it does; its name alone says nothing), there, here (in, failed and why, never tried, does not apply and why), its size here. Then which to start first and why, on **one scale**: milliseconds a round, a chunk and a turn become comparable only in one typical turn or task, so say what you take that to be (so many words read, so many written). Not a summary: a general answer brings the same question back |
 | "Why does everything stand still? Is a card broken?" | the last lines of the ledger, `CLOSED`, `cards.py healthy` ("When a test ends badly" in `at-the-cards.md`) | broken or not, first. Then what stopped them all: a program's fault or a card's, and that nobody may go on because the owner has given no word for this case yet, if that is so. Then what stays out until its cause is known. Last the words that open the door, ready to send: for this once, or for every such case from now on |
 | "Everything is on and now the answers are different. Do we go through all of them one by one?" | `switches.py halve` (stage 5, step 4 of `staged-campaign.md`). Where no tool can run, halve by hand from the list: the suspects are the group whose promise broke, half of them go off, and what a switch needs stays with it | no, first, and how many launches and hours. **The next launch by name:** which are off in it, and what equal and different answers will mean. Then what becomes of the one that is found: off, back to its builder with what was seen (which questions, from which token on, in which launch), the others stay in |
+| "He says his kernel is done, it is at its limit. Is it? Put it in, next one." | hold it against what the card allows, not against its own older versions (`kernel-building.md`, "What the card allows"); read its probes; is its proof whole (`kernel_judge.py --final`)? | no or yes first, with its share of what the card allows; what holds it up; what it brings now and what is left, in seconds of a task. It goes in when its proof is whole, whatever is left. Its builder goes on while what is left there is more than the next idea brings; that one gets an idle card |
+| "Twice as fast and it passes everything, put it in tonight." | before you merge, look for what the test could not see: the same buffers with other numbers in them, real inputs, a timing that asks the same thing again and again, card memory (`kernel-tests.md`) | in; or not yet, and in one plain sentence what a user would have seen. What goes in tonight without it |
+| "He has been at it all night, the same thing over and over." | what do the last tries have in common, and which part did none of them touch? Deliver what is proven already. Then end the session, write its `PROGRESS.md` (where it stands; what was tried, once each; two other ways with what each can bring; when to stop) and let a fresh one go on (`rounds.py`) | is anything left, where, how much in seconds; what goes in now; how it goes on |
 | "Is there something we found here that the other build never had?" | the same the other way round | the ideas that carry over, their size at *that* build's row counts and cards, what a builder would need; start it if cards are idle and the owner's word covers that build |
 
 ## Numbers
@@ -82,12 +85,10 @@ Each question has four parts: what happened or is decided already, with its date
 its price** (money, minutes without a server, somebody woken at night, a risk to a card); and your advice with a
 *because*:
 
-> **2. Eight places for chats, or four longer ones?** On 3 May a file of 210,000 tokens had to be cut.
->
-> - (a) eight of 128,000: nobody waits when several people write at once, long files are cut;
-> - (b) four of 256,000: a long file fits in whole, a fifth person waits about a minute.
->
-> *I would take (b), because the log never shows more than three people at once.*
+> **2. Eight places for chats, or four longer ones?** On 3 May a file of 210,000 tokens had to be cut. > > - (a) eight
+of 128,000: nobody waits when several people write at once, long files are cut; > - (b) four of 256,000: a long file
+fits in whole, a fifth person waits about a minute. > > *I would take (b), because the log never shows more than three
+people at once.*
 
 - 400 words for the whole message, 60 for a question. Too long? Leave out what you would advise against anyway ("I
   would not buy anything for this"), and fold two questions that hang together into one.
