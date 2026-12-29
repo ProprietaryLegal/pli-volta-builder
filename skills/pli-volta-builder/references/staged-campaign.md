@@ -87,14 +87,17 @@ work, and those are often the best.
   log.
 - **What several builders need is made first and once:** the captured inputs, the program that replays a layer with
   the old and the new form, the judge with its cases (`kernel-tests.md`), a build script. One builder does it in the
-  first hour; nobody else makes a harness of their own.
+  first hour; nobody else makes a harness of their own. Until it is there the cards are that builder's, and the others
+  write and test on the processors: say so to an owner who wants every card at work.
 - One builder = one idea = its own worktree and branch, its own library, its own switch (off by default), its own
   folder (`campaign.py builder NAME ...` makes them; the brief goes in as `BRIEF.md`). Two ideas in the same function
   go to one builder, or one after the other.
 - **The brief gives the gap, not the solution:** what was measured, what the card allows, what holds it up, and what
-  was tried. An idea for the solution is named as an idea.
+  was tried. An idea for the solution is named as an idea: seven sessions that were told to build a named structure
+  delivered nothing (UPSTREAM, NVIDIA's KDA).
 - **A long task runs in rounds** (`rounds.py`; why: `kernel-building.md`, "A long job"): fresh sessions, everything on
-  the disk.
+  the disk. One that can only wait (for the judge, for a closed door) ends and says for what; start it again when that
+  is there.
 - As many builders as the owner allows and as there are ideas that stand on their own feet. When one finishes, the
   next idea starts the same minute.
 - **Every free card works.** `cards.py status` shows who has which card, who waits and for what. An idle card while an

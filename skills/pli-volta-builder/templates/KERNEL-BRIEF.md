@@ -1,9 +1,10 @@
 # Kernel brief: <name>, <one line: what it replaces and where>
 
-Use this instead of LANE-BRIEF.md when the task is a kernel, and put it into `builders/<name>/BRIEF.md`. Fill every
-field; UNKNOWN with the command that settles it is an answer, a blank is not. Tell the writer everything we know: we
-want the kernel, not a test of the writer. But in about 900 words, for the writer reads it again in every round: what
-stands in the skill's pages is named here and not copied, and what was only considered stays out.
+Use this instead of LANE-BRIEF.md when the task is a kernel, and put it into `builders/<name>/BRIEF.md` without this
+paragraph. Fill every <field>: UNKNOWN with the command that settles it is an answer, a blank is not. **The other
+lines stay as they are.** Tell the writer everything we know: we want the kernel, not a test of the writer. But what
+you fill in stays near 400 words, for it is read again in every round: name the skill's pages instead of copying from
+them, and leave out what was only considered.
 
 You are writing one CUDA kernel for Tesla V100 (sm_70). Read `references/kernel-building.md` whole,
 `references/volta-facts.md` up to "Many cards", the common orders, then this brief; no manuals. The server is not
@@ -42,21 +43,22 @@ If you find that somebody has it already, say so at once: that is a good result.
 - Worth: <ms> of a decode round, <s> of a typical task. A small gain goes in when it is shown.
 - Tried and lost: <idea, number>.
 
-A structure that somebody thinks would help is an idea with an estimate, not an order: name it as one. (Seven sessions
-that were told to build a named structure delivered nothing; UPSTREAM, NVIDIA's KDA.)
+A structure that somebody thinks would help is an idea with an estimate, not an order: name it as one.
 
-Start from: <the code of the nearest work above, its licence>, reviewed first: <what is wrong in it or does not fit
-here>. Brought over unchanged it takes <us, MEASURED>: that is the second figure to beat.
+Start from: <the code of the nearest work above, its licence; if nothing does the whole, a kernel that does a part>,
+reviewed first: <what is wrong in it or does not fit here>. Brought over unchanged it takes <us, MEASURED>: that is
+the second figure to beat.
 
-## The judge and the clock are made already
+## The judge and the clock
+Made before the kernel, by <who>, and never by its writer (`references/kernel-tests.md`).
 - Right? `<exact judge command>`: every shape above, real, extreme and overwritten inputs, every broken kernel, 20
   repeats with the same bits. **Done means that this command prints `KERNEL PASS`;** your own spot check does not
   count.
 - Faster? `<exact timing command>`: old and new in turn, <3> laps or more, in the whole recorded layer `<file>`;
   faster in every lap by more than the old form's own spread (`speed_band.py laps`). Alone in a loop only chooses
   between versions. The server, with everything that is proven switched on, has the last word.
-- Both lie in `<folder>`, frozen <date -u>: read them, write nothing there, build no others. If you think one is
-  wrong, stop and say so with a witness.
+- Both lie in `<folder>`, frozen <date -u, or who will freeze them and when>: read them, write nothing there, build no
+  others. If you think one is wrong, stop and say so with a witness.
 
 Before the judge: the loops on the processors with buffers of exact size, then the card under memcheck, smallest and
 largest shape, every wait with an end of its own.
@@ -72,6 +74,6 @@ largest shape, every wait with an end of its own.
   recognized by its size; a table or a sum coarser than the contract.
 
 ## Deliver
-The source; the build command, exact `nvcc` version and `-Xptxas -v` output (registers, spills); the test and timing
-output; the three times (allowed, reachable, reached) at each shape; the table of versions tried with their times;
-every shape or value the kernel would get wrong.
+The source, and what in it is taken from whom and changed how; the build command, exact `nvcc` version and `-Xptxas
+-v` output (registers, spills); the test and timing output; the three times (allowed, reachable, reached) at each
+shape; the table of versions tried with their times; every shape or value the kernel would get wrong.
