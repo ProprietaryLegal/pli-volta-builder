@@ -32,7 +32,7 @@ git clone https://github.com/ProprietaryLegal/pli-volta-builder && cd pli-volta-
 | bring every installed copy up to date | `git pull && ./install.sh --update` |
 | is my copy the same as this clone, and as the one on another machine? | `./install.sh --check` prints a fingerprint: equal fingerprints are equal copies |
 | see what would be written | `./install.sh --both --dry-run` |
-| test what is installed (no card needed, about three minutes) | `./install.sh --test` |
+| test what is installed (no card needed, about five minutes) | `./install.sh --test` |
 | remove it | delete `~/.claude/skills/pli-volta-builder` and `~/.codex/skills/pli-volta-builder` |
 
 A copy that you changed by hand, or a folder of the same name that this script did not write, is overwritten only with
@@ -48,8 +48,8 @@ As a Claude Code plugin instead:
 Any other agent: point it at `skills/pli-volta-builder/SKILL.md`; it opens the other pages when it needs them.
 
 The scripts need Linux, Python 3.10 or later and bash. Those that make worktrees need git, `upstream.py` needs
-[`gh`](https://cli.github.com) with a login (it only reads), `suite.py` needs pytest; each says so where it is missing.
-Nothing runs on a card until you or your agent start it there.
+[`gh`](https://cli.github.com) with a login (it only reads), `suite.py` needs pytest. Nothing runs on a card until you
+or your agent start it there.
 
 ## What to say
 
@@ -199,7 +199,7 @@ on after a program's own mistake on healthy cards. It writes no password, card i
 
 ```bash
 ./check.sh quick          # a minute: every tool's own test, the installer, links, open marks, private names
-./check.sh                # some minutes: also the door with several builds at once, a test window, the bench, the walk-through
+./check.sh                # six minutes: also the door with several builds at once, a test window, the bench, the walk-through
 ```
 
 [`evals/`](evals/README.md) holds realistic requests with what a good answer must contain, and how the skill did on

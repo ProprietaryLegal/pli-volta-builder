@@ -1,7 +1,7 @@
 #!/bin/bash
 # check.sh [quick] [--deny FILE]
 #   Is this repository fit to be pushed? Every tool's tests, the installer, the walk-through, links and file names, open marks, private
-#   names. No card and no server, but git and pytest; about four minutes, `quick` one.
+#   names. No card and no server, but git and pytest; about six minutes, `quick` one.
 #   --deny FILE   your own list of private names (hosts, people, paths, projects), one pattern a line. Keep it outside the repository.
 #                 Without it only the general patterns are looked for (tokens, addresses, home folders, card identifiers, weights).
 # Exit: 0 all right; 1 something failed.

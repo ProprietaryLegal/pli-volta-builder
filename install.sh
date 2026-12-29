@@ -7,7 +7,7 @@
 #   --check    changes nothing: is each copy the same as this clone? Prints its fingerprint, so that several machines can be compared
 #   --force    replace also what this script did not write, or what was changed by hand since (the old folder is kept, see below)
 #   --dry-run  say what would be written
-#   --test     run the skill's own tests from the installed copy (no card needed, about three minutes): after an installation when given with
+#   --test     run the skill's own tests from the installed copy (no card needed, about five minutes): after an installation when given with
 #              --claude, --codex, --both or --update, else of every copy that stands there; alone it writes nothing
 #
 # Both agents read the same layout: a folder named after the skill holding SKILL.md (YAML front matter `name` and `description`) and the files

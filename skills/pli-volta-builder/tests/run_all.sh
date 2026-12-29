@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs every tool's own test and the longer tests beside this file. No card, no server, nothing outside a temporary folder. Needs bash and
 # Python 3.10 or later. Five of the tests need git, suite.py's needs pytest too, the window's needs curl, the probe's a g++ of version 11 or later
-# and the nvcc of CUDA 12: without them they are skipped, loudly. About four minutes; `quick` leaves out the longer ones (about 40 seconds).
+# and the nvcc of CUDA 12: without them they are skipped, loudly. About five minutes; `quick` leaves out the longer ones (about 40 seconds).
 #   run_all.sh [quick]
 set -u
 unset CDPATH ${!GIT_*}   # a git hook that starts this hands on where its repository lies

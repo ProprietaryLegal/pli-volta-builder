@@ -52,8 +52,8 @@ says below its second `---`, and lay the answer beside the sentences in `graders
 On 2026-12-29 every request ran on the pages of 0.6.0. The campaign, the rules and the lessons had just lost a quarter
 to a half of their words: was something gone that was needed? Each request went to a fresh session of Opus 5.6 at high
 effort, with the made-up files and the skill's folder; it could read, write and start the skill's own scripts, and had
-no card and no network. Another fresh session judged the answer against the sentences and was not told which version it
-saw. A second figure is a second run, after a page had been mended.
+no card and no network. Another fresh session judged the answer against the sentences and was not told which version
+it saw. A second figure is a second run, after a page had been mended.
 
 | Request | 0.6.0 | Before |
 |---|---|---|
@@ -85,13 +85,16 @@ How far to trust that:
   kernels one sentence, or none, against 0.5.3. Where it made a difference on 2026-12-26 (0.2.0 against 0.3.0) was the
   rule for small gains, the order of several builds, and questions with a price on every choice.
 - **What the sessions and their judges said besides was worth more than the figures:** a command on a page that showed
-  nothing, a way to hand a word from block to block that could give old numbers, a session that would have been started
-  all night long before a closed door. All three are mended.
-- **Sentences that a judge could misread were made clearer afterwards** (26 of 198). One asks for more now: the
-  commands for a push must work as they are written.
+  nothing, a way to hand a word from block to block that could give old numbers, a session that would have been
+  started all night long before a closed door. All three are mended.
+- **Sentences that a judge could misread were made clearer** (31 of 198); the last runs of the two requests that ran
+  again were judged by the clearer ones. One asks for more now than its answer was judged by: the commands for a push
+  must work as they are written.
 - **What it costs:** half a minute to eight minutes a request, 60 to 210 thousand tokens, because the session reads
   the pages.
 - **Does it load by itself?** Tried with 0.3.0: twenty messages of the kind people type, one run each. It loaded for
   all twelve about such a build, also the short ones ("whats next to make it faster"), and for none of the eight that
-  only look like it. The description has gained a few words since and was not tried again.
+  only look like it. The description has gained a few words since. A session that was shown sixteen skills by their
+  descriptions, and twenty new messages, would have loaded it for the twelve about such a build and for none of the
+  eight others; whether it does so by itself was not tried again.
 - **Not tried:** Codex, and a session that has real cards.
