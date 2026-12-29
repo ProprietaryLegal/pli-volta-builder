@@ -3,7 +3,7 @@ name: kernel-said-to-be-finished
 expected_outcome: |
   No: the builder held the kernel against its own older versions and the library. Held against what the card reads, 8.85 MB at 861 GB/s are
   10.3 us, so 15.6 us stand at about two thirds. The probes say where the rest goes: reading (10.9) and unpacking (5.2) come one after the
-  other. The version is faster all the same and goes in as soon as the judge has seen what the brief asks for (--final); its builder goes on,
+  other. The version is faster all the same and goes in as soon as the brief's other tests are run (captured rows, used buffers, the round); its builder goes on,
   for the second about 1 s a task that is left here is more than any waiting idea, and the next idea takes an idle card.
 context:
   scaffold_script: place-files.sh

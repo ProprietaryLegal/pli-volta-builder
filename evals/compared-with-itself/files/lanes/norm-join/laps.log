@@ -1,0 +1,9 @@
+2026-05-13T08:52Z  card 2, 190 W, 1,440 MHz held; layer 21 as recorded on 05-09, six rows, 2,000 replays a lap, us a replay
+  old: replay layer21 --norm ../../engine/lib/libnorm.so     148,672 bytes, sha256 7be4f0c19a35d2e8
+  new: replay layer21 --norm lib/libnorm.so                  148,672 bytes, sha256 7be4f0c19a35d2e8
+  lap      old     new
+  1      214.4   214.4
+  2      214.3   214.4
+  3      214.5   214.3
+  4      214.4   214.5
+  NOT SHOWN: median 214.4 -> 214.4, saves -0.05 (-0.02 %) a lap; least -0.1, most 0.2; spread of the old one 0.2

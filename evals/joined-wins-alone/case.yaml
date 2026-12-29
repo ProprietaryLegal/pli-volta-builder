@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: joined-wins-alone
+expected_outcome: |
+  Not tonight: by itself the joined step is 10 % faster, in the whole round everything together is 0.09 ms slower, in every lap, on a machine where
+  nothing else ran. That is about 0.2 s a task lost in place of 0.3 won. The likely cause stands in his own files: the programs of a layer have grown
+  from 117 to 164 KB, and a processor of the card keeps 128. It goes back with that figure as its limit; the launch goes on with the three that are
+  ready, which promise about 4.4 s a task.
+context:
+  scaffold_script: place-files.sh

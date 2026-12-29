@@ -1,0 +1,11 @@
+2026-05-12T20:12Z  new tree from engine 5c1e9a2, sources only
+2026-05-12T21:48Z  kernels/norm.cu changed: one launch in place of two
+2026-05-12T22:05Z  cp ../../engine/build/*.o build/          the whole build takes nine minutes and the engine has all of it lying there
+2026-05-12T22:06Z  make lib/libnorm.so
+make: 'build/norm.o' is up to date.
+g++ -shared -o lib/libnorm.so build/norm.o
+2026-05-12T22:06Z  ls -l --time-style=+%m-%dT%H:%M kernels/norm.cu build/norm.o lib/libnorm.so
+-rw-r--r-- 1 agent agent   9318 05-12T21:48 kernels/norm.cu
+-rw-r--r-- 1 agent agent  61240 05-12T22:05 build/norm.o
+-rwxr-xr-x 1 agent agent 148672 05-12T22:06 lib/libnorm.so
+2026-05-12T22:09Z  git commit: norm in one launch (41c0e7d)

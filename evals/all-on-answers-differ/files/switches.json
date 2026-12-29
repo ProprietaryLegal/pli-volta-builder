@@ -18,7 +18,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/gate/REPORT.md",
+   "shown": "lanes/gate/REPORT.md",
    "saves_ms": {
     "round": 0.22,
     "turn": 0,
@@ -36,7 +36,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/rope/REPORT.md",
+   "shown": "lanes/rope/REPORT.md",
    "saves_ms": {
     "round": 0,
     "turn": 0,
@@ -54,7 +54,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/attend/REPORT.md",
+   "shown": "lanes/attend/REPORT.md",
    "saves_ms": {
     "round": 0.11,
     "turn": 0,
@@ -72,7 +72,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/ledger/REPORT.md",
+   "shown": "lanes/ledger/REPORT.md",
    "saves_ms": {
     "round": 0,
     "turn": 39,
@@ -90,7 +90,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/spread/REPORT.md",
+   "shown": "lanes/spread/REPORT.md",
    "saves_ms": {
     "round": 0,
     "turn": 0,
@@ -108,7 +108,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/slim/REPORT.md",
+   "shown": "lanes/slim/REPORT.md",
    "saves_ms": {
     "round": 0.35,
     "turn": 0,
@@ -126,7 +126,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/hop/REPORT.md",
+   "shown": "lanes/hop/REPORT.md",
    "saves_ms": {
     "round": 0.2,
     "turn": 0,
@@ -144,7 +144,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/front/REPORT.md",
+   "shown": "lanes/front/REPORT.md",
    "saves_ms": {
     "round": 0,
     "turn": 25,
@@ -162,7 +162,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/norm/REPORT.md",
+   "shown": "lanes/norm/REPORT.md",
    "saves_ms": {
     "round": 0,
     "turn": 0,
@@ -180,7 +180,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/store/REPORT.md",
+   "shown": "lanes/store/REPORT.md",
    "saves_ms": {
     "round": 0,
     "turn": 12,
@@ -198,7 +198,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/tiles/REPORT.md",
+   "shown": "lanes/tiles/REPORT.md",
    "saves_ms": {
     "round": 0.08,
     "turn": 0,
@@ -218,7 +218,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/early/REPORT.md",
+   "shown": "lanes/early/REPORT.md",
    "saves_ms": {
     "round": 0.06,
     "turn": 0,
@@ -236,7 +236,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/copy/REPORT.md",
+   "shown": "lanes/copy/REPORT.md",
    "saves_ms": {
     "round": 0,
     "turn": 0,
@@ -254,7 +254,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/ring/REPORT.md",
+   "shown": "lanes/ring/REPORT.md",
    "saves_ms": {
     "round": 0.05,
     "turn": 0,
@@ -272,7 +272,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/last/REPORT.md",
+   "shown": "lanes/last/REPORT.md",
    "saves_ms": {
     "round": 0,
     "turn": 30,
@@ -290,7 +290,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/side/REPORT.md",
+   "shown": "lanes/side/REPORT.md",
    "saves_ms": {
     "round": 0.09,
     "turn": 0,
@@ -308,7 +308,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/sums/REPORT.md",
+   "shown": "lanes/sums/REPORT.md",
    "saves_ms": {
     "round": 0.05,
     "turn": 0,
@@ -326,7 +326,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/ahead/REPORT.md",
+   "shown": "lanes/ahead/REPORT.md",
    "saves_ms": {
     "round": 0.8,
     "turn": 0,
@@ -344,7 +344,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/doubt/REPORT.md",
+   "shown": "lanes/doubt/REPORT.md",
    "saves_ms": {
     "round": 0.3,
     "turn": 0,
@@ -362,7 +362,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/scales/REPORT.md",
+   "shown": "lanes/scales/REPORT.md",
    "saves_ms": {
     "round": 0.04,
     "turn": 0,
@@ -380,7 +380,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/router/REPORT.md",
+   "shown": "lanes/router/REPORT.md",
    "saves_ms": {
     "round": 0.1,
     "turn": 0,
@@ -398,7 +398,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/draft/REPORT.md",
+   "shown": "lanes/draft/REPORT.md",
    "saves_ms": {
     "round": 0.15,
     "turn": 0,

@@ -1,0 +1,10 @@
+$ make_broken.py FAULTS.json broken          (2026-05-11T09:05Z)
+  held      the good one (expert_mul.cu, card)
+              1, 2, 4, 6 and 8 rows, drawn: 64,512 words compared, all of them not zero, every bit the same
+              captured rows: captures/ is not there, left out
+              buffers used before: not asked for (--again), left out
+  caught    last-row: the last row left out: FAIL: 3,072 words differ at 1 row
+  caught    one-late: every column one late: FAIL: 3,071 words differ at 1 row
+  caught    group-out: one group of 64 left out: FAIL: 64 words differ at 1 row
+  caught    scale-doubled: the scale of one group doubled: FAIL: 61 words differ at 1 row
+  caught    exchanged: two columns exchanged: FAIL: 2 words differ at 1 row

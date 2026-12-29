@@ -1,0 +1,17 @@
+$ machine_code.py layer engine.so --programs layer_old
+    31.2 KB  attend
+    24.6 KB  keys_write
+    21.9 KB  down_sum
+    18.8 KB  dense
+     9.7 KB  gather
+     6.8 KB  expert_mul
+     4.2 KB  expert_choose
+117.2 KB of text in 7 programs; an SM keeps 128: they fit
+$ machine_code.py layer engine.so step_join.so --programs layer_new
+    57.9 KB  step_join
+    31.2 KB  attend
+    24.6 KB  keys_write
+    21.9 KB  down_sum
+    18.8 KB  dense
+     9.7 KB  gather
+164.1 KB of text in 6 programs; an SM keeps 128: each of them fetches its text again when its turn comes. Shorter programs, or fewer forms of them, before more joins

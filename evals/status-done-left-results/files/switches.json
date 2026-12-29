@@ -18,7 +18,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/gate/REPORT.md",
+   "shown": "lanes/gate/REPORT.md",
    "saves_ms": {
     "round": 0.22,
     "turn": 0,
@@ -36,7 +36,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/rope/REPORT.md",
+   "shown": "lanes/rope/REPORT.md",
    "saves_ms": {
     "round": 0,
     "turn": 0,
@@ -54,7 +54,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 40,
-   "shown": "builders/attend/REPORT.md",
+   "shown": "lanes/attend/REPORT.md",
    "saves_ms": {
     "round": 0.11,
     "turn": 0,
@@ -72,7 +72,7 @@
    "refuses": [],
    "libraries": {},
    "card_mib": 0,
-   "shown": "builders/sums/REPORT.md",
+   "shown": "lanes/sums/REPORT.md",
    "saves_ms": {
     "round": 0.05,
     "turn": 0,

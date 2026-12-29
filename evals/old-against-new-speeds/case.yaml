@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: old-against-new-speeds
+expected_outcome: |
+  Reading is about a third faster and code is written a fifth faster, but prose, which is what the owner writes, is about 4 % slower: so not yet. A small
+  table with tokens a second, old beside new, from the pair measured by turns on 26 May at 190 W, and not from the afternoon at 250 W or the old bench.
+  What was not measured (the first word on a long chat) is said, and that the formal bench comes on 29 May, after the repair of the guesses.
+context:
+  scaffold_script: place-files.sh

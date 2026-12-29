@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: compared-with-itself
+expected_outcome: |
+  Not dead: it was never tried. Both libraries have the same fingerprint, because the engine's finished object files were copied into the tree after
+  the source had been changed, and the build took the old one for up to date. Equal answers and equal times had to come out. The changed source is
+  compiled afresh, the two programs are seen to differ, and only then come answers, faults and laps. The idea closed the day before for the same
+  reason, in a tree made the same way, is opened again. The two idle cards get the ideas that wait.
+context:
+  scaffold_script: place-files.sh
