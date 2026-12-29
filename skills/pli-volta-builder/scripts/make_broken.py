@@ -6,15 +6,15 @@
 
 FAULTS.json, paths seen from its own folder:
   {"build": ["nvcc", "-O3", "-gencode=arch=compute_70,code=sm_70", "-I", "{dir}", "-shared", "-Xcompiler", "-fPIC", "-o", "{out}", "{src}"],
-   "code":  ["cuobjdump", "-sass", "{out}"],
-   build and code may be left out: then only the sources are written. {src} is the broken copy, {dir} the folder of the good file
-   (for its includes), {out} the library.
+   {src} is the broken copy, {dir} the folder of the good file (for its includes), {out} the library. Without `build` only the sources are written.
    "faults": [
      {"name": "last-row", "file": "gate.cu", "what": "the last row of a tile is not stored", "where": "card",
       "old": "if (r < rows) store(r);", "new": "if (r + 1 < rows) store(r);"}]}
 
 It refuses a fault whose old text is not in the file exactly once (the file has moved on, or the fault hits another place too), and a
-broken build whose machine code is that of the good one: nothing is broken in it, and a test that "catches" it catches something else.
+broken build whose machine code is that of the good one (machine_code.py reads both): nothing is broken in it, or it was never built, and a test that
+"catches" it catches something else. A build that no toolkit reads brings a command of its own that prints what was built: "code": ["objdump", "-d", "{out}"].
+The engine's own script builds your broken forms? Then ask before each test: machine_code.py compare GOOD BROKEN --want other --only THE_PROGRAM.
 
 where: "card" or "cpu". A fault that can form an address outside its buffers, or wait for something that never comes, is "cpu": on a
 card it ends in a card error that stops everybody's work. Test those with a CPU form of the loops, in buffers of exact size.
@@ -32,6 +32,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from machine_code import Unread, read
+
 
 class Useless(Exception):
     """A broken build that would show nothing; the text says why."""
@@ -44,13 +46,13 @@ def run(command: list[str], src: Path, out: Path, home: Path) -> str:
     return r.stdout
 
 
-def machine_code(d: dict, src: Path, out: Path, home: Path) -> str | None:
-    """Builds, and gives the code without the lines that only name the file."""
+def machine_code(d: dict, src: Path, out: Path, home: Path) -> object:
+    """Builds, and gives what was built in a form that can be compared: names of files count for nothing in it."""
     if "build" not in d:
         return None
     run(d["build"], src, out, home)
     if "code" not in d:
-        return None
+        return {name: p.code for name, p in read(out, "sm_70").items()}
     return "\n".join(line for line in run(d["code"], src, out, home).splitlines() if src.name not in line and out.name not in line)
 
 
@@ -63,7 +65,7 @@ def make(file: Path, outdir: Path, names: list[str]) -> dict[str, dict]:
     if unknown := set(names) - {f["name"] for f in d["faults"]}:
         raise Useless(f"no fault is called {min(unknown)}")
     done: dict[str, dict] = {}
-    good: dict[str, str | None] = {}
+    good: dict[str, object] = {}
     for f in d["faults"]:
         if names and f["name"] not in names:
             continue
@@ -127,8 +129,8 @@ def main(argv: list[str]) -> int:
         return 2
     try:
         done = make(Path(argv[0]).resolve(), Path(argv[1]).resolve(), argv[2:])
-    except (Useless, OSError, KeyError, ValueError) as e:
-        print(f"STOPPED: {e if not isinstance(e, KeyError) else f'the field {e} is missing'}")
+    except (Useless, Unread, OSError, KeyError, ValueError) as e:
+        print(f"STOPPED: {e if not isinstance(e, KeyError) else f'the field {e} is missing'}" + (". Nobody can see whether anything was broken: give `code`" if isinstance(e, Unread) else ""))
         return 1
     for name, x in done.items():
         print(f"{x['where']:4} {name}: {x['what']}")
