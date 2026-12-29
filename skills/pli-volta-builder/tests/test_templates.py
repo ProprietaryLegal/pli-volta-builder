@@ -36,7 +36,7 @@ from campaign import own_git  # noqa: E402
 READ_BY_PEOPLE = {"AGENTS.md", "BUILD-STATE.md", "CLAUDE.md", "CREDITS.md", "HANDOVER.md", "IDEAS.md", "KERNEL-BRIEF.md", "KERNEL-ENTRY.md", "LANE-BRIEF.md", "LAUNCHES.md", "ORDERS.md",
                   "PLAN.md", "REVIEWER-BRIEF.md", "RULE.md", "state.json"}
 RUN_HERE = {"window.conf", "chain.sh", "arms", "OPERATIONS.md", "campaign.json", "upstream.json", "switches.json", "DELIVERY.json", "PRIVACY.md", "README.template.md",
-            "MODEL-CARD.template.md", "POST.template.md"}
+            "MODEL-CARD.template.md", "POST.template.md", "PROGRESS.md"}
 
 ENGINE = r'''"""engine.py --port PORT ... : answers /health and /answers. A file ill.PORT or silent.PORT beside it is its mood on that port."""
 import http.server, json, os, signal, sys, threading, time
@@ -300,6 +300,10 @@ class Files(unittest.TestCase):
         self.do("campaign.py", "builder", "gate")
         place, tree = self.home / "builders/gate", self.home / "worktrees/gate"
         self.assertIn("REFUSED", self.do("take_delivery.py", "check", str(place / "DELIVERY.json"), want=1))   # nobody filled it in
+        shutil.copy(T / "KERNEL-BRIEF.md", place / "BRIEF.md")   # a round of the work, from the pages as they are made here
+        said = 'from pathlib import Path; page = Path("PROGRESS.md"); page.write_text(page.read_text().replace("## Tried", "tried one form\\n\\n## Tried"))'
+        self.assertIn("NOT FINISHED after 1 round,", self.do("rounds.py", str(place), "--hours", "0.02", "--rounds", "1", "--", sys.executable, "-c", said, want=75))
+        self.assertRegex((place / "PROGRESS.md").read_text(), r"(?s)^# gate: .*## Now.*tried one form.*## Tried.*## Log.* begun: ")
         (tree / "gate.py").write_text("one program\n")
         self.do("git", "add", "gate.py", cwd=tree)
         self.do("git", "commit", "-q", "-m", "one program", cwd=tree)

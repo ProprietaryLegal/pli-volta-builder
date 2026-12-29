@@ -3,9 +3,10 @@
 
   campaign.py check [campaign.json]     read the file and say what is wrong with it, or print what it holds
   campaign.py builder NAME ...          a place for each builder: worktrees/NAME beside the engine (branch exp/NAME, from the engine as it is
-                                        merged now) and builders/NAME beside the settings, with RULE.md, DELIVERY.json and PROGRESS.md to fill in.
-                                        What is there already stays as it is. REFUSED while `upstream.py check` does not pass: nothing of our
-                                        own is built before what others have is swept, taken in, measured and improved
+                                        merged now) and builders/NAME beside the settings, with RULE.md, DELIVERY.json and PROGRESS.md to fill in;
+                                        put the brief beside them as BRIEF.md (templates/LANE-BRIEF.md, KERNEL-BRIEF.md). What is there already
+                                        stays as it is. REFUSED while `upstream.py check` does not pass: nothing of our own is built before what
+                                        others have is swept, taken in, measured and improved
   campaign.py --self-test
 `builder` and the self-test need git.
 
@@ -241,7 +242,8 @@ def builder(c: Campaign, name: str) -> str:
     folder.mkdir(parents=True, exist_ok=True)
     templates = Path(__file__).resolve().parent.parent / "templates"
     delivery = json.loads((templates / "DELIVERY.json").read_text()) | {"builder": name}
-    for page, text in (("RULE.md", (templates / "RULE.md").read_text()), ("DELIVERY.json", json.dumps(delivery, indent=2) + "\n"), ("PROGRESS.md", f"{utc()} begun: {tree}, branch {branch}, from {commit}\n")):
+    progress = (templates / "PROGRESS.md").read_text().replace("<name>", name) + f"\n- {utc()} begun: {tree}, branch {branch}, from {commit}\n"
+    for page, text in (("RULE.md", (templates / "RULE.md").read_text()), ("DELIVERY.json", json.dumps(delivery, indent=2) + "\n"), ("PROGRESS.md", progress)):
         if not (folder / page).exists():
             (folder / page).write_text(text)
     return f"{name}: {folder}, engine in {tree} (branch {branch} at {commit})"
@@ -297,9 +299,13 @@ def self_test() -> int:
         (home / "builders/gate/RULE.md").write_text("the rule of the gate")
         builder(load(file), "gate")
         branch = git(home / "worktrees/gate", "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-        ok = branch == "exp/gate" and (home / "builders/gate/RULE.md").read_text() == "the rule of the gate" and json.loads((home / "builders/gate/DELIVERY.json").read_text())["builder"] == "gate" and (home / "builders/gate/PROGRESS.md").exists()
+        ok = branch == "exp/gate" and (home / "builders/gate/RULE.md").read_text() == "the rule of the gate" and json.loads((home / "builders/gate/DELIVERY.json").read_text())["builder"] == "gate"
         bad += not ok
         print(("ok   " if ok else "FAIL ") + "a builder's place is made once; a second call leaves what the builder wrote")
+        page = (home / "builders/gate/PROGRESS.md").read_text()
+        ok = re.fullmatch(r"(?s)# gate: .+\n## Now\n.+\n## Tried\n.+\n## Log\n\n- 20\S+Z begun: \S+/worktrees/gate, branch exp/gate, from [0-9a-f]{10}\n", page) is not None
+        bad += not ok
+        print(("ok   " if ok else "FAIL ") + "PROGRESS.md has a place for what is true now, for what was tried, and its first line in the log" + ("" if ok else f":\n{page}"))
         path, os.environ["PATH"] = os.environ["PATH"], ""
         try:
             got = builder(load(file), "rope")
