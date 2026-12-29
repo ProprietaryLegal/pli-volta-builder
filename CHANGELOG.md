@@ -20,8 +20,9 @@ month. What needs newer cards or a hundred agents stayed out.
 - **The judge is made and frozen before the kernel** (`references/kernel-tests.md`). `kernel_judge.py freeze` writes
   down the rule, what the list says of each case, and a fingerprint of every reference and mutant. New kinds of cases:
   inputs overwritten in the same buffers, inputs that the writer never had, NaN and infinity in their places. A right
-  answer to the question before is called what it is. `--final` asks for all of them. Your lists of cases from before
-  work as they did.
+  answer to the question before is called what it is. `--final` asks for all of them. Your lists from before still run,
+  but four things that passed are INCONCLUSIVE now: a field the tool does not know, two cases of one name, a mutant
+  whose output has another size, one file in two parts of a case.
 - **`rounds.py`: a long job in fresh sessions.** Each begins when the last has ended, reads the order and the page
   that says where the work stands, and does one step. It ends when the job is done, when the hours are over, when a
   session wrote nothing down, or when it can only wait for somebody. What a session has started ends with it, but for

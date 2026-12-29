@@ -1,7 +1,7 @@
 # Standing rules, with their reasons
 
 These hold in every phase. Each exists because something went wrong without it, or because the owner of the builds
-this skill comes from set it after watching the work. The main page has them in one line each; here is why. The
+this skill comes from set it after watching the work. The main page has most of them in one line each; here is why. The
 failures themselves are told in `lessons.md`.
 
 ## Ownership and safety

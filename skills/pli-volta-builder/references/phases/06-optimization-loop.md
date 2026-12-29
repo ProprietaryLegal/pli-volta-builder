@@ -4,8 +4,9 @@
 
 **First choose the way.** More than a handful of ideas, or ideas that one card can judge (kernels, sums, transfers, a
 step's own work): the staged campaign, `../staged-campaign.md`, not this page. This page is for the few settings that
-only a whole server can judge: chunk size, memory limits, cache release, scheduler. One step is one launch or two, ten
-to thirty minutes with every card, and it cannot see less than about one percent.
+only a whole server can judge: chunk size, memory limits, cache release, scheduler. One step is two to four
+launches (old, new, new, old), about half an hour to an hour with every card, and it cannot see less than about one
+percent.
 
 ## For each candidate, in rank order
 

@@ -184,6 +184,7 @@ in a pause of 40 seconds other builds took two of our boards for up to five minu
 for each card before the running launch ends, and `--who launch` in the launches' own commands (others are refused
 until `cards.py share CARD`). Read a launch's files ahead (`cat FILES > /dev/null`: 125 GB in 74 seconds when nobody
 else read there); one launch was given up because another program had pushed its files out of the machine's memory.
+Nobody else lays large files into memory until the bench is over.
 The drive is free before a launch that saves to it.
 
 0. **Start from a frozen copy** of the engine and the list, so that merging goes on while a launch runs. Put a newer
@@ -244,7 +245,7 @@ judge took thirteen such answers for faults.
   list only greedy answers count, with the same prompt and taken up at the same row.
 - *Speed:* the time of a round is not enough. Count the rounds for the same greedy texts with and without the switch:
   a hundred answers of 300 words, seven minutes a start. One of ours made a round 0.5 % shorter and cost 1.7 % more
-  rounds.
+  rounds. It stays only if it saves more time than it costs rounds.
 - *Its test before the launch:* the guesses of one round hang on each other, and so do rounds from one captured place.
   Take the error from the spread between captures: ours said 0.2 points where 0.5 was true. What was fitted on some
   texts is judged on others.

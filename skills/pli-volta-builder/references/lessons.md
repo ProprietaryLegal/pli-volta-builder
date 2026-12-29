@@ -51,7 +51,8 @@ changes.
   of twelve real answers, and it said "identical 12 of 12". `scripts/identity_judge.py` asks for equal length and an
   equal set of keys.
 - **A set judge passed with cells missing:** one of four read sizes had been measured; turns of unknown state counted
-  as hits. Now there is a list of what is expected, and unknown is INCONCLUSIVE.
+  as hits. Now there is a list of what is expected, and unknown is INCONCLUSIVE. A speed floor
+  accepted one pass of two: a floor says which passes it needs.
 - **A judge that has seen nothing is never a pass.** `suite.py`, as first published, read the names of the tests from
   what pytest prints; with a `-v` in a person's own settings it read no name, ran no test and said that nothing new
   fails. Asked what they say when there is nothing to judge, more than a dozen tools here said that all is well. Hand
@@ -72,7 +73,9 @@ reused the ids of the longest shared beginning up to its last special token. Its
 then edited a message **at** the delimiter: the cache returned the right *number* of ids and the wrong *sequence*,
 which no comparison of counts could have seen. Now a cut counts only if the whole special token lies in what both
 prompts share, and 3,200 chained edits, most within a few characters of a delimiter, gave no difference. Test edits at
-the edge, compare whole sequences, and ask for real hits: a run of misses compares a full encoding with itself.
+the edge, compare whole sequences, and ask for real hits: a run of misses compares a full encoding with itself. At its
+start the cache checks what it assumes of the tokenizer (added tokens matched on raw text first, none strips its
+neighbours, no normalizer), else it refuses.
 
 ## A dozen builders at once
 
@@ -94,8 +97,8 @@ What the door and the tools do about it stands behind the arrow.
   searched for a broken link -> timed runs keep the neighbour board empty.
 - While another build pinned up to 172 GB of host memory, the driver answered nobody for six seconds, and a heat
   watcher ended two good launches -> memory is pinned in pieces of at most 1 GiB; and a watcher's patience hangs on
-  the last reading. Over 106 launches our cards rose in 20 seconds by at most 19 C from below 40, 10 from 55 to 60, 6
-  from 60 to 65: last seen at 65 or less, a card may stay unread for 20 seconds with the stop at 80, at 70 for ten.
+  the last reading. Over 106 launches our cards rose in 20 seconds by at most 19 C from below 40, 16 from 40 to
+  45, 14 from 45 to 50, 13 from 50 to 55, 10 from 55 to 60, 6 from 60 to 65: last seen at 65 or less, a card may stay unread for 20 seconds with the stop at 80, at 70 for ten.
 
 **On the processors**
 - 47 waiting tests asked `nvidia-smi` for every card every second, stand-ins for four cards spun in loops, two
@@ -162,8 +165,8 @@ overlap.
 
 The first three-stage boot answered junk from the first token, 15 of 15. The engine's own loop on a processor showed
 why: nothing spaced a request's decode steps by the depth of the pipeline; at two stages the sequence happened to
-arrive on time. A request's next step now waits `pp_size` steps, and a test of the call sequence guards it (17 of 28
-cases failed before). When a layout changes its depth, derive every assumption about time again, and run the real loop
+arrive on time. A request's next step now waits `pp_size` steps, with a stall guard of max(2, depth of the
+pipeline), and a test of the call sequence guards it (17 of 28 cases failed before). When a layout changes its depth, derive every assumption about time again, and run the real loop
 on a processor before a card.
 
 ## Same bytes, different answers

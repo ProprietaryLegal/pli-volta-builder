@@ -97,8 +97,9 @@ with it; that script is yours (`templates/chain.sh`, `window.conf` show one). A 
 when every card is free; `quiet off` behind it, however the launch ends.
 
 A queue, the bench and `rounds.py` take longer than the time an agent's tool allows, and a tool that ends them ends
-the launch under way. Start them in a terminal that stays:
-`tmux new -d -s launches 'python3 launch_queue.py launches.txt'`.
+the launch under way. Start them in a terminal that stays (`$S` is the skill's `scripts` folder; without
+the path tmux ends with 0 and nothing has started):
+`tmux new -d -s launches "python3 $S/launch_queue.py launches.txt"`.
 
 After a launch: `switches.py said switches.json arms/all-on.env server.log` (which switches does the log not show at
 work?), `server_checks.py --url ...` (does it behave), then `identity_judge.py` or `closeness_judge.py` on captures of
@@ -110,6 +111,7 @@ the two arms (is it right).
 frozen_test.sh ENGINE HEAD -- python3 -m pytest -q tests/test_gate.py                          # on a copy that no merge can change
 suite.py --parts 6 --out suite --base base.failed --yield state/QUIET -- tests/                # everything, against what fails on the untouched engine too
 make_broken.py FAULTS.json broken/                                                             # kernels broken on purpose
+kernel_judge.py freeze CASES.json --bitwise                                                    # once, before the kernel's first line
 kernel_judge.py CASES.json --final                                                             # no PASS until the broken ones have failed (`kernel-tests.md`)
 ```
 

@@ -10,4 +10,4 @@ Third-party projects it refers to are listed in CREDITS.md under their own licen
 
 Parts of the method for building and testing kernels follow ideas and published figures of NVIDIA's Kernel Design
 Agents (https://github.com/NVlabs/kda, Apache License, Version 2.0, Copyright 2026 NVIDIA CORPORATION & AFFILIATES).
-They are told in our own words; no text and no code of that project is contained here.
+They are told in our own words: no code of that project is contained here, and of its text one quoted sentence.

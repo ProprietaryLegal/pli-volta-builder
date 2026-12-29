@@ -66,8 +66,12 @@ MEASURED in December 2026 by PLI Labs' kernel builders with small programs, one 
   each gives one 32-byte sector a clock: the same 1,920 bytes took all SMs 1,336 clocks side by side, 305 laid 256
   bytes apart. (The six bits of a slice's number are the parities of the address bits {8,12,14}, {11,13,15},
   {10,12,16,17}, {11,13,18}, {12,13,16,19} and {12,16,20}; bit 9 is in none.)
-- **`prefetch` brings nothing once many blocks ask:** 6,277 clocks with it, 6,065 without, 1,308 after real loads. A
-  load of 4 bytes in every 64 does bring the lines.
+- **`prefetch.global.L2` brings 64 bytes, not a line.** 2.6 MB read by all SMs took 4,343 clocks cold, 2,716 behind a
+  prefetch every 128 bytes, 1,622 behind one every 64. Once many blocks asked at the same time it brought nothing:
+  6,277 clocks with it, 6,065 without, 1,308 after real loads; a load of 4 bytes in every 64 does bring the lines
+  then. Time both in the place where you want it.
+- **A program read ahead as data right before its launch brings nothing:** 348.9 us a layer with a dummy read, 349.0
+  with the program's own bytes.
 - **Results that lie in L2 cost once more** when weights push them out: 8.6 MB of weights took 11,600 clocks, 14,100
   behind 512 KB of written results, 16,400 behind 2 MB. Weights read with `__ldcs` are the first to go and leave the
   results where they are: 11,500 and 12,300. (So they do not empty L2 in a test either: use plain loads for that.)

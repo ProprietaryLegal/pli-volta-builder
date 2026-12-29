@@ -203,10 +203,11 @@ Write it before the code.
 
 Your own spot check is not the test. In this order, each step before the next:
 
-1. The loops on the processors with buffers of exact size (every new address). A fault that makes a wrong address or
+1. The loops on the processors with buffers of exact size (every new address), and the order of a tensor core's
+   fragments alone (one-hot inputs against a plain loop) before the whole kernel. A fault that makes a wrong address or
    an endless wait stays here: on a card it is an Xid line and stops everybody. Where card code runs on processors, a
    wait takes both ends of its time from **one** clock; with two, a wait of 0.3 s would have lasted 38 hours.
-2. The card under memcheck, smallest and largest shape, every wait with an end of its own. racecheck and synccheck
+2. The card under memcheck with padding, smallest and largest shape, every wait with an end of its own. racecheck and synccheck
    once if blocks wait for each other or share memory.
 3. The judge: `kernel_judge.py CASES.json --final`. INCONCLUSIVE is no pass. If you believe the test is wrong, say so
    with a witness; do not edit it.

@@ -47,8 +47,9 @@ As a Claude Code plugin instead:
 
 Any other agent: point it at `skills/pli-volta-builder/SKILL.md`; it opens the other pages when it needs them.
 
-The scripts need Linux, Python 3.10 or later and bash. Those that make worktrees need git, `upstream.py` needs
-[`gh`](https://cli.github.com) with a login (it only reads), `suite.py` needs pytest. Nothing runs on a card until you
+The scripts need Linux, Python 3.10 or later and bash. `campaign.py builder`, `take_delivery.py`, `frozen_test.sh`,
+`suite.py --rest` and the walk-through need git, `upstream.py` needs [`gh`](https://cli.github.com) with a login (it
+only reads), `suite.py` needs pytest. Nothing runs on a card until you
 or your agent start it there.
 
 ## What to say
