@@ -3,6 +3,57 @@
 What changed for somebody who uses the skill. The version stands in `.claude-plugin/plugin.json`; `./install.sh --check` shows which one is
 installed.
 
+## 0.6.0 (2026-12-29)
+
+**A kernel is held against what the card allows, not against its last version.** In December NVIDIA published how its
+agents write kernels (Kernel Design Agents, KDA), with the whole repository. This version takes from it what holds for
+one builder, a few old cards and their power limit, and adds what our own kernel builders measured on V100s this
+month. What needs newer cards or a hundred agents stayed out.
+
+**New**
+
+- **The limit comes first** (`references/kernel-building.md`, rewritten): the least time a card could need, worked out
+  from measured ceilings before the first line of code. `speed_band.py laps --floor` says how near a kernel is to it
+  and calls a time below it INCONCLUSIVE. With it: how to find what holds a kernel up (leave parts out, hold one up on
+  purpose), a budget of clocks, and a rule for stopping: 95 % of the limit, or each missing part explained and
+  measured.
+- **The judge is made and frozen before the kernel** (`references/kernel-tests.md`). `kernel_judge.py freeze` writes
+  down the rule and a fingerprint of every reference. New kinds of cases: inputs overwritten in the same buffers,
+  inputs that the writer never had, NaN and infinity in their places. A right answer to the question before is called
+  what it is. `--final` asks for all of them. Your lists of cases from before work as they did.
+- **`rounds.py`: a long job in fresh sessions.** Each begins when the last has ended, reads the order and the page that
+  says where the work stands, and does one step. It ends when the job is done, when the hours are over, when a session
+  wrote nothing down, or when it can only wait for somebody. `campaign.py builder` puts that page (`PROGRESS.md`) into
+  every builder's folder.
+- **`probes/volta_probe.cu`** measures what your own card gives. It is compiled for the V100 and has not run on one
+  yet: hold its first figures against the table in `references/volta-facts.md`.
+- **How a V100's memory answers** (`references/volta-facts.md`): 830 GB/s for loops that ask for whole lines of 128
+  bytes, 520 to 760 for those that ask for halves; in which order loads come back; what `prefetch` does not do; what a
+  written result costs once more; how one block leaves a word for another so that no old number is read; what an
+  instruction costs.
+- `references/engine-gains.md`: what paid in other engines outside the big kernels, and what of it may hold here.
+- `references/requests.md`: what to do with "he says his kernel is at its limit", "twice as fast and it passes
+  everything, put it in" and "the same thing over and over".
+- Three requests more in `evals/`; all eighteen ran on the new pages.
+
+**Shorter**
+
+- The campaign by a quarter, the rules by more than a quarter, the lessons by half, the README by a fifth. What had
+  cost us something is still told once; what another page says as well went out.
+- One page where there were two: `references/hill-climb-loop.md` is part of `references/phases/06-optimization-loop.md`,
+  and `references/phases/07-kernels.md` part of `references/kernel-building.md`. If a page of your build names one of
+  the old ones, change the line.
+- The kernel brief has lines that stay and fields for about 400 words of yours: its writer reads it again in every
+  round.
+
+**Repaired**
+
+- `references/upstream-sources.md`: the line that brings somebody's pull request to your disk showed none of its
+  commits, for it compared upstream's main with itself. The two git lines of that page run in a test now.
+- `boundary_check.py` took the `.git` file of a worktree for a page of the tree.
+- Publishing: the commands for the push run once against an empty repository on your own disk. In a trial a forgotten
+  `git add` would have put the new tag on the old version.
+
 ## 0.5.3 (2026-12-28)
 
 **Switches that move the drafter's guesses** have their own part in stage 5 of the campaign: a start in the middle that guesses alike, counting the
