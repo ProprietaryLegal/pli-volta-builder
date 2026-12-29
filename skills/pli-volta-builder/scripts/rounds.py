@@ -2,15 +2,16 @@
 """rounds.py PLACE --hours H [--rounds N] [--in WORKTREE] -- COMMAND ... : a long job in rounds, every round a fresh session of an agent.
 
 A session that has worked for hours carries everything it ever read, and grows slow and stubborn; a fresh one that finds all that matters on the
-disk goes on better (references/kernel-building.md, "A long job"). This program begins the next session when one has ended.
+disk goes on better (references/kernel-building.md, "A long job"). This program begins the next session when one has ended. In a campaign
+`lanes.py start NAME --hours H` begins it, in a terminal that stays; alone it is for a job without a campaign's settings.
 
-PLACE    a builder's folder (`campaign.py builder` makes it): BRIEF.md says what to do and when to stop, PROGRESS.md where the work stands
+PLACE    the job's folder: BRIEF.md says what to do and when to stop, PROGRESS.md where the work stands
 COMMAND  begins ONE session of your agent, which reads its order from standard input, works and ends. Its price and its rights are your choice.
          Nobody is there to be asked, so the command itself allows what the job needs: to write in the worktree AND in PLACE, to compile, to
          test, to commit:
-           rounds.py builders/gate --hours 8 --in worktrees/gate -- claude -p --add-dir "$PWD/builders/gate" --permission-mode acceptEdits
+           rounds.py lanes/gate --hours 8 --in worktrees/gate -- claude -p --add-dir "$PWD/lanes/gate" --permission-mode acceptEdits
                --allowedTools "Bash(nvcc *) Bash(python3 *) Bash(git *)"
-         Codex: codex exec --sandbox workspace-write --add-dir "$PWD/builders/gate" -      (.git stays closed to it there: you commit)
+         Codex: codex exec --sandbox danger-full-access -      (in its narrower sandbox a session sees no card and can commit nothing)
 --hours  how long all rounds together may take; there is none by default, for every hour costs. --rounds: not more rounds than this
 --in     where the session works; without it in PLACE
 

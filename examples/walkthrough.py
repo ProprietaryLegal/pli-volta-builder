@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """walkthrough.py [FOLDER] : a whole campaign in a minute, on any computer, without a card.
 
-It plays the stages of skills/pli-volta-builder/references/staged-campaign.md with the real tools: what others have, five builders, one door to eight
-cards, a kernel broken on purpose, five switches flipped on together, one of them that changes the answers, the search for it, a bench,
+It plays the stages of skills/pli-volta-builder/references/staged-campaign.md with the real tools: what others have, five agents that build, one door
+to eight cards, a kernel broken on purpose, five switches flipped on together, one of them that changes the answers, the search for it, a bench,
 a page, the cards handed on. Every command is shown with what it printed.
 
-Pretended are the machine (an nvidia-smi and a kernel log made of files), the engine and its server, and every time that a builder
+Pretended are the machine (an nvidia-smi and a kernel log made of files), the agents, the engine and its server, and every time that somebody
 "measured". None of its figures says anything about a real card. The tools and the order of the steps are the real ones. What GitHub says
 is recorded: real answers of 28 December 2026 about another model; nothing is asked of the net.
 
 FOLDER   where the campaign is laid out; it stays there to be looked at. Without it a temporary folder is used and removed.
-Needs Python 3.10 or later and git. Exit 0: every step ended as it should (check.sh runs this as a test).
+Needs Python 3.10 or later, git and tmux (a server of its own). Exit 0: every step ended as it should (check.sh runs this as a test).
 """
 from __future__ import annotations
 
@@ -106,11 +106,12 @@ for rows in (1, 2, 6):
             top = max(left, key=lambda x: (x[1], -x[0])); left.remove(top); best.append(top[0])
         want.append(best)
     got = gate.choose(scores, 6)
-    if got != want: sys.exit(f"DIFFERENT at {rows} rows")
+    if got != want: sys.exit(f"FAIL: other experts at {rows} rows")
     compared += sum(map(len, want))
 print(f"EQUAL: {compared} numbers compared")
 '''
-FAULTS = {"faults": [{"name": "last-row", "file": "gate.py", "what": "the last row is left out", "where": "cpu", "old": "for row in scores:", "new": "for row in scores[:-1]:"},
+FAULTS = {"test_cpu": [sys.executable, "{dir}/test_gate.py", "{src}"],
+          "faults": [{"name": "last-row", "file": "gate.py", "what": "the last row is left out", "where": "cpu", "old": "for row in scores:", "new": "for row in scores[:-1]:"},
                      {"name": "equal-scores", "file": "gate.py", "what": "of equal scores the last one wins", "where": "cpu", "old": "(-row[i], i)", "new": "(-row[i], -i)"},
                      {"name": "one-expert-less", "file": "gate.py", "what": "the sixth expert is dropped", "where": "cpu", "old": "order[:k]", "new": "order[:k - 1]"}]}
 IDEAS = """| Idea | From | Answers | Saves, of a typical task of 60 s |
@@ -122,8 +123,24 @@ IDEAS = """| Idea | From | Answers | Saves, of a typical task of 60 s |
 | Round the sum over four cards once | own | last bit moves | 0.4 s |
 | Another order of the experts | own | same | 0.3 s |
 """
-# builder: the switch, what its answers do, one sentence, what it promises, what it does to the pretended engine
-BUILDERS = {"gate": ("ONE_GATE", "same", "The programs that choose the experts of a step are one now.", {"round": 0.40}, {"step_ms": 0.40}),
+# In the place of an agent: it reads its order, adds its one switch on its own branch, and writes its diary.
+AGENT = r'''import re, subprocess, sys
+from pathlib import Path
+order = sys.stdin.read()
+folder = Path(re.search(r"(\S+)/PROGRESS\.md", order)[1])
+def diary(line):
+    with (folder / "PROGRESS.md").open("a") as f: f.write(f"- {line}\n")
+if "You go on." in order:
+    sys.exit(diary("found: both write the same buffer. Next: a buffer of its own, then the three questions again"))
+name, does = re.search(r"(?m)^SWITCH (\S+) (.+)$", order).groups()
+Path(f"switches/{name}.json").write_text(does)
+subprocess.run(["git", "add", f"switches/{name}.json"], check=True)
+subprocess.run(["git", "commit", "-qm", name], check=True)
+commit = subprocess.run(["git", "rev-parse", "--short=10", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+diary(f"READY {commit}: {name}, 4 of 4 laps shorter. Not tested: two chats in one step")
+'''
+# lane: the switch, what its answers do, one sentence, what it promises, what it does to the pretended engine
+LANES = {"gate": ("ONE_GATE", "same", "The programs that choose the experts of a step are one now.", {"round": 0.40}, {"step_ms": 0.40}),
             "rope": ("ROPE_ONCE", "same", "The sines and cosines of a chunk are computed once, not in every layer.", {"read": 1.5}, {"read": 0.10}),
             "tiles": ("KEY_TILES", "same", "Keys are gathered in tiles.", {"round": 0.20}, {"step_ms": 0.20, "words": 3, "needs": "ROPE_ONCE"}),
             "hop": ("DIRECT_HOP", "same", "A step is handed straight into the next board's cards.", {"round": 0.15}, {"step_ms": 0.15}),
@@ -140,7 +157,7 @@ class Walk:
         self.home = home
         # Without the settings of whoever starts it: git's (a signature on every commit; the repository of a git hook), the tools', a proxy.
         own = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k not in ("KEEP", "FROZEN_DIR")}
-        self.env = {**own, **stub_gh.put(home / "machine"), "VOLTA_CAMPAIGN": str(home / "campaign.json"), "STAND_IN": str(SKILL / "tests"), "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1",
+        self.env = {**own, **stub_gh.put(home / "machine"), "VOLTA_CAMPAIGN": str(home / "campaign.json"), "CODEX_HOME": str(home / "no-codex"), "STAND_IN": str(SKILL / "tests"), "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1",
                     "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "a builder", "GIT_AUTHOR_EMAIL": "builder@example.org", "GIT_COMMITTER_NAME": "a builder", "GIT_COMMITTER_EMAIL": "builder@example.org"}
 
     def words(self, command: str) -> list[str]:
@@ -194,50 +211,55 @@ def walk(home: Path) -> None:
     w.write("IDEAS.md", IDEAS)
     w.do("cat IDEAS.md")
 
-    say("Stage 2: one door to the cards, one builder an idea")
+    say("Stage 2: one door to the cards, one agent an idea")
     w.do("cards.py setup campaign.json --state state --nvidia-smi machine/nvidia-smi --kernel-log 'cat machine/kernel.log'", show=1)
     d = json.loads((home / "campaign.json").read_text())
     d["cards"].update(builds=["eight", "four"], longest_s={"eight": 290, "four": 120}, drain_s=0.2, nvidia_smi=[str(home / "machine/nvidia-smi")], kernel_log=["cat", str(home / "machine/kernel.log")])
-    d["engine"] = {"worktree": "engine", "libraries": "libraries", "switches": "switches.json", "delivered": "DELIVERED.md"}
+    agent = [sys.executable, str(home / "agent.py")]
+    d["lanes"] = {"engine": "engine", "worktrees": "worktrees", "rules": "ORDERS.md", "level": "high", "start": agent, "go_on": agent, "tmux": ["tmux", "-S", str(home / "terminal"), "-f", "/dev/null"]}
     d["upstream"] = {"list": "upstream.json", "hours": 2}
     w.write("campaign.json", d)
     w.do("campaign.py check campaign.json", show=9)
-    print("Somebody wants to start at once:")
-    w.do(f"campaign.py builder {' '.join(BUILDERS)}", want=1, show=5, says="REFUSED")
+    w.write("agent.py", AGENT)
+    shutil.copy(SKILL / "templates/ORDERS.md", home)
+    for b, (name, _, words, _, does) in LANES.items():
+        w.write(f"lanes/{b}/BRIEF.md", f"{words}\n\nSWITCH {name} {json.dumps(does)}\n")
+    print("Somebody wants to build at once:")
+    w.do("lanes.py start tiles --builds attention", want=9, show=5, says="REFUSED")
     w.do("upstream.py judge 2261 in 'keys gathered in tiles: whole layer 3 % shorter here, laps'")
     w.do(f"upstream.py judge {','.join(n.removeprefix('1CatAI/1CatRT#') for n in found if not n.endswith('#2261'))} no 'written for another model; this pretended engine has none of these paths'", show=2)
     w.do("upstream.py check", says="READ AND JUDGED")
-    w.do(f"campaign.py builder {' '.join(BUILDERS)}")
+    for b in LANES:
+        w.do(f"lanes.py start {b} --builds {'attention' if b == 'tiles' else 'glimmer'}", says="has begun")
     tests = [w.begin(f"cards.py run --who {b} --tag bytes -- sleep 6") for b in ("gate", "rope")] + [w.begin("cards.py run --build four --who scores --cards board --tag layer -- sleep 3")]
     time.sleep(4)
     w.do("cards.py status", show=9)
     if any(p.wait(60) for p in tests):
         sys.exit("a test at the door failed: " + "".join(p.stdout.read() for p in tests if p.stdout))
 
-    say("Stage 3: each switch proven alone", "The builder `gate`: the same numbers as the plain form, then kernels broken on purpose, each of which the same test must catch, then time.")
-    w.write("builders/gate/gate.py", GATE)
-    w.write("builders/gate/test_gate.py", GATE_TEST)
-    w.write("builders/gate/faults.json", FAULTS)
-    w.do("python3 builders/gate/test_gate.py builders/gate/gate.py", says="EQUAL")
-    w.do("make_broken.py builders/gate/faults.json builders/gate/broken")
-    for f in FAULTS["faults"]:
-        w.do(f"python3 builders/gate/test_gate.py builders/gate/broken/{f['name']}/gate.py", want=1, says="DIFFERENT")
-    w.do("speed_band.py laps --old 341.2,341.0,341.4,341.1 --new 337.0,336.8,337.1,336.9", says="SHOWN FASTER")
-    print("Another builder's idea (another order of the experts) is shorter on average, and is not shown:")
-    w.do("speed_band.py laps --old 341.0,342.4,340.6,341.9 --new 340.1,341.0,341.2,340.0", says="NOT SHOWN")
+    said = ""
+    while "at work: 0; ended and not closed: 5" not in said:
+        time.sleep(0.2)
+        said = subprocess.run(w.words("lanes.py list"), cwd=home, env=w.env, capture_output=True, text=True).stdout
+    w.do("lanes.py list", says="at work: 0")
+
+    say("Stage 3: each switch proven alone", "The lane `gate`: its test on the good form and on every form broken on purpose, each of which it must catch; then time.")
+    w.write("lanes/gate/gate.py", GATE)
+    w.write("lanes/gate/test_gate.py", GATE_TEST)
+    w.write("lanes/gate/faults.json", FAULTS)
+    w.do("make_broken.py lanes/gate/faults.json lanes/gate/broken", says="caught    one-expert-less")
+    w.do("by_turns.py judge --old 341.2,341.0,341.4,341.1 --new 337.0,336.8,337.1,336.9", says="SHOWN FASTER")
+    print("Another lane's idea (another order of the experts) is shorter on average, and is not shown:")
+    w.do("by_turns.py judge --old 341.0,342.4,340.6,341.9 --new 340.1,341.0,341.2,340.0", says="NOT SHOWN")
 
     say("Stage 4: merged when finished, never launched one by one")
-    w.write("switches.json", {"about": "everything that is on", "base": {"ENGINE_CHUNK": "4096"}, "memory": {"room_mib": 500}, "switches": []})
-    for b, (name, group, words, saves, does) in BUILDERS.items():
-        w.write(f"worktrees/{b}/switches/{name}.json", does)
-        w.git("add", f"switches/{name}.json", tree=f"worktrees/{b}")
-        w.git("commit", "-qm", f"{name}: {words}", tree=f"worktrees/{b}")
-        commit = w.git("rev-parse", "--short=10", "HEAD", tree=f"worktrees/{b}")
-        w.write(f"builders/{b}/DELIVERY.json", {"builder": b, "commit": commit, "words": words, "libraries": {}, "doubts": "none",
-                "switches": [{"name": name, "on": "1", "off": "0", "group": group, "needs": [does["needs"]] if "needs" in does else [], "refuses": [], "libraries": [], "card_mib": 40, "shown": f"builders/{b}/REPORT.md", "saves_ms": {"round": 0, "turn": 0, "read": 0} | saves}]})
-        if b == "gate":
-            w.do(f"take_delivery.py check builders/{b}/DELIVERY.json", says="FITS")
-        w.do(f"take_delivery.py take builders/{b}/DELIVERY.json", show=1, says="TAKEN")
+    rows = []
+    for b, (name, group, words, saves, does) in LANES.items():
+        w.do(f"git -C engine merge -q --no-edit {b}")
+        w.do(f"lanes.py close {b}", says="is closed")
+        rows.append({"name": name, "on": "1", "off": "0", "group": group, "by": b, "commit": w.git("rev-parse", "--short=10", b), "needs": [does["needs"]] if "needs" in does else [], "refuses": [], "libraries": {},
+                     "card_mib": 40, "shown": f"lanes/{b}/PROGRESS.md", "saves_ms": {"round": 0, "turn": 0, "read": 0} | saves})
+    w.write("switches.json", {"about": "everything that is on", "base": {"ENGINE_CHUNK": "4096"}, "memory": {"room_mib": 500}, "switches": rows})
     w.do("switches.py check switches.json", says="the list is whole")
     w.do("frozen_test.sh engine HEAD -- ls switches", show=8)
 
@@ -245,10 +267,9 @@ def walk(home: Path) -> None:
     w.do("switches.py arms switches.json arms")
     w.do("switches.py dry switches.json arms -- python3 engine/serve.py --check", says="as it should")
     door = "cards.py run --who owner --cards all --seconds 60"
-    w.write("launches.txt", f"all-on-moves | - | {' '.join(map(shlex.quote, w.words(door)))} --tag moves -- {sys.executable} launch.py arms/all-on-moves.env all-on-moves\n"
-                            f"all-on | all-on-moves | {' '.join(map(shlex.quote, w.words(door)))} --tag all-on -- {sys.executable} launch.py arms/all-on.env all-on\n")
-    w.do("launch_queue.py launches.txt")
-    w.do("switches.py said switches.json arms/all-on.env launches.txt.out/all-on", says="5 ran")
+    w.do(f"{door} --tag moves -- python3 launch.py arms/all-on-moves.env all-on-moves", show=2)
+    w.write("all-on.log", w.do(f"{door} --tag all-on -- python3 launch.py arms/all-on.env all-on", show=8))
+    w.do("switches.py said switches.json arms/all-on.env all-on.log", says="5 ran")
     w.do("identity_judge.py answers/all-on-moves.json answers/all-on.json", want=1, show=6)
     print("So one of the four switches that promised the same answers does not keep it. Not one by one: by halves.")
     out = w.do("switches.py halve switches.json halving.json same")
@@ -265,7 +286,8 @@ def walk(home: Path) -> None:
     d = json.loads((home / "switches.json").read_text())
     d["switches"] = [x for x in d["switches"] if x["name"] != "KEY_TILES"]
     w.write("switches.json", d)
-    print("KEY_TILES goes back to its builder with these words. The other four go on.")
+    w.do("lanes.py say tiles 'together with ROPE_ONCE your switch changes the answers from the first word on: launches all-on and half-2'", says="has begun")
+    print("The lane goes on with these words, in its own thread. The other four switches go on without it.")
 
     say("Stage 6: one bench, on the finished build, with everybody else paused")
     w.do("switches.py arms switches.json arms", show=1)
@@ -294,6 +316,9 @@ def walk(home: Path) -> None:
     w.do("fill_page.py fill pages/README.template.md bench/results.json facts.json --out release/README.md")
     w.do("boundary_check.py release --deny deny.txt", show=3)
     w.do("cat release/README.md")
+    w.write("release/card.md", "Example-MoE reads at 9,999 tokens a second.\n")
+    w.write("PLACES", "release/README.md | must hold | read at {{read_8000_read_per_s:,.0f}} tokens a second\nrelease/card.md | must hold | reads at {{read_8000_read_per_s:,.0f}} tokens a second\n")
+    w.do("fill_page.py places PLACES bench/results.json", want=1, says="does not stand there")
 
     say("Stage 8: the cards go to the next build")
     w.do("cards.py healthy", show=1)
@@ -309,8 +334,8 @@ if __name__ == "__main__":
     if len(sys.argv) > 2 or sys.argv[1:2] in (["-h"], ["--help"]):
         print(__doc__)
         sys.exit(2)
-    if shutil.which("git") is None:
-        sys.exit("the walk-through needs git, and there is none here")
+    if missing := [x for x in ("git", "tmux") if shutil.which(x) is None]:
+        sys.exit(f"the walk-through needs {' and '.join(missing)}, and there is none here")
     if len(sys.argv) == 2:
         place = Path(sys.argv[1]).resolve()
         if place.exists() and any(place.iterdir()):

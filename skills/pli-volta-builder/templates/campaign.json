@@ -37,7 +37,8 @@
       "worktrees": "Where those worktrees lie.",
       "rules": "What stands before every order (templates/ORDERS.md).",
       "level": "How hard an agent thinks, in the words of its command, when `start --level` names no other.",
-      "start": "The agent's command, in words; it reads its order from standard input. {worktree}, {folder} (the lane's own, with its diary) and {level} are filled in. Nobody is there to be asked: its rights are your choice. Below is Codex. Claude Code: claude -p --output-format stream-json --verbose --effort {level} --permission-mode acceptEdits --add-dir {folder} --allowedTools Bash",
+      "start": "The agent's command, in words; it reads its order from standard input. {worktree}, {folder} (the lane's own, with its diary) and {level} are filled in. Below is Codex. Claude Code: claude -p --output-format stream-json --verbose --effort {level} --permission-mode acceptEdits --add-dir {folder} --allowedTools Bash",
+      "its rights": "Nobody is there to be asked, so the command itself allows what the job needs, and that is the owner's choice: ask once. A lane that builds commits and uses the cards. Codex's narrower sandbox (workspace-write) allows neither: no card is to be seen in it, and .git stays closed (seen with 0.180, Linux); it is right for one that reads and writes pages. With the words below an agent may do whatever your user may: give it a user of its own, or a container with the cards, where other things live on the machine.",
       "go_on": "The same for a session that has ended, with {thread}. Claude Code: the words above and --resume {thread}",
       "tmux": "The command, in words."
     },
@@ -45,8 +46,8 @@
     "worktrees": "worktrees",
     "rules": "ORDERS.md",
     "level": "high",
-    "start": ["codex", "exec", "--json", "--sandbox", "workspace-write", "--add-dir", "{folder}", "--effort", "{level}", "-"],
-    "go_on": ["codex", "exec", "--json", "--sandbox", "workspace-write", "--add-dir", "{folder}", "--effort", "{level}", "resume", "{thread}", "-"],
+    "start": ["codex", "exec", "--json", "--skip-git-repo-check", "--sandbox", "danger-full-access", "--effort", "{level}", "-"],
+    "go_on": ["codex", "exec", "--json", "--skip-git-repo-check", "--sandbox", "danger-full-access", "--effort", "{level}", "resume", "{thread}", "-"],
     "tmux": ["tmux"]
   },
   "upstream": {

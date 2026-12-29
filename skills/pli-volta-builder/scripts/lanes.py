@@ -11,7 +11,7 @@
         --hours 8                 a long job: fresh sessions one after another, by rounds.py, until lanes/NAME/STOP is there or the hours are over
   lanes.py say NAME WORDS | FILE
       An order from you. While the lane works it goes into its diary as a line `OWNER: ...`; every lane is told to look there before each new step.
-      Has it ended, then it goes on with this, in the thread it had
+      Has it ended, then it goes on with this, in the thread it had; one that was closed is opened again
   lanes.py list [--all]
       Every lane that is not closed: its run, how it stands, its last sign of life, the last line of its diary or, where it went wrong, its last
       words; and what is left of the week's allowance, as far as Codex has written it down. --all: the closed ones too
@@ -194,9 +194,8 @@ def start(x: Lane, builds: str, takes_in: str, level: str, hours: float | None) 
         raise Refused(f"{x.settings.rules} is missing: the rules of all lanes (templates/ORDERS.md)")
     if builds:
         others_first(x.c, builds)
-    if (builds or takes_in) and not x.tree.exists():
-        known = subprocess.run(["git", "-C", str(x.settings.engine), "rev-parse", "-q", "--verify", f"refs/heads/{x.name}"], capture_output=True).returncode == 0
-        git(x.settings.engine, "worktree", "add", str(x.tree), *([x.name] if known else ["-b", x.name, "HEAD"]))
+    if builds or takes_in:
+        plant(x)
     (x.folder / "CLOSED").unlink(missing_ok=True)
     write_whole(x.folder / "lane.json", json.dumps({"builds": builds, "takes_in": takes_in, "level": level, "hours": hours, "from": git(x.settings.engine, "rev-parse", "HEAD") if x.tree.exists() else ""}) + "\n")
     diary = x.folder / "PROGRESS.md"
@@ -212,6 +211,13 @@ def start(x: Lane, builds: str, takes_in: str, level: str, hours: float | None) 
     begin(x, order, x.settings.start, level)
 
 
+def plant(x: Lane) -> None:
+    """Its worktree, on the branch of its name; the branch begins where the engine stands now, if it is not there yet."""
+    if not x.tree.exists():
+        known = subprocess.run(["git", "-C", str(x.settings.engine), "rev-parse", "-q", "--verify", f"refs/heads/{x.name}"], capture_output=True).returncode == 0
+        git(x.settings.engine, "worktree", "add", str(x.tree), *([x.name] if known else ["-b", x.name, "HEAD"]))
+
+
 def others_first(c: Campaign, words: str) -> None:
     """Nothing of our own is built before what others have about it is read, taken in and judged."""
     if c.upstream is None:
@@ -225,6 +231,10 @@ def say(x: Lane, words: str) -> None:
     file = Path(words).expanduser()
     is_file = len(words) < 400 and file.is_file()
     text = file.read_text() if is_file else words
+    if (x.folder / "CLOSED").exists():
+        if x.kind["builds"] or x.kind["takes_in"]:
+            plant(x)
+        (x.folder / "CLOSED").unlink()
     with (x.folder / "PROGRESS.md").open("a") as f:
         f.write(f"- {utc()} OWNER: {f'read {file.resolve()} whole and do what it says' if is_file else ' '.join(words.split())}\n")
     if x.works:

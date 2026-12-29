@@ -48,6 +48,7 @@ class Tried(unittest.TestCase):
     def do(self, *faults: dict, want: int, names: tuple[str, ...] = (), **more: object) -> str:
         d = {"build": ["gcc", "-O2", "-shared", "-fPIC", "-o", "{out}", "{src}"], "code": ["objdump", "-d", "{out}"], "library": "libscale.so",
              "test": [sys.executable, "{dir}/check.py", "{folder}"], "faults": list(faults)} | more
+        d = {k: v for k, v in d.items() if v is not None}
         (self.home / "faults.json").write_text(json.dumps(d))
         r = subprocess.run([sys.executable, TOOL, str(self.home / "faults.json"), str(self.home / "out"), *names], capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, want, r.stdout + r.stderr)
@@ -89,6 +90,14 @@ class Tried(unittest.TestCase):
         said = self.do(LAST_ROW, NOWHERE, want=3)
         self.assertRegex(said, r"(?m)^NOT TRIED +nowhere: .+never on a card, and there is no `test_cpu`")
         self.do(LAST_ROW, NOWHERE, want=0, names=("last-row",))
+
+    def test_a_form_that_needs_no_compiler(self) -> None:
+        """The loops of a kernel written down in Python: the broken copy itself is tried."""
+        (self.home / "loops.py").write_text("def scale(given, by):\n    return [x * by for x in given]\n")
+        (self.home / "check.py").write_text("import runpy, sys\nif runpy.run_path(sys.argv[1])['scale']([1, 2, 3], 3) != [3, 6, 9]:\n    sys.exit(1)\n")
+        said = self.do({"name": "last", "file": "loops.py", "what": "the last number is left out", "where": "cpu", "old": "in given]", "new": "in given[:-1]]"}, want=0,
+                       build=None, code=None, test=None, test_cpu=[sys.executable, "{dir}/check.py", "{src}"])
+        self.assertRegex(said, r"(?m)^caught +last: ")
 
     def test_without_a_test_it_only_builds(self) -> None:
         said = self.do(LAST_ROW, want=0, test=None)

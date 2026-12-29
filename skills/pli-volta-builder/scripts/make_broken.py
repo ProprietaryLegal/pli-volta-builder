@@ -6,7 +6,7 @@
 
 FAULTS.json, written before the kernel is made faster; paths seen from its own folder:
   {"build": ["nvcc", "-O3", "-gencode=arch=compute_70,code=sm_70", "-I", "{dir}", "-shared", "-Xcompiler", "-fPIC", "-o", "{out}", "{src}"],
-   {src} is the broken copy, {dir} the folder of the good file (for its includes), {out} the library. Without `build` only the sources are written.
+   {src} is the broken copy, {dir} the folder of the good file (for its includes), {out} the library. Without `build` a test gets the copy itself.
    "library": "libgate.so",     the name it gets in {folder}, where nothing else lies (left out: the name of the source)
    "test": ["cards.py", "run", "--cards", "8/9", "--seconds", "60", "--", "./gate_test", "{folder}"],
    the test as it judges the good kernel: it ends with 0 when all held and with 1 when it found a wrong value (another number: "wrong": 101, as a
@@ -44,6 +44,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # Python leaves it out where PYTHONSAFEPATH is set
 from machine_code import Unread, read
 
 
@@ -98,14 +99,13 @@ def make(file: Path, outdir: Path, names: list[str]) -> dict[str, dict]:
         src, out = folder / source.name, folder / library
         src.write_text(text.replace(f["old"], f["new"]))
         code = machine_code(d, src, out, source.parent)
-        if code is not None:
-            if f["file"] not in good:
-                plain = good_one(outdir, f["file"])
-                plain.parent.mkdir(parents=True, exist_ok=True)
-                plain.write_text(text)
-                good[f["file"]] = machine_code(d, plain, plain.parent / library, source.parent)
-            if code == good[f["file"]]:
-                raise Useless(f"{f['name']}: its machine code is that of the good kernel; nothing is broken in it")
+        if f["file"] not in good:
+            plain = good_one(outdir, f["file"])
+            plain.parent.mkdir(parents=True, exist_ok=True)
+            plain.write_text(text)
+            good[f["file"]] = machine_code(d, plain, plain.parent / library, source.parent)
+        if code is not None and code == good[f["file"]]:
+            raise Useless(f"{f['name']}: its machine code is that of the good kernel; nothing is broken in it")
         done[f["name"]] = {"what": f["what"], "where": f["where"], "file": f["file"], "source": str(src), "library": str(out) if "build" in d else None}
     outdir.mkdir(parents=True, exist_ok=True)
     (outdir / "broken.json").write_text(json.dumps(done, indent=1) + "\n")
@@ -140,7 +140,7 @@ def try_all(d: dict, home: Path, outdir: Path, done: dict[str, dict]) -> int:
         print(f"{verdict:9} {name}{': ' if more else ''}{more[:300]}", flush=True)
     for file, where in dict.fromkeys((x["file"], x["where"]) for x in done.values() if tests[x["where"]]):
         plain = good_one(outdir, file)
-        verdict, more = tried(words(tests[where], plain, plain.parent / Path(next(x["library"] for x in done.values() if x["file"] == file)).name, (home / file).parent), wrong)
+        verdict, more = tried(words(tests[where], plain, plain.parent / d.get("library", plain.stem + ".so"), (home / file).parent), wrong)
         tell("WRONG" if verdict == "caught" else verdict, f"the good one ({file}, {where})", more)
     if verdicts.count("held") < len(verdicts):
         print("The good kernel does not hold in its own test, so nothing was learned about the broken ones" if "WRONG" in verdicts else "INCONCLUSIVE")
@@ -149,7 +149,8 @@ def try_all(d: dict, home: Path, outdir: Path, done: dict[str, dict]) -> int:
         if not (test := tests[x["where"]]):
             tell("NOT TRIED", f"{name}: {x['what']}", "never on a card, and there is no `test_cpu`" if x["where"] == "cpu" else "there is no `test`")
             continue
-        verdict, more = tried(words(test, Path(x["source"]), Path(x["library"]), (home / x["file"]).parent), wrong)
+        src = Path(x["source"])
+        verdict, more = tried(words(test, src, src.parent / d.get("library", src.stem + ".so"), (home / x["file"]).parent), wrong)
         tell("MISSED" if verdict == "held" else verdict, f"{name}: {x['what']}", "this test cannot see that fault" if verdict == "held" else more)
     return 1 if "MISSED" in verdicts else 3 if "NOT TRIED" in verdicts else 0
 
@@ -191,8 +192,6 @@ def main(argv: list[str]) -> int:
     try:
         done = make(file, outdir, argv[2:])
         d = json.loads(file.read_text())
-        if (d.get("test") or d.get("test_cpu")) and "build" not in d:
-            raise Useless("there is a test and no `build`: nothing to try it on")
     except (Useless, Unread, OSError, KeyError, ValueError) as e:
         print(f"STOPPED: {e if not isinstance(e, KeyError) else f'the field {e} is missing'}" + (". Nobody can see whether anything was broken: give `code`" if isinstance(e, Unread) else ""))
         return 1

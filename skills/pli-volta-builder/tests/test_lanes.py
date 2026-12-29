@@ -126,6 +126,12 @@ class Lanes(unittest.TestCase):
         self.assertTrue((self.home / "lanes/gate/PROGRESS.md").exists(), "what it wrote stays")
         self.assertEqual(self.state("gate"), "", "a closed lane is no longer in the way")
         self.assertRegex(self.do("list", "--all"), r"(?m)^gate +1 +closed ")
+        self.do("say", "gate", "joined with the others it changes an answer\nDIARY found it")          # what was closed goes on where it was: its thread, its branch, its tree
+        self.ended("gate")
+        again = self.heard("gate")[1]
+        self.assertEqual((again["in"], again["thread"]), (str(self.home / "worktrees/gate"), "019b-a-new-thread"))
+        self.assertTrue((self.home / "worktrees/gate/gate.c").exists())
+        self.assertRegex(self.state("gate"), r"^gate +2 +ended .+ found it")
 
     def test_nobody_builds_before_what_others_have_is_judged(self) -> None:
         """Against real answers of GitHub; the words are of the title of one request that a real build had missed (references/lessons.md)."""
