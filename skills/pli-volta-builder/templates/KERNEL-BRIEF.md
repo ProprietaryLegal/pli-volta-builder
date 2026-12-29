@@ -75,6 +75,6 @@ largest shape, every wait with an end of its own.
   recognized by its size; a table or a sum coarser than the contract.
 
 ## Deliver
-The source, and what in it is taken from whom and changed how; the build command, exact `nvcc` version and `-Xptxas
--v` output (registers, spills); the test and timing output; the three times (allowed, reachable, reached) at each
-shape; the table of versions tried with their times; every shape or value the kernel would get wrong.
+The source, and what in it is taken from whom and changed how; the build command, exact `nvcc` version and
+`-Xptxas -v` output (registers, spills); the test and timing output; the three times (allowed, reachable, reached) at
+each shape; the table of versions tried with their times; every shape or value the kernel would get wrong.

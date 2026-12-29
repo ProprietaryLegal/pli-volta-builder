@@ -62,8 +62,8 @@ that were expected. What has passed for nothing in our campaigns is in `kernel-t
 or the cache also needs a planted needle: random or easy text hides the loss.
 
 **Is the change really in it?** A comparison by a flag that the running path never reads compares the old with the
-old: two arms of equal speed and equal answers prove nothing until the log shows the new path at work (`switches.py
-said`).
+old: two arms of equal speed and equal answers prove nothing until the log shows the new path at work
+(`switches.py said`).
 
 - **Identity** (`identity_judge.py`): equal length, equal ids, the same prompt digest and finish reason, the full key
   set. For every change that claims not to move arithmetic (a scheduler, a cache, a release threshold, a kernel with
@@ -88,10 +88,10 @@ said`).
 
 ## 5. Speed: bands, ABBA, the same window
 
-- **What a launch can show** is the spread of the unchanged build between two runs in the same window (`speed_band.py
-  band`). A difference inside it is no verdict in either direction. On the twelve-card build a round repeated within
-  0.6 % between two launches, and two runs of a bench cell differed by 1 to 3 %. A cell with a spread of 20 % (writing
-  at 128K, once) decides nothing until the reason is found.
+- **What a launch can show** is the spread of the unchanged build between two runs in the same window
+  (`speed_band.py band`). A difference inside it is no verdict in either direction. On the twelve-card build a round
+  repeated within 0.6 % between two launches, and two runs of a bench cell differed by 1 to 3 %. A cell with a spread
+  of 20 % (writing at 128K, once) decides nothing until the reason is found.
 - **What is smaller is shown on a card,** old and new in turn in one process (`speed_band.py laps`;
   `kernel-building.md`, "Timing it"), not by more launches. No percentage exists below which a gain that was shown is
   refused.
@@ -147,7 +147,8 @@ it started from.
 
 ## 10. The serving record and the pair rule
 
-The full check runs only on the test port. On PASS it stops its arm and writes the serving record (`serving_record.py
-write`): a fingerprint of the kit, profile (without its port line), switches, slot count and memory limit. The serving
-boot on the public port sends no request and boots only on a matching record. Any change makes the record stale and
-the full check owed. So a user's request never reaches a server that is still being judged, and never fails a check.
+The full check runs only on the test port. On PASS it stops its arm and writes the serving record
+(`serving_record.py write`): a fingerprint of the kit, profile (without its port line), switches, slot count and
+memory limit. The serving boot on the public port sends no request and boots only on a matching record. Any change
+makes the record stale and the full check owed. So a user's request never reaches a server that is still being judged,
+and never fails a check.

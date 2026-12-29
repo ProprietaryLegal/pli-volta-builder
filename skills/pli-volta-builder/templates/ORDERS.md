@@ -8,18 +8,18 @@ to build. **Changes, newest first (they hold for work already under way):**
 - The owner session is <name>. It alone merges into the engine that will be launched, launches and stops whole models,
   and speaks for the owner of the machine. Report to it; it answers within minutes.
 - You have one idea, one worktree (`<path>/<your name>`, branched from `<commit>`), one folder
-  (`<campaign>/builders/<your name>/`) with `BRIEF.md`, `RULE.md`, `PROGRESS.md`, `REPORT.md`, `DELIVERY.json`. You write
-  nowhere else.
+  (`<campaign>/builders/<your name>/`) with `BRIEF.md`, `RULE.md`, `PROGRESS.md`, `REPORT.md`, `DELIVERY.json`. You
+  write nowhere else.
 - Real data for your tests: <where captured layers and inputs lie, and what each one is>. Public text only in anything
   that will be shared.
 - The harness is there: `<judge command>`, `<timing command>`. Do not build another; a case that is missing you name.
 
 ## At the cards
-- You have no card of your own. Every run goes through the door: `cards.py run --who <your name> --tag <what> --
-  <command>`. It finds a free card, waits in line, ends what hangs and keeps the output, also when your shell is gone.
-  So start it in the background, with the longest time your tool allows (the wait in line counts), and go on writing; no
-  loop that looks at `nvidia-smi` or a log, no card picked by hand, no process ended that is not yours. At most <290> s a
-  run, one card unless the test needs links.
+- You have no card of your own. Every run goes through the door:
+  `cards.py run --who <your name> --tag <what> -- <command>`. It finds a free card, waits in line, ends what hangs and
+  keeps the output, also when your shell is gone. So start it in the background, with the longest time your tool
+  allows (the wait in line counts), and go on writing; no loop that looks at `nvidia-smi` or a log, no card picked by
+  hand, no process ended that is not yours. At most <290> s a run, one card unless the test needs links.
 - Do everything that needs no card before you ask for one. Many short runs, not one long one.
 - **After a card error ("new Xid line"):** do not run that program again. Find the fault on the processors with
   buffers of exact size, then say what it was.
@@ -29,9 +29,9 @@ to build. **Changes, newest first (they hold for work already under way):**
   when `<state>/QUIET` exists.
 
 ## The order of work
-0. Your brief names the nearest work of others. If it does what you were asked to build, say so and take it over: review it
-   first as somebody who did not write it, bring the form that is right here, prove it, **then improve it once with its
-   own form as the measure** (`references/taking-over.md` of the skill).
+0. Your brief names the nearest work of others. If it does what you were asked to build, say so and take it over:
+   review it first as somebody who did not write it, bring the form that is right here, prove it, **then improve it
+   once with its own form as the measure** (`references/taking-over.md` of the skill).
 1. `RULE.md` before any data: what, `same` or `moves`, the size, the test, what PASS means, the prediction, what would
    refute it.
 2. Loops on the processors with buffers of exact size.
@@ -49,8 +49,8 @@ to build. **Changes, newest first (they hold for work already under way):**
 - `moves`: the error against an FP32 sum of the same inputs is no larger than today's, and faster in every lap.
 - Not shown: say so, with what would show it. Do not try a third form of the same timing.
 - Of a change with a faster and a slower half, deliver the faster half.
-- Code you would sign: one owner for each buffer, stream and event; nothing dead, nothing twice; what must not happen raises
-  with the state in its message; the smallest change that does it; comments that say why.
+- Code you would sign: one owner for each buffer, stream and event; nothing dead, nothing twice; what must not happen
+  raises with the state in its message; the smallest change that does it; comments that say why.
 - Card memory: <room in MiB> for all together. Say what yours takes **on every board**, read from the card with it and
   without it, after everything the server loads before it, in the same order; what it replaces must be gone from the
   card.
@@ -63,10 +63,12 @@ to build. **Changes, newest first (they hold for work already under way):**
 - <finding>
 
 ## Reporting
-- `PROGRESS.md` is written for somebody who knows nothing of today: rewrite "Now" whenever something is decided and before you
-  stop, add what was tried, and a line with `date -u` to the log. A fresh session goes on from it, perhaps your own next one.
+- `PROGRESS.md` is written for somebody who knows nothing of today: rewrite "Now" whenever something is decided and
+  before you stop, add what was tried, and a line with `date -u` to the log. A fresh session goes on from it, perhaps
+  your own next one.
 - Tell the owner session at once: a card error, a finding that others need, a new idea (one line: what, size), that
   you will be done within the half hour.
 - Done: `take_delivery.py check DELIVERY.json` says that it fits. The report leads with the verdict, then numbers
-  (MEASURED, ESTIMATE, UPSTREAM), then what was taken from where and what is better than there, then what was not tested.
+  (MEASURED, ESTIMATE, UPSTREAM), then what was taken from where and what is better than there, then what was not
+  tested.
 - You do not push, publish, install, or write to anybody else.

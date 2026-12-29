@@ -96,11 +96,12 @@ pays (189.3 -> 185.0 us a layer).
 First passing versions are far from final ones: KB's best kernel scored 26.7 after half an hour and 64.2 after twenty.
 So give it hours, and give the hours a form.
 
-- **In rounds.** After hours a session carries everything it ever read and turns in circles. `rounds.py builders/NAME
-  --hours 8 -- <your agent's command>` starts a fresh one for every round; each reads `BRIEF.md` and `PROGRESS.md`,
-  takes the most promising step, and writes down where the work stands. Over five kernels, up to 24 hours each: a
-  session that stops when it thinks it is done 3.10 times, one that is pushed on to the end 3.38, fresh rounds 3.53
-  (KDA). In one session of your own, do the same: write `PROGRESS.md` as if you had to forget everything now.
+- **In rounds.** After hours a session carries everything it ever read and turns in circles.
+  `rounds.py builders/NAME --hours 8 -- <your agent's command>` starts a fresh one for every round; each reads
+  `BRIEF.md` and `PROGRESS.md`, takes the most promising step, and writes down where the work stands. Over five
+  kernels, up to 24 hours each: a session that stops when it thinks it is done 3.10 times, one that is pushed on to
+  the end 3.38, fresh rounds 3.53 (KDA). In one session of your own, do the same: write `PROGRESS.md` as if you had to
+  forget everything now.
 - **No builder makes a harness.** The cases, the judge and the timing are one folder, made and frozen before
   (`kernel-tests.md`), and two commands. Else each spends a day on its own and measures against itself.
 - **No builder has a card.** It writes code; every run goes through the door (`cards.py run`), which finds a card,
@@ -144,8 +145,8 @@ load and a wait cost".
   front of the loop, and it looked once. Only the machine code shows that.
 - **Side by side only for something big:** a graph that parts and joins costs a layer about 6 us. What is waited for
   goes on the stream of higher priority.
-- **No real function call in a kernel of every layer** (12 us a layer). `__forceinline__`; the build log must say `0
-  bytes stack frame` (`nvcc -Xptxas -v`).
+- **No real function call in a kernel of every layer** (12 us a layer). `__forceinline__`; the build log must say
+  `0 bytes stack frame` (`nvcc -Xptxas -v`).
 - **An object sets its own card first** before every CUDA call that belongs to a card, also the one that allows more
   than 48 KB of shared memory.
 

@@ -72,10 +72,10 @@ everything that needs no card before.
 
 Codes 13 (illegal address or instruction), 31 (memory page fault) and 43 (a kernel was stopped) come from programs;
 48, 63, 64, 74, 79, 92, 94, 95 and others can be the card, its memory or its link. An owner may give a standing word
-for the first kind, during a campaign, on condition that every card is as healthy as on the first day (`cards.py
-setup` wrote that down; `cards.py healthy` compares, and changes nothing). Write it into the settings as the owner
-said it. Do not end a program on several cards by killing one process: the others may still read its memory, and that
-is Xid 31. The door freezes all of it first.
+for the first kind, during a campaign, on condition that every card is as healthy as on the first day
+(`cards.py setup` wrote that down; `cards.py healthy` compares, and changes nothing). Write it into the settings as
+the owner said it. Do not end a program on several cards by killing one process: the others may still read its memory,
+and that is Xid 31. The door freezes all of it first.
 
 ## The list and its launches
 
@@ -92,9 +92,9 @@ switches.py halve switches.json halving.json FAIL    # its result, and so on unt
 
 `take_delivery.py` needs the `engine` part of the settings. Your launcher reads an `.env` file and starts the server
 with it; that script is yours (`templates/chain.sh`, `window.conf` show one). A launch that does not go through
-`cards.py run` (its driver starts the server itself) shuts the door first: `cards.py quiet on --nobody --why "launch
-2"` lets nothing in, also no `--timed` run of its own build, and comes back when every card is free; `quiet off`
-behind it, however the launch ends.
+`cards.py run` (its driver starts the server itself) shuts the door first:
+`cards.py quiet on --nobody --why "launch 2"` lets nothing in, also no `--timed` run of its own build, and comes back
+when every card is free; `quiet off` behind it, however the launch ends.
 
 After a launch: `switches.py said switches.json arms/all-on.env server.log` (which switches does the log not show at
 work?), `server_checks.py --url ...` (does it behave), then `identity_judge.py` or `closeness_judge.py` on captures of

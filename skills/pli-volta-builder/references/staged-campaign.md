@@ -44,8 +44,8 @@ campaign showed
    starts anything on a card except through `cards.py run`. Correct in the file who goes first, the longest a test may
    take, and the heat limit.
 3. **The unit.** Write down the user's mean task from real use: tokens read cold, turns and their new tokens, tokens
-   written, tokens kept a round. Then every idea has one size: `seconds a task = (ms per round x rounds + ms per turn
-   x turns + ms per 1,000 tokens read x thousands read) / 1,000`.
+   written, tokens kept a round. Then every idea has one size:
+   `seconds a task = (ms per round x rounds + ms per turn x turns + ms per 1,000 tokens read x thousands read) / 1,000`.
 4. **One engine, one owner.** One worktree is the engine that will be launched; only the owner session merges into it.
    All builders branch from the same commit of it.
 5. **One page of common orders** (`templates/ORDERS.md`) that every builder reads first and again when told. A rule
