@@ -146,8 +146,8 @@ In this order; each step is cheap and catches what would spoil the next.
 | takes card memory | - | in while it fits the room the owner gave; beyond it the owner decides, with megabytes and seconds side by side |
 
 When the owner asks about the cutoff, that is the answer, with what the laps can show today in numbers. Others found
-the same: a loop that had asked for 3 % threw away most of its real gains, which were 1.5 to 3 %, and dropped the bar
-([2610.38329](https://arxiv.org/abs/2610.38329)).
+the same: a loop that asked for 3 % let few changes in, because most gained less (1.5 to 3 % on one kernel), and
+dropped the bar ([2610.38329](https://arxiv.org/abs/2610.38329)).
 
 **Delivering.** The builder writes `DELIVERY.json` (commit, switches, libraries with their sha256, memory, what it
 needs, what it refuses, the evidence, the promised milliseconds, doubts), runs `take_delivery.py check` and reports.

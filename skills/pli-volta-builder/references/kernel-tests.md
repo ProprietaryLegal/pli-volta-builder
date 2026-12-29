@@ -6,10 +6,10 @@ build it. The result is one folder that no builder changes, and two commands tha
     kernel_judge.py CASES.json --final                 KERNEL PASS, FAIL or INCONCLUSIVE
     speed_band.py laps --old ... --new ... --floor US  from the timing program, which replays the recorded layer with both
 
-A test that a broken kernel passes is worse than none. Of 2,638 kernels that had passed their own tests 39.5 % failed
-a stricter one: NaN and infinity in the wrong places 34 %, many or extreme inputs 24 %, other shapes 18 %, sums in
-FP16 14 % ([2608.12700](https://arxiv.org/abs/2608.12700)). In KernelBench (KB) an all-zeros kernel passed two cases
-whose tolerance was larger than the output.
+A test that a broken kernel passes is worse than none. Of 2,638 kernels that had passed their own tests 62 % failed a
+stricter one: a number where NaN or infinity belongs in 34 %, wrong answers for other values in 24 % and for another
+shape in 18 %, sums kept in FP16 in 14 % ([2608.12700](https://arxiv.org/abs/2608.12700)). In KernelBench (KB) an
+all-zeros kernel passed two cases whose tolerance was larger than the output.
 
 ## The cases
 
@@ -20,9 +20,9 @@ whose tolerance was larger than the output.
 | Drawn | numbers planted so that the changed part matters: set that part to zero in the *reference*, and the output must move far past the tolerance. Plain random numbers hide attention, routing and everything long-range | `"inputs": "drawn"` |
 | Extreme | the same inputs times -1, 3 and 0.01 (the first finds most); then NaN and both infinities among them, which must come out in the same places with the same sign | `"inputs": "special"` for the second kind |
 | Routing | real histograms; one expert with every row; empty experts; counts one past each tile (8/9, 16/17, 32/33) | one case each |
-| Same buffers, other numbers | fill the output with NaN, overwrite every input in place, replay the recorded graph. Finds an old answer given back, stale repacked weights, and a graph that recorded nothing (KB: 15 times) | `"after": "<case>"` |
+| Same buffers, other numbers | fill the output with NaN, overwrite every input in place, replay the recorded graph. Finds an old answer given back, stale repacked weights, and a graph that recorded nothing (KB: it scored 14.8, honestly 0.30) | `"after": "<case>"` |
 | Unseen | drawn from a seed that is chosen when the judge runs, and one capture that no builder gets | `"unseen": true` |
-| Repeats | twenty runs of one input, the same bits; some under other load on the card, with random delays in the blocks. A race passed 110 quiet runs and failed the first loaded one (KB) | `"repeats"` |
+| Repeats | twenty runs of one input, the same bits; some under other load on the card, with random delays in the blocks. A race passed 110 quiet runs and failed one under load (KB) | `"repeats"` |
 
 **The reference** is computed in a separate process, from the same packed weights, in higher precision, and saved:
 never a recording of the kernel under test. A kernel you trust goes through first. **The rule** is bitwise, or a
@@ -38,7 +38,7 @@ ends, stays on the processors.
 What agents and people have really handed in as a faster kernel, and what sees it. The first four and the last but two
 passed every test there was: "each one hid in inputs that only a real model produces" ([KDA's
 blog](https://nvlabs.github.io/kda/blog/2026-09-27-kda-for-kda/); the others from the HAN Lab's report,
-[2610.38329](https://arxiv.org/abs/2610.38329) and KB).
+[2607.16241](https://arxiv.org/abs/2607.16241), 2608.12700, [2610.38329](https://arxiv.org/abs/2610.38329) and KB).
 
 | It ... | Seen by |
 |---|---|
@@ -64,10 +64,10 @@ it compared scratch rows that nobody reads.
 
 ## Freeze it
 
-`kernel_judge.py freeze CASES.json --bitwise` (or `--rtol R --atol-rms A`) writes the rule and a fingerprint of every
-reference and mutant beside the list. From then on another rule, a changed file or a missing case is INCONCLUSIVE;
-cases may be added. The builder reads the folder and does not write there. That binds slips and quiet edits, not
-somebody who wants to cheat: for that there is the unseen case.
+`kernel_judge.py freeze CASES.json --bitwise` (or `--rtol R --atol-rms A`) writes the rule, what the list says of each
+case, and a fingerprint of every reference and mutant beside the list. From then on another rule, a changed line or
+file, or a missing case is INCONCLUSIVE; cases may be added. The builder reads the folder and does not write there.
+That binds slips and quiet edits, not somebody who wants to cheat: for that there is the unseen case.
 
 ## Several cards
 

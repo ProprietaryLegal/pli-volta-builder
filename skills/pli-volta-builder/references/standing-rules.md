@@ -59,8 +59,8 @@ failures themselves are told in `lessons.md`.
     and its conditions), ESTIMATE (the arithmetic shown). A configuration that was not accepted says its quality is
     not established.
 16. **A limit is what the card allows, measured,** never the kernel of today or a library's. *Why:* held against their
-    own earlier code, NVIDIA's agents called a kernel finished at 81 to 88 %; it had far to go (`kernel-building.md`,
-    "What the card allows").
+    own earlier code a kernel of NVIDIA's agents was called finished; it stood at 81 to 88 %, and somebody else's at
+    97 % (`kernel-building.md`, "What the card allows").
 17. **Compare like with like.** Old and new in one process, or launches of one day at one power limit; for quality,
     when a change moves rounding on purpose, a reference in the arm's own arithmetic or in a finer one. What counts as
     noise is the spread of the unchanged kernel or build in the same run (`scripts/speed_band.py`).

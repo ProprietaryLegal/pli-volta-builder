@@ -14,8 +14,8 @@ kernel · The numerics contract · Writing it · Testing it · Timing it · Hand
 ## Before a line is written
 
 1. **What others have comes first** (`phases/01-upstream.md`): taken in, timed here, improved. If yours is still
-   needed, start from their code and their number: agents reached 1.37 times by searching alone, 6.14 with production
-   kernels to learn from ([HAN Lab](https://github.com/mit-han-lab/mlsys2026-flashinfer-contest), one kernel).
+   needed, start from their code and their number: in 48 hours NVIDIA's agents reached 3.71 times by themselves, 6.14
+   with other people's production kernels to read (one kernel, [2610.08900](https://arxiv.org/abs/2610.08900)).
 2. **One inventory a build:** which kernel runs each part of a decode step and of a prompt piece, at which rows,
    widths and formats, and where a shape falls between two ranges.
 3. **Size it** in milliseconds a round (or a prompt piece) and in seconds a task (`scripts/timebudget_parse.py rank`).
@@ -25,9 +25,9 @@ kernel · The numerics contract · Writing it · Testing it · Timing it · Hand
    then bytes. Never add chains of small torch operations to a layer: about 50 of them cost 6.9 ms a round.
 5. **A fusion is worth the kernels it removes,** not the gaps: in a recorded graph kernels start about 0.3 us apart,
    and a profiler shows small ones 1.8 times too long. Subtract the work that moves into the fused kernel. One launch
-   is no gain by itself: 28 plain ones beat one with five barriers a layer (KB), and joined launches of ours lost by
-   the length of their text. One launch for a whole round, whose blocks stay and walk a list of steps, won only with
-   short code and every step's weights asked for a window ahead: days of work.
+   is no gain by itself: one with five barriers a layer lost to 28 plain ones, others won clearly (KB), and joined
+   launches of ours lost by the length of their text. One launch for a whole round, whose blocks stay and walk a list
+   of steps, won only with short code and every step's weights asked for a window ahead: days of work.
 6. Then write one page for the brief, by the next two sections: what the card allows, what holds the present kernel
    up, and the clock budget of the new one.
 
@@ -42,9 +42,9 @@ us to multiply. A kernel of 7.6 us stands at 71 %.
 version of yours measured, for example one that reads everything and multiplies nothing (5.9); and the kernel today
 (7.6). Each step between them has a cause that was measured.
 
-**No kernel is a limit, neither ours nor a library's.** NVIDIA's agents called a kernel finished at 81 to 88 % while
-they held it against their own earlier code; against measured rates it went on to 4.05 times the start (KDA). A time
-more than a tenth *below* the bound is a fault in the test or in the bound: `speed_band.py laps --floor` says so.
+**No kernel is a limit, neither ours nor a library's.** NVIDIA's agents held a kernel against their own earlier code
+and called it finished; against measured rates it stood at 81 to 88 %, and somebody else's at 97 % (KDA). A time more
+than a tenth *below* the bound is a fault in the test or in the bound: `speed_band.py laps --floor` says so.
 
 **When to stop:** at 95 % of what the card allows; or when the rest is explained piece by piece, each piece measured,
 and two other structures were tried and lost. Otherwise write "stopped at 84 %, the hours were over": an honest
@@ -74,15 +74,18 @@ fifty of them reached 1.77 times, without any 3.35 (42 kernels, [2606.26453](htt
    the blocks side by side and look for the stretches in which nobody reads. In a launch of 160 blocks the middle ran
    at 800 to 850 GB/s, all there is; what was lost lay at its two ends, 8 us at each (MEASURED).
 
-`probes/volta_probe.cu pipeline` does 2 and 3 on a small kernel whose limit is known: copy it from there. A probe can
-lie: compilers delete what nobody uses (read the machine code), a launch that failed looks fast (check a sum), zeros
-cost less power than numbers, and an L2 that was emptied by *writing* 16 MB makes the next kernel pay for it. Empty it
-by reading, with plain loads: what `__ldcs` reads pushes out only its like.
+`probes/volta_probe.cu pipeline` does 2 and 3 on a small kernel whose limit is known: copy it from there. On a V100
+its pass grew by 105, 211 and 406 clocks when the reads were held up by 100, 200 and 400, and not at all where there
+was more to multiply (MEASURED). A probe can lie: compilers delete what nobody uses (read the machine code), a launch
+that failed looks fast (check a sum), zeros cost less power than numbers, and an L2 that was emptied by *writing* 16
+MB makes the next kernel pay for it. Empty it by reading, with plain loads: what `__ldcs` reads pushes out only its
+like.
 
 **The clock budget** comes before the first line. For every 128 bytes of weights an SM has 18 clocks. In them it
 starts at most 72 warp instructions, at most 36 of them integer ones, and at most 9 `mma.sync`, each of which counts
-as four of the 72. List what one pass of the inner loop does: loads, decoding, multiplies, stores, barriers. A list
-that does not fit cannot read at full speed, whoever writes it.
+as four of the 72; where FP32 and integer ones take turns, about 38 in all (MEASURED). List what one pass of the inner
+loop does: loads, decoding, multiplies, stores, barriers. A list that does not fit cannot read at full speed, whoever
+writes it.
 
 **At the power limit** (reading a prompt) only work that is gone pays in full: two works side by side took as long as
 one after the other (471.5 and 471.2 us on an H200, KDA). While writing a V100 is not at its limit, and side by side
@@ -95,20 +98,21 @@ So give it hours, and give the hours a form.
 
 - **In rounds.** After hours a session carries everything it ever read and turns in circles. `rounds.py builders/NAME
   --hours 8 -- <your agent's command>` starts a fresh one for every round; each reads `BRIEF.md` and `PROGRESS.md`,
-  takes the most promising step, and writes down where the work stands. Over five kernels and 24 hours each: one
-  session that goes on by itself 3.10 times, one long session 3.38, fresh rounds 3.53 (KDA). In one session of your
-  own, do the same: write `PROGRESS.md` as if you had to forget everything now.
+  takes the most promising step, and writes down where the work stands. Over five kernels, up to 24 hours each: a
+  session that stops when it thinks it is done 3.10 times, one that is pushed on to the end 3.38, fresh rounds 3.53
+  (KDA). In one session of your own, do the same: write `PROGRESS.md` as if you had to forget everything now.
 - **No builder makes a harness.** The cases, the judge and the timing are one folder, made and frozen before
   (`kernel-tests.md`), and two commands. Else each spends a day on its own and measures against itself.
 - **No builder has a card.** It writes code; every run goes through the door (`cards.py run`), which finds a card,
   waits in line and keeps the output. Meanwhile it goes on with the next version.
 - **One shape first, then all.** Begin with the shape the server makes most (six rows, say) and bring it near the
   bound; then carry its structure to the others. On one operator that gave 1.85 times in 14 hours, all six shapes at
-  once 1.01, because each test took twice as long ([KDA's
+  once 1.01: each test took twice as long, and eight hours went into the odd shapes ([KDA's
   blog](https://nvlabs.github.io/kda/blog/2026-09-27-kda-for-kda/), one pair of runs). It is done only when all shapes
   are.
-- **Two builders on one kernel at most,** each seeing the other's wins and traps: twice the speedup of one alone; four
-  were no better ([2608.17071](https://arxiv.org/abs/2608.17071), one task).
+- **Two builders on one kernel at most,** each seeing the other's wins and traps: 1.3 to 2 times what one alone
+  reached with as many tries; four showed no steady gain over two ([2608.17071](https://arxiv.org/abs/2608.17071), one
+  task).
 - **Three steps without a gain?** The structure is used up. Write down two others, hold their bounds side by side,
   build the one least like the present.
 
