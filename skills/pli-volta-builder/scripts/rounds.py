@@ -17,7 +17,8 @@ COMMAND  begins ONE session of your agent, which reads its order from standard i
 
 It ends, and its last line says how:
   0   FINISHED      a session wrote the file STOP into PLACE: its first line is the reason
-  75  NOT FINISHED  the hours or the rounds are used up. Everything is on the disk: the same command goes on
+  75  NOT FINISHED  the hours or the rounds are used up; or a session wrote WAITS, because somebody else must do something first: its first line
+                    says what. Everything is on the disk: the same command goes on
   1   BROKEN OFF    a session ended with an error, or wrote nothing into PROGRESS.md, so that the next would begin where it began. Read why; in
                     the first round it is most often a right that COMMAND did not give
   9   REFUSED       no order, no page to go on from, or somebody is at work here already
@@ -46,7 +47,9 @@ ORDER = """This is round {number} of a longer job. You begin fresh: nothing of t
 3. Before you end, rewrite "Now" so that a stranger could go on from it: the best version and where it lies, its time and how near that is to what the card
    allows, what limits it, what still runs and where its output will be, the next step and why it comes first. Forty lines at most. Add what was decided
    to "Tried", and to the log one line with `date -u`.
-4. Is what the brief calls done reached, or its rule for stopping? Then write the file {place}/STOP with the reason in its first line. No other round begins.
+4. Is what the brief calls done reached, or its rule for stopping? Then write the file {place}/STOP with the reason in its first line. Can nothing be done
+   until somebody else has done something (the door to the cards is closed, the judge is not there yet)? Then write {place}/WAITS, in its first line for
+   what. After either no other round begins.
 
 Then end your session; the next one begins by itself. What you began ends with it, except runs at the door (`cards.py run`). Wait for nothing that has
 no end of its own. The whole job has {left} left.
@@ -58,6 +61,10 @@ class Round:
     number: int
     code: int | None      # None: its time was over and it was ended
     noted: bool           # did it write into PROGRESS.md?
+
+
+def first_line(page: Path) -> str:
+    return (page.read_text().strip() or "it does not say").splitlines()[0]
 
 
 def end(code: int, words: str) -> NoReturn:
@@ -138,7 +145,7 @@ def main(argv: list[str]) -> int:
         if not (place / name).is_file() or not (place / name).read_text().strip():
             end(REFUSED, f": {place / name} is missing or empty; it is {what} (templates/KERNEL-BRIEF.md, templates/PROGRESS.md)")
     if (place / "STOP").exists():
-        end(FINISHED, f" already: {(place / 'STOP').read_text().strip().splitlines()[0]}. To go on, change the brief and take STOP away")
+        end(FINISHED, f" already: {first_line(place / 'STOP')}. To go on, change the brief and take STOP away")
     (place / "rounds").mkdir(exist_ok=True)
     lock = (place / "rounds/LOCK").open("w")
     try:
@@ -146,6 +153,9 @@ def main(argv: list[str]) -> int:
     except BlockingIOError:
         end(REFUSED, f": another rounds.py is already at work in {place}")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))     # so that `finally` ends the session too
+    if (place / "WAITS").exists():
+        print(f"it waited for {first_line(place / 'WAITS')}; you start it again, so that is there now", flush=True)
+        (place / "WAITS").unlink()
     over, done = time.monotonic() + a.hours * 3600, 0
     while True:
         number = 1 + max((int(f.name) for f in (place / "rounds").iterdir() if f.name.isdigit()), default=0)
@@ -154,7 +164,9 @@ def main(argv: list[str]) -> int:
         rounds = f"{done} round{'s' if done > 1 else ''}"
         said = place / f"rounds/{number:03d}/said.txt"
         if (place / "STOP").exists():
-            end(FINISHED, f" after {rounds}: {((place / 'STOP').read_text().strip() or 'no reason given').splitlines()[0]}")
+            end(FINISHED, f" after {rounds}: {first_line(place / 'STOP')}")
+        if (place / "WAITS").exists():
+            end(NOT_FINISHED, f" after {rounds}: it waits for {first_line(place / 'WAITS')}. When that is there, the same command goes on")
         if r.code is None:
             end(NOT_FINISHED, f" after {rounds}: the {a.hours:g} hours are over and round {number} was ended. The same command goes on from {place / 'PROGRESS.md'}")
         if r.code != 0:

@@ -31,6 +31,8 @@ if mood == "leaves":
     Path("standing").write_text(str(subprocess.Popen(["sleep", "120"]).pid))
 page.write_text(said + f"step done: {steps + 1}\n")
 print(f"I did step {steps + 1}")
+if mood == "shut out":
+    Path("WAITS").write_text("the owner's word: the door is closed since a card error\nand more words\n")
 if mood == "works" and steps + 1 == 3:
     Path("STOP").write_text("at 96 % of what the card allows\nand more words\n")
 '''
@@ -76,6 +78,14 @@ class Rounds(unittest.TestCase):
     def test_a_round_that_leaves_nothing_behind_ends_it(self) -> None:
         self.run_it("idle", 1, "wrote nothing into PROGRESS.md", "rounds/001/said.txt")
         self.assertEqual(len(self.told()), 1)
+
+    def test_one_that_can_only_wait_is_not_asked_all_night(self) -> None:
+        out = self.run_it("shut out", 75)
+        self.assertEqual(out.splitlines()[-1], "NOT FINISHED after 1 round: it waits for the owner's word: the door is closed since a card error. When that is there, the same command goes on")
+        self.assertEqual(len(self.told()), 1)
+        self.assertIn("WAITS", self.told()[0])
+        self.run_it("works", 0, "it waited for the owner's word", "FINISHED after 2 rounds")     # who starts it again says that it is there
+        self.assertFalse((self.place / "WAITS").exists())
 
     def test_an_agent_that_fails_is_not_asked_again(self) -> None:
         self.run_it("falls", 1, "ended with code 1", "rounds/001/said.txt")
