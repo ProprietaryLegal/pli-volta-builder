@@ -8,7 +8,8 @@
         NOT SHOWN      anything else. It is no gain until it is shown; it is no loss either
       This is the judge for a kernel or a layer. It has no percentage: 0.3 % that shows itself in every lap goes in.
       --floor is the least time this card allows for the work (references/kernel-building.md, "What the card allows"). The answer then says how
-      near the new form is, and a time more than 10 % below it is INCONCLUSIVE: work was left out, the data was warm, or the launch had failed.
+      near the new form is; one lap more than 10 % below it, old or new, makes it INCONCLUSIVE: work was left out, the data was warm, or a
+      launch had failed.
 
   speed_band.py blocks --order off,on,on,off,off,on,on,off --metric round_ms=19.6,19.3,... --metric turn_ms=...
       One running server: a setting switched off and on in blocks, the same requests in each. Neighbouring blocks are pairs.
@@ -46,8 +47,8 @@ def laps(old: list[float], new: list[float], floor: float | None = None) -> Verd
     spread = max(old) - min(old)
     if spread == 0:
         return "INCONCLUSIVE", "every old lap has the very same time: the figures are rounded too far to show anything"
-    if floor and statistics.median(new) < 0.9 * floor:
-        return "INCONCLUSIVE", f"{statistics.median(new):g} is faster than the card can be ({floor:g}): look for work that was left out, data that was warm, a launch that failed"
+    if floor and min(old + new) < 0.9 * floor:
+        return "INCONCLUSIVE", f"a lap of {min(old + new):g} is faster than the card can be ({floor:g}): look for work that was left out, data that was warm, a launch that failed"
     saved = [o - n for o, n in zip(old, new)]
     word = "SHOWN FASTER" if min(saved) > spread else "SHOWN SLOWER" if max(saved) < -spread else "NOT SHOWN"
     middle = statistics.median(saved)
@@ -116,6 +117,9 @@ def self_test() -> int:
         # 4.69 MB read at 868 GB/s take 5.4 us. A kernel of 5.61 is at 5.4 / 5.61 = 96 % of that; one of 4.0 cannot have read it all.
         (laps([6.0, 6.1, 6.05], [5.6, 5.62, 5.61], 5.4), "SHOWN FASTER", "96 % of what the card allows (5.4)"),
         (laps([6.0, 6.1, 6.05], [4.0, 4.01, 4.02], 5.4), "INCONCLUSIVE", "faster than the card can be"),
+        # Two launches of five failed at once: the middle time is good, the two are not. The same for the old form: it would make every new one slower.
+        (laps([6.0, 6.1, 6.05, 6.02, 6.08], [5.6, 0.01, 5.62, 0.01, 5.61], 5.4), "INCONCLUSIVE", "a lap of 0.01 is faster than the card can be"),
+        (laps([0.02, 0.03, 0.025], [5.6, 5.62, 5.61], 5.4), "INCONCLUSIVE", "a lap of 0.02 is faster than the card can be"),
         # Pairs (off on)(on off)(off on)(on off). Round: 20.0-19.7, 20.1-19.8, 20.0-19.9, 20.2-19.9: shorter in 4 of 4, median 0.3.
         # Turn: 500-501, 502-500, 500-499, 501-503: longer in 2 of 4, which is not more than half.
         (blocks(eight, {"round": [20.0, 19.7, 19.8, 20.1, 20.0, 19.9, 19.9, 20.2], "turn": [500, 501, 500, 502, 500, 499, 503, 501]}), "ON", "round: shorter with it in 4 of 4 pairs, median saving 0.3"),
