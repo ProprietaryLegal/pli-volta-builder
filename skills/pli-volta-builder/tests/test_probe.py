@@ -54,9 +54,16 @@ class Processor(unittest.TestCase):
 
     def test_work_that_was_not_done_gives_no_figure(self) -> None:
         for what, kernel, line in (("memory", "read_rows<PLAIN>", "read, plain"), ("memory", "read_rows<PAST_L1>", "read from L2"), ("memory", "read_near", "read from L1"), ("memory", "copy_rows", "copy"),
-                                   ("tensor", "multiply_only", "tensor"), ("pipeline", "(pipeline<true, true>)", "pipeline")):
+                                   ("tensor", "multiply_only", "tensor"), ("ops", "chain<OP>", "FFMA"), ("ops", "chain<OP>", "LOP3 and FFMA in turn"), ("pipeline", "kernel", "pipeline"), ("pipeline", "(pipeline<true, true>)", "pipeline")):
+            with self.subTest(kernel, line=line):
+                said = self.run_it(what, 1, SPOIL=f"twice {kernel}")
+                self.assertIn(f"INCONCLUSIVE  {line}: the launch did not do the work", said)
+                self.assertNotRegex(said, rf"(?m)^\w+ +{line} .*\d MHz")          # and no figure beside it
+
+    def test_a_launch_that_the_card_refused_ends_it(self) -> None:
+        for what, kernel in (("launch", "nothing"), ("ops", "chain<OP>"), ("memory", "copy_rows")):
             with self.subTest(kernel):
-                self.assertIn(f"INCONCLUSIVE  {line}: the launch did not do the work", self.run_it(what, 1, SPOIL=f"twice {kernel}"))
+                self.assertRegex(self.run_it(what, 1, SPOIL=f"refused {kernel}"), r"cudaGetLastError\(\): ")
 
     def test_an_address_outside_a_buffer_is_found(self) -> None:
         self.assertIn("heap-buffer-overflow", self.run_it("memory", 1, SPOIL="beyond copy_rows"))

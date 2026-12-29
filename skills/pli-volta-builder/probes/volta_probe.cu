@@ -11,11 +11,12 @@
 //              pattern for a kernel of yours (references/kernel-building.md, "What holds it up")
 //   all        these five
 //
-// Before a figure is taken its launch proves that it did the work: a sum known beforehand must come out. If it does not, the line says INCONCLUSIVE and
-// the program ends with 1. Write the power limit beside the figures (nvidia-smi --query-gpu=power.limit --format=csv); the program cannot see it.
+// Each figure stands beside a proof that its launches did their work: a sum known beforehand came out; every warp of `ops` came to the same numbers;
+// every block of `pipeline` came to its end. Else the line says INCONCLUSIVE and the program ends with 1. A launch that the card refuses ends it at once.
+// Write the power limit beside the figures (nvidia-smi --query-gpu=power.limit --format=csv); the program cannot see it.
 //
-// State: compiled with nvcc 12.4 for sm_70, the machine code looked at, every loop run on a processor (tests/test_probe.py). It has NOT YET RUN ON A
-// CARD. Hold its first figures against the measured ones in references/volta-facts.md, "What the card gives", before you believe it.
+// State: run on a V100-SXM2-32GB on 29 December 2026; its figures are in references/volta-facts.md, "What the card gives". Hold yours against them. The
+// proofs of `ops` and `pipeline` are younger than that run; the kernels are the same to the byte. tests/test_probe.py runs every loop on a processor.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -56,7 +57,7 @@ template <class T> struct OnCard {          // memory on the card with one owner
   OnCard(const OnCard&) = delete;
   void zero() { DO(cudaMemsetAsync(p, 0, n * sizeof(T), stream)); }
   void set(const std::vector<T>& v) { DO(cudaMemcpyAsync(p, v.data(), n * sizeof(T), cudaMemcpyHostToDevice, stream)); DO(cudaStreamSynchronize(stream)); }
-  std::vector<T> get() const { std::vector<T> v(n); DO(cudaMemcpyAsync(v.data(), p, n * sizeof(T), cudaMemcpyDeviceToHost, stream)); DO(cudaStreamSynchronize(stream)); return v; }
+  std::vector<T> get() const { DO(cudaGetLastError()); std::vector<T> v(n); DO(cudaMemcpyAsync(v.data(), p, n * sizeof(T), cudaMemcpyDeviceToHost, stream)); DO(cudaStreamSynchronize(stream)); return v; }
 };
 
 // ---- time, and the clock that was held -------------------------------------------------------------------------------------------------------------
@@ -82,6 +83,7 @@ template <class Work> static Took timed(Work work) {
   DO(cudaEventRecord(end, stream));
   LAUNCH(card.multiProcessorCount, 1, read_clocks, after.p);
   DO(cudaStreamSynchronize(stream));
+  DO(cudaGetLastError());                    // a launch that was refused took no time at all
   float ms;
   DO(cudaEventElapsedTime(&ms, begin, end));
   std::vector<double> clocks;
@@ -92,7 +94,7 @@ template <class Work> static Took timed(Work work) {
   return {ms * 1e-3, clocks[clocks.size() / 2] / (ms * 1e3)};
 }
 
-struct Lap { double us, mhz, spread; double clocks() const { return us * mhz; } };     // one launch: the middle one of five laps; spread in %
+struct Lap { double us, mhz, spread; unsigned launches; double clocks() const { return us * mhz; } };     // one launch: the middle one of five laps; spread in %; how many it took in all
 
 template <class Launch> static Lap laps(Launch launch) {
   timed(launch);                             // a program's first launch loads it
@@ -100,7 +102,7 @@ template <class Launch> static Lap laps(Launch launch) {
   std::vector<Took> t(5);
   for (Took& x : t) x = timed([&] { for (int i = 0; i < k; ++i) launch(); });
   std::sort(t.begin(), t.end(), [](const Took& a, const Took& b) { return a.s < b.s; });
-  return {t[2].s * 1e6 / k, t[2].mhz, 100 * (t[4].s - t[0].s) / t[2].s};
+  return {t[2].s * 1e6 / k, t[2].mhz, 100 * (t[4].s - t[0].s) / t[2].s, 2u + 5 * k};
 }
 
 // ---- memory ----------------------------------------------------------------------------------------------------------------------------------------
@@ -158,8 +160,8 @@ static void memory() {
   LAUNCH(blocks * rows, threads, fill, data.p);
   auto one = [&](const char* what, double bytes, unsigned want, auto launch) {
     sum.zero();
-    launch();
-    if (proven(sum.get()[0] == want, what)) say_bytes(what, bytes, laps(launch));
+    const Lap l = laps(launch);
+    if (proven(sum.get()[0] == l.launches * want, what)) say_bytes(what, bytes, l);
   };
   one("read, plain", 16. * n, sum_of(4 * n), [&] { LAUNCH(blocks, threads, read_rows<PLAIN>, data.p, rows, 1, sum.p); });
   one("read, evict-first", 16. * n, sum_of(4 * n), [&] { LAUNCH(blocks, threads, read_rows<EVICT_FIRST>, data.p, rows, 1, sum.p); });
@@ -269,8 +271,17 @@ template <int OP> __global__ void chain(const unsigned* in, unsigned rounds, uns
 
 template <int OP> static void op(const char* name, unsigned* in, OnCard<unsigned>& out) {
   const unsigned sms = card.multiProcessorCount, rounds = size.chains;
-  const Lap alone = laps([&] { LAUNCH(sms, 32, chain<OP>, in, rounds, out.p); });
-  const Lap full = laps([&] { LAUNCH(2 * sms, 1024, chain<OP>, in, rounds / 4, out.p); });
+  auto measured = [&](unsigned threads, auto launch) {       // every warp has the same 32 inputs and must come to the same 32 results; where nothing ran a zero is left
+    out.zero();
+    const Lap l = laps(launch);
+    const std::vector<unsigned> v = out.get();
+    bool same = true;
+    for (unsigned t = 0; t < threads; ++t) same &= v[t] && v[t] == v[t % 32];
+    return proven(same, name) ? l : Lap{};
+  };
+  const Lap alone = measured(32 * sms, [&] { LAUNCH(sms, 32, chain<OP>, in, rounds, out.p); });
+  const Lap full = measured(2048 * sms, [&] { LAUNCH(2 * sms, 1024, chain<OP>, in, rounds / 4, out.p); });
+  if (!alone.launches || !full.launches) return;
   const double each = alone.clocks() / (double(rounds) * CHAIN);
   printf("ops       %-22s one warp: %5.2f clocks each%s   64 warps: %5.1f results an SM and clock   %4.0f MHz\n", name, each, OP == LOP3_FFMA ? " (two chains)" : "             ",
          64. * 32 * (rounds / 4) * CHAIN / full.clocks(), full.mhz);
@@ -366,30 +377,36 @@ static void pipelines() {
   OnCard<float> out(size_t(most) * BLOCK);
   OnCard<Count> clocks(most);
   LAUNCH(data.n / 256, 256, fill, data.p);
+  bool whole = true;                         // has every launch done its work?
   auto a_pass = [&](auto kernel, unsigned blocks, unsigned multiplies, HeldUp h) {             // clocks a pass: the middle block of the middle launch of five
     std::vector<double> five;
     for (int i = 0; i < 6; ++i) {
+      sum.zero(); out.zero(); clocks.zero();
       LAUNCH(blocks, BLOCK, kernel, data.p, passes, multiplies, h, sum.p, out.p, clocks.p);
       std::vector<Count> c = clocks.get();
-      std::nth_element(c.begin(), c.begin() + blocks / 2, c.begin() + blocks);
+      c.resize(blocks);
+      whole &= *std::min_element(c.begin(), c.end()) > 0;                                      // every block came to its end,
+      whole &= sum.get()[0] == (kernel == pipeline<false, true> ? 0 : sum_of(Count(4) * blocks * passes * TILE));       // read what it had to read,
+      const std::vector<float> o = out.get();
+      if (kernel == pipeline<true, true>) for (unsigned t = 0; t < blocks * BLOCK; ++t) whole &= t % BLOCK < READERS || o[t] > 0;       // and multiplied it
+      std::nth_element(c.begin(), c.begin() + blocks / 2, c.end());
       if (i) five.push_back(double(c[blocks / 2]) / passes);
     }
     std::sort(five.begin(), five.end());
     return five[2];
   };
-  sum.zero();
-  LAUNCH(most, BLOCK, (pipeline<true, true>), data.p, passes, 8, HeldUp{}, sum.p, out.p, clocks.p);
-  if (!proven(sum.get()[0] == sum_of(4 * data.n), "pipeline")) return;
 
   // One block an SM: memory is not full, and what limits is known beforehand: the wait for memory with 4 multiplies a pass, the multiply with 128.
   for (unsigned multiplies : {4u, 128u}) {
     const double read = a_pass(pipeline<true, false>, sms, multiplies, {}), mul = a_pass(pipeline<false, true>, sms, multiplies, {}), both = a_pass(pipeline<true, true>, sms, multiplies, {});
+    if (!proven(whole, "pipeline")) return;
     printf("pipeline  %3u multiplies a pass: reads only %5.0f clocks a pass, multiplies only %5.0f, both %5.0f: %s\n", multiplies, read, mul, both,
            both < std::max(read, mul) + 0.25 * std::min(read, mul) ? "side by side" : both > std::max(read, mul) + 0.75 * std::min(read, mul) ? "one after the other" : "partly side by side");
     double grown[2][3];
     const unsigned stall[3] = {100, 200, 400};
     for (int stage = 0; stage < 2; ++stage) {
       for (int i = 0; i < 3; ++i) grown[stage][i] = a_pass(pipeline<true, true>, sms, multiplies, stage ? HeldUp{0, stall[i]} : HeldUp{stall[i], 0}) - both;
+      if (!proven(whole, "pipeline")) return;
       printf("pipeline      %-11s held up by 100, 200, 400 clocks: the pass grows by %4.0f, %4.0f, %4.0f: %s\n", stage ? "multiplying" : "reading", grown[stage][0], grown[stage][1], grown[stage][2],
              grown[stage][0] > 75 ? "it is what the kernel waits for" : "it has time to spare");
     }
@@ -397,9 +414,11 @@ static void pipelines() {
     proven((grown[0][0] > 75) == reads_limit && (grown[1][0] > 75) == !reads_limit, "pipeline", "what limits is known here, and the method says something else. Find out why before you use it on this card");
   }
 
-  // The whole card with both works at once: at the power limit this is what a kernel with as much of the one as of the other can reach.
+  // The whole card with as much of the one work as of the other: 144 FLOP a byte, where both would end together. No ceiling: a better form gets more of both.
   const unsigned multiplies = 12;
+  sum.zero();
   const Lap l = laps([&] { LAUNCH(most, BLOCK, (pipeline<true, true>), data.p, passes, multiplies, HeldUp{}, sum.p, out.p, clocks.p); });
+  if (!proven(sum.get()[0] == l.launches * sum_of(4 * data.n), "pipeline")) return;
   printf("pipeline  both on the whole card: %.0f GB/s and %.1f TFLOPS at once, %.0f MHz\n", 16. * data.n / l.us * 1e-3, 2. * 1024 * 6 * multiplies * passes * most / l.us * 1e-6, l.mhz);
 }
 

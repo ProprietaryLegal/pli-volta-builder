@@ -6,7 +6,7 @@
 // (450 clocks, or what the variable READ_CLOCKS says), a multiply (24) and a look at the clock (2) take time.
 //
 // The variable SPOIL breaks one kernel on purpose: "twice KERNEL" lets thread 5 do thread 4's work, so that its own is not done; "beyond KERNEL" lets
-// the last block take itself for the one behind it.
+// the last block take itself for the one behind it; "refused KERNEL" is a launch that does not begin, of which only cudaGetLastError tells.
 #pragma once
 #include <barrier>
 #include <cstdlib>
@@ -15,6 +15,7 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #define SIZE {size_t(1) << 22, 8, 50, 8, 4e-5}
@@ -35,7 +36,7 @@ struct On { unsigned x; };
 inline On gridDim, blockDim;
 inline thread_local On blockIdx, threadIdx;
 
-enum cudaError_t { cudaSuccess };
+enum cudaError_t { cudaSuccess, cudaErrorInvalidValue };
 enum cudaMemcpyKind { cudaMemcpyHostToDevice, cudaMemcpyDeviceToHost };
 enum cudaStreamCaptureMode { cudaStreamCaptureModeThreadLocal };
 using cudaStream_t = int;
@@ -51,6 +52,7 @@ inline const std::string SPOIL = getenv("SPOIL") ? getenv("SPOIL") : "";
 inline double now = 0;                             // seconds
 inline thread_local unsigned long long clocks = 0; // of this thread since its launch began
 inline cudaGraph_t recording = nullptr;
+inline cudaError_t last_error = cudaSuccess;
 struct Meet { void operator()() noexcept; };
 inline std::barrier<Meet>* meeting = nullptr;      // of the block that runs, if its threads meet
 inline std::vector<unsigned long long> at;         // every thread's clocks when it comes to the barrier
@@ -58,6 +60,7 @@ inline unsigned long long latest = 0;
 inline void Meet::operator()() noexcept { latest = 0; for (auto c : at) latest = std::max(latest, c); }
 
 template <class Kernel, class... Given> void launch(unsigned blocks, unsigned threads, const char* name, Kernel kernel, Given... given) {
+  if (SPOIL == std::string("refused ") + name) { last_error = cudaErrorInvalidValue; return; }
   auto run = [=] {
     const bool meets = strstr(name, "pipeline") || !strcmp(name, "kernel");
     gridDim.x = blocks;
@@ -98,7 +101,8 @@ inline void multiply_equal(float (&d)[8], const unsigned (&a)[2], const unsigned
   for (float& x : d) x += 4 * half_to_float(a[0] & 0xffff) * half_to_float(b[0] & 0xffff);
 }
 
-inline const char* cudaGetErrorString(cudaError_t) { return "?"; }
+inline const char* cudaGetErrorString(cudaError_t e) { return e ? "invalid argument" : "no error"; }
+inline cudaError_t cudaGetLastError() { return std::exchange(on_cpu::last_error, cudaSuccess); }
 template <class T> cudaError_t cudaMalloc(T** p, size_t n) { *p = static_cast<T*>(malloc(n)); return cudaSuccess; }
 inline cudaError_t cudaFree(void* p) { free(p); return cudaSuccess; }
 inline cudaError_t cudaMemsetAsync(void* p, int v, size_t n, cudaStream_t) { memset(p, v, n); return cudaSuccess; }
