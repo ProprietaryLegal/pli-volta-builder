@@ -23,30 +23,32 @@ neither is the kernel of today.
 
 | What | Figure | Label, conditions |
 |---|---|---|
-| Read from memory | **868 GB/s**, 114 W while it lasts | MEASURED: one V100-SXM2-32GB, 190 W, ECC on, memory 877.5 MHz, 15 runs. UPSTREAM 879 on a 16 GB card ([v100-skinny](https://github.com/dnv2003/v100-skinny)) |
-| Copy, both ways counted | 819 GB/s, 132 W | MEASURED, same card; UPSTREAM 822 |
+| Read from memory | **868 GB/s**, 114 W while it lasts | MEASURED: one V100-SXM2-32GB, 190 W, ECC on, memory 877.5 MHz, 15 runs; the probe 876. UPSTREAM 879 on a 16 GB card ([v100-skinny](https://github.com/dnv2003/v100-skinny)) |
+| Copy, both ways counted | 819 GB/s, 132 W | MEASURED, same card; the probe's plain loop 774. UPSTREAM 822 |
 | Both with the memory clock raised to 1,053 MHz | 1,039 and 977 GB/s | MEASURED, same card ([v100-memory-clock](https://github.com/ProprietaryLegal/v100-memory-clock)); one other card failed at it, and clocks are the owner's |
 | Reads from scattered places | 391 to 413 GB/s | UPSTREAM, [Martineau 2019](https://research-information.bris.ac.uk/ws/portalfiles/portal/238461898/Final_Copy_2019_06_25_Martineau_M_PhD.pdf) |
-| L2; L1 and shared memory of one SM | 2,321 GB/s; 161 and 168 GB/s | UPSTREAM, [Jia et al. 2018](https://arxiv.org/abs/1804.06826) |
-| FP16 tensor cores | 125 TFLOPS at 1,530 MHz | PUBLISHED. MEASURED: at a limit of 190 W the card held 900 MHz through 15 minutes of FP16 products, so about 74 (ESTIMATE) |
+| L2; L1 of all SMs | 2,355; 13,340 GB/s | MEASURED, the probe. UPSTREAM 2,321; 161 an SM, shared memory 168 ([Jia et al. 2018](https://arxiv.org/abs/1804.06826)) |
+| FP16 tensor cores | 125 TFLOPS at 1,530 MHz; **91** in the tenth second at 185 W | PUBLISHED; MEASURED, the probe: 1,147 MHz, and 97 % of what the cores can do at that clock. A card at 190 W with the memory at 1,053 MHz held 900 MHz (median) through 15 minutes, so about 74 (ESTIMATE) |
 
-The same for **one SM in one clock** at 1,530 MHz (ESTIMATE from these): 7.1 bytes from memory (8.5 at the raised
-clock), 19 from L2, 105 from L1, 110 from shared memory; 512 FP16 multiply-adds in the tensor cores; four warp
-instructions started, of which two can go to the 64 FP32 lanes and two to the 64 integer lanes.
+*The probe* is `probes/volta_probe.cu` on one V100-SXM2-32GB: 185 W, ECC on, memory 877 MHz, CUDA 12.8, one run of 38
+seconds on 29 December 2026. Run it on **your own card**, write its figures into the build's `AGENTS.md` with power
+limit and memory clock, and hold your kernels against those.
 
-**Where the multiply takes over.** 125 TFLOPS / 868 GB/s = 144 FLOP a byte. A weight times M rows is 2M FLOP, so with
-4-bit weights the bytes are the limit up to about 36 rows (40 with NVFP4's scales), with FP16 up to 144; at 900 MHz 40
-% fewer. Writing (1 to a few dozen rows) is therefore short of bytes and hardly feels the power limit; reading a
-prompt (thousands of rows) is short of arithmetic and lives at it. MEASURED on twelve cards, 150 to 200 W, clock
-capped at 1,477 MHz, one run: reading +13.7 %, writing within 2 %. Decoding has a price too: every 128 bytes of
-weights give an SM 18 clocks, in which it starts at most 72 warp instructions, at most 36 of them integer ones, and at
-most 9 `mma.sync` (each four of the 72). A decoder that needs more than about 9 results for a 4-bit code is short of
-arithmetic even at one row. Unpacking NVFP4 with its scales takes 11 to 11.5 of the 36 integer ones (MEASURED): for
-one layer 4 us of arithmetic beside 12 of memory, not the narrow place.
+**One SM in one clock** (MEASURED, the probe): 7.2 to 7.6 bytes from memory (8.5 at the raised clock, ESTIMATE), 22
+from L2, 123 from L1; 498 of the 512 FP16 multiply-adds. Of FP32 or of integer work alone it gives 61 to 64 results,
+two warp instructions. The two have lanes of their own, so four could start; but taken in turn, three registers each,
+they came to 68 results together, not 128. Why is not known: do not plan with both at full speed.
 
-**Your own card:** `probes/volta_probe.cu` measures these ceilings (compiled for sm_70, not yet run on a card: hold
-its first figures against this table). Write the figures into the build's `AGENTS.md` with power limit and memory
-clock.
+**Where the multiply takes over.** 125 TFLOPS / 868 GB/s = 144 FLOP a byte; at 185 W, with 91 TFLOPS, 105. A weight
+times M rows is 2M FLOP, so with 4-bit weights the bytes are the limit up to about 36 rows, at 185 W 26 (with NVFP4's
+scales 40 and 30), with FP16 up to 144 and 105. A small kernel with as much of the one work as of the other reached
+327 GB/s and 47 TFLOPS at once (MEASURED, the probe; no ceiling, a better form gets more of both). Writing (1 to a few
+dozen rows) is therefore short of bytes and hardly feels the power limit; reading a prompt (thousands of rows) is
+short of arithmetic and lives at it. MEASURED on twelve cards, 150 to 200 W, clock capped at 1,477 MHz, one run:
+reading +13.7 %, writing within 2 %. Decoding has a price too (the clock budget in `kernel-building.md`): a decoder
+that needs more than about 5 results for a 4-bit code is short of arithmetic even at one row. Unpacking NVFP4 with its
+scales takes 11 to 11.5 of the 36 integer instructions that 128 bytes of weights leave time for (MEASURED): for one
+layer 4 us of arithmetic beside 12 of memory, not the narrow place.
 
 ## How memory answers
 
@@ -83,8 +85,8 @@ UPSTREAM, Jia et al., one V100 PCIe, no load; the clocks until the next instruct
 
 | Clocks | What |
 |---|---|
-| 4 | integer add, logic, shift, select, FP32 add and multiply-add |
-| 5; 6; 8 | IMAD; two FP16 values at once; FP64 |
+| 4 | integer add, logic, shift, select, FP32 add and multiply-add; IMAD (theirs 5). MEASURED, the probe: 4.1 for each |
+| 6; 8 | two FP16 values at once (MEASURED 6.0); FP64 |
 | about 14 | approximations of 1/x, square root, exponent (MUFU); a real division or square root 60 to 130 (Martineau) |
 | 19; 28 | a load from shared memory; from L1 |
 | about 190; 375; 1,030 | from L2; from memory; from memory when the page's address must be looked up too |
@@ -131,6 +133,7 @@ row says otherwise. One set of programs on one engine: expect the direction on y
 |---|---|
 | Small kernels launched one after another from the host | 2.1 to 2.2 us apart; 5.4 to 6.0 while anything waits in a second stream; 37 to 42 while other processes load weights over the same host link |
 | The same in a recorded graph | 0.3 us apart, about 3 us for a small node; 8 to 12 under that load |
+| Empty launches in a row (the probe) | 3.1 us each from the host, 0.9 in a recorded graph |
 | An empty launch put between two launches of a layer | 4.7 to 5.3 us; repeated and warm 1.95 |
 | In a recorded graph, one chain that parts into two side by side and joins again | gaps of 3.5 and 3.3 us in the main chain, about 6 us a layer; 0.3 to 0.6 between launches of one chain |
 | First launch of a kernel in a process, behind a launch of 1.5 s | done after 1,500 ms; once known, 0.5 ms |
@@ -161,10 +164,10 @@ for another card, never a program.
   launcher should refuse to start while a bridge redirects. A reboot can restore it unless a kernel parameter disables
   it.
 - **Copies can put words in the wrong place, silently.** MEASURED on the twelve-card host: direct copies between cards
-  behind two PCIe root ports lost about 1 % of the words with no error; some of them had landed exactly 65,536 bytes
-  too far. One copy command for each 64 KiB passed 31 billion words (5.1 to 5.6 GB/s against 6.5 in one piece).
-  `NCCL_P2P_LEVEL=PXB` keeps NCCL's direct copies inside a switch and avoided it. An event behind the copy does not
-  notice.
+  behind two PCIe root ports lost, in one direction, about 1 % of the words with no error; some of them had landed
+  exactly 65,536 bytes too far. One copy command for each 64 KiB passed 31 billion words (5.1 to 5.6 GB/s against 6.5
+  in one piece). `NCCL_P2P_LEVEL=PXB` keeps NCCL's direct copies inside a switch and avoided it. An event behind the
+  copy does not notice.
 - So before the first boot of a layout, probe every hand-off pair of cards in both directions at the sizes the engine
   uses, and compare the whole message, not only its arrival.
 
@@ -196,4 +199,5 @@ for another card, never a program.
 
 Sources: [CUDA GPUs compute capability list](https://developer.nvidia.com/cuda-gpus), each card's datasheet, the PTX
 ISA's per-instruction target requirements. The probe builds for all three (`-arch=sm_60`, `sm_75`); without tensor
-cores it leaves out what needs them.
+cores it leaves out what needs them. On an RTX 3090 `tensor` and `pipeline` say INCONCLUSIVE: `m8n8k4` is no form of
+that card.

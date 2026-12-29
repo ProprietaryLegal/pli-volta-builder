@@ -14,19 +14,21 @@ month. What needs newer cards or a hundred agents stayed out.
 
 - **The limit comes first** (`references/kernel-building.md`, rewritten): the least time a card could need, worked out
   from measured ceilings before the first line of code. `speed_band.py laps --floor` says how near a kernel is to it
-  and calls a time below it INCONCLUSIVE. With it: how to find what holds a kernel up (leave parts out, hold one up on
-  purpose), a budget of clocks, and a rule for stopping: 95 % of the limit, or each missing part explained and
-  measured.
+  and calls a single lap clearly below it, old or new, INCONCLUSIVE. With it: how to find what holds a kernel
+  up (leave parts out, hold one up on purpose), a budget of clocks, and a rule for stopping: 95 % of the limit, or
+  each missing part explained and measured.
 - **The judge is made and frozen before the kernel** (`references/kernel-tests.md`). `kernel_judge.py freeze` writes
-  down the rule and a fingerprint of every reference. New kinds of cases: inputs overwritten in the same buffers,
-  inputs that the writer never had, NaN and infinity in their places. A right answer to the question before is called
-  what it is. `--final` asks for all of them. Your lists of cases from before work as they did.
-- **`rounds.py`: a long job in fresh sessions.** Each begins when the last has ended, reads the order and the page that
-  says where the work stands, and does one step. It ends when the job is done, when the hours are over, when a session
-  wrote nothing down, or when it can only wait for somebody. `campaign.py builder` puts that page (`PROGRESS.md`) into
-  every builder's folder.
-- **`probes/volta_probe.cu`** measures what your own card gives. It is compiled for the V100 and has not run on one
-  yet: hold its first figures against the table in `references/volta-facts.md`.
+  down the rule, what the list says of each case, and a fingerprint of every reference and mutant. New kinds of cases:
+  inputs overwritten in the same buffers, inputs that the writer never had, NaN and infinity in their places. A right
+  answer to the question before is called what it is. `--final` asks for all of them. Your lists of cases from before
+  work as they did.
+- **`rounds.py`: a long job in fresh sessions.** Each begins when the last has ended, reads the order and the page
+  that says where the work stands, and does one step. It ends when the job is done, when the hours are over, when a
+  session wrote nothing down, or when it can only wait for somebody. What a session has started ends with it, but for
+  its runs at the door to the cards. `campaign.py builder` puts that page (`PROGRESS.md`) into every builder's folder.
+- **`probes/volta_probe.cu`** measures what your own card gives, in under a minute: reads, caches, tensor cores,
+  single instructions, empty launches, and what a small kernel waits for. The figures of the V100 it ran on are in
+  `references/volta-facts.md`.
 - **How a V100's memory answers** (`references/volta-facts.md`): 830 GB/s for loops that ask for whole lines of 128
   bytes, 520 to 760 for those that ask for halves; in which order loads come back; what `prefetch` does not do; what a
   written result costs once more; how one block leaves a word for another so that no old number is read; what an
@@ -40,14 +42,17 @@ month. What needs newer cards or a hundred agents stayed out.
 
 - The campaign by a quarter, the rules by more than a quarter, the lessons by half, the README by a fifth. What had
   cost us something is still told once; what another page says as well went out.
-- One page where there were two: `references/hill-climb-loop.md` is part of `references/phases/06-optimization-loop.md`,
-  and `references/phases/07-kernels.md` part of `references/kernel-building.md`. If a page of your build names one of
-  the old ones, change the line.
+- One page where there were two: `references/hill-climb-loop.md` is part of
+  `references/phases/06-optimization-loop.md`, and `references/phases/07-kernels.md` part of
+  `references/kernel-building.md`. If a page of your build names one of the old ones, change the line.
 - The kernel brief has lines that stay and fields for about 400 words of yours: its writer reads it again in every
   round.
 
 **Repaired**
 
+- `cards.py run`: an agent's tool whose time is over ends everything below the command it started, and that struck the
+  program on the card in the middle of its work. Now it reaches only the door, which first lets the cards finish what
+  they hold. A closed terminal ends nothing.
 - `references/upstream-sources.md`: the line that brings somebody's pull request to your disk showed none of its
   commits, for it compared upstream's main with itself. The two git lines of that page run in a test now.
 - `boundary_check.py` took the `.git` file of a worktree for a page of the tree.

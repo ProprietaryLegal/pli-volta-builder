@@ -190,7 +190,7 @@ on after a program's own mistake on healthy cards. It writes no password, card i
   compared it with another order.
 - **The tools** are general versions of the scripts we used, tested without a card (stand-ins for `nvidia-smi`, the
   kernel's log and the server). In this general form they have not carried a campaign yet: start with one small test
-  through `cards.py`. `probes/volta_probe.cu` is compiled for the V100 and has not run on one.
+  through `cards.py`. `probes/volta_probe.cu` has run on one V100.
 - **Not covered:** training; image or speech models; kernels for cards newer than Volta (the method carries over, the
   numbers do not); Windows. AMD and other makers' cards: the campaign and its judges only, the door reads `nvidia-smi`.
 - It does not know your engine. The script that starts your server is yours; the templates show the form.
