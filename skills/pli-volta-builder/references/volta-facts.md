@@ -5,8 +5,8 @@ measured number, true for the conditions it states), MEASURED (by PLI Labs, cond
 shown). Check a line again before a decision rests on it, and add what you verify to your build's `AGENTS.md`, section
 0, with the date.
 
-**Contents:** The card · What the card gives · What an instruction costs · What sm_70 can and cannot do · What a
-launch, a load and a wait cost · Many cards · Serving traps · Neighbours
+**Contents:** The card · What the card gives · How memory answers · What an instruction costs · What sm_70 can and
+cannot do · What a launch, a load and a wait cost · Many cards · Serving traps · Neighbours
 
 ## The card
 
@@ -41,11 +41,38 @@ prompt (thousands of rows) is short of arithmetic and lives at it. MEASURED on t
 capped at 1,477 MHz, one run: reading +13.7 %, writing within 2 %. Decoding has a price too: every 128 bytes of
 weights give an SM 18 clocks, in which it starts at most 72 warp instructions, at most 36 of them integer ones, and at
 most 9 `mma.sync` (each four of the 72). A decoder that needs more than about 9 results for a 4-bit code is short of
-arithmetic even at one row.
+arithmetic even at one row. Unpacking NVFP4 with its scales takes 11 to 11.5 of the 36 integer ones (MEASURED): for
+one layer 4 us of arithmetic beside 12 of memory, not the narrow place.
 
 **Your own card:** `probes/volta_probe.cu` measures these ceilings (compiled for sm_70, not yet run on a card: hold
 its first figures against this table). Write the figures into the build's `AGENTS.md` with power limit and memory
 clock.
+
+## How memory answers
+
+MEASURED in December 2026 by PLI Labs' kernel builders with small programs, one V100-SXM2 at a time, 185 W, memory
+877.5 MHz.
+
+- **Ask for whole lines.** A loop whose loads each ask for all 128 bytes of a line gets 830 GB/s; one that asks for
+  the halves of a line at different times 520 to 760, for quarters as little as 190. One loop lost 40 % by that alone.
+- **What others wait for is asked for before the weights.** The loads of an SM come back in the order in which they
+  were asked for, over all its warps: one that L2 answers in 220 to 250 clocks waited 1,000 to 4,000 behind weights
+  that the other block of the SM had asked for. With 5 to 10 MB asked for in one go every small load behind them
+  waited 6 to 12 us. So first the next task's number and the next inputs, then the weights, and of these about 1 MB on
+  its way in the whole card; more than 2.5 MB gains nothing and makes everybody wait. Stores and fences do not wait.
+- **What all SMs read at the same moment lies 256 bytes apart,** not side by side, and not 512. L2 has 64 slices, and
+  each gives one 32-byte sector a clock: the same 1,920 bytes took all SMs 1,336 clocks side by side, 305 laid 256
+  bytes apart. (The six bits of a slice's number are the parities of the address bits {8,12,14}, {11,13,15},
+  {10,12,16,17}, {11,13,18}, {12,13,16,19} and {12,16,20}; bit 9 is in none.)
+- **`prefetch` brings nothing once many blocks ask:** 6,277 clocks with it, 6,065 without, 1,308 after real loads. A
+  load of 4 bytes in every 64 does bring the lines.
+- **Results that lie in L2 cost once more** when weights push them out: 8.6 MB of weights took 11,600 clocks, 14,100
+  behind 512 KB of written results, 16,400 behind 2 MB. Weights read with `__ldcs` are the first to go and leave the
+  results where they are: 11,500 and 12,300. (So they do not empty L2 in a test either: use plain loads for that.)
+- **A fence for the whole system (`membar.sys`) by one thread, never by all:** by every thread of a small launch 75
+  us, by one a block 18, by one in six blocks 4.5; the launch without it took 2.9.
+- A word from block to block takes 365 clocks. Whoever waits for one in the card's own memory reads it with
+  `ld.relaxed.gpu`: `__ldcv` can give what an earlier kernel left in L1.
 
 ## What an instruction costs
 
@@ -59,12 +86,16 @@ UPSTREAM, Jia et al., one V100 PCIe, no load; the clocks until the next instruct
 | 19; 28 | a load from shared memory; from L1 |
 | about 190; 375; 1,030 | from L2; from memory; from memory when the page's address must be looked up too |
 
-- One `mma.sync.m8n8k4` of a warp is 1,024 multiply-adds: two clocks of an SM. FP32 sums take four HMMA steps, FP16
-  sums two, and are no slower for it (54 clocks against 64 for 16 x 16 x 16 on a Titan V, UPSTREAM). The sums inside
-  are cut off, not rounded ([Fasi et al. 2020](https://eprints.maths.manchester.ac.uk/2774/1/fhmp20.pdf)), so their
-  order decides the last bits.
+- One `mma.sync.m8n8k4` of a warp is 1,024 multiply-adds: two clocks of an SM. A scheduler starts one every 8.2
+  clocks, an integer or two-FP16 instruction every 2 (MEASURED). FP32 sums take four HMMA steps, FP16 sums two, and
+  are no slower for it (54 clocks against 64 for 16 x 16 x 16 on a Titan V, UPSTREAM). The sums inside are cut off,
+  not rounded ([Fasi et al. 2020](https://eprints.maths.manchester.ac.uk/2774/1/fhmp20.pdf)), so their order decides
+  the last bits.
 - Warps whose numbers are equal modulo 4 share a scheduler: do not give all the work to warps 0, 4 and 8.
-- An instruction takes 16 bytes. About 12 KB of a hot loop fit into a scheduler's own cache, 128 KB into the SM's.
+- **Program text.** An instruction takes 16 bytes. A scheduler keeps 768 of them (12 KB); from the SM's 128 KB behind
+  it each costs 3.6 clocks, from beyond that 7 (MEASURED). So the hot loop stays under 12 KB, and all programs of a
+  layer together under 128: above that every launch fetches its text again, about 0.14 us a layer for every KB
+  (MEASURED).
 - Three fresh operands from registers of one parity cost a clock more.
 
 ## What sm_70 can and cannot do
@@ -74,9 +105,9 @@ UPSTREAM, Jia et al., one V100 PCIe, no load; the clocks until the next instruct
   INT8 multiply, no TMA, `wgmma`, `mbarrier`, no pinning of L2. Kernels for Ampere or Hopper need a rewrite, not a
   port.
 - What it has and plans forget: loads that evict themselves first (`__ldcs`, PTX `ld.cs`, `.L1::evict_first`,
-  `.L1::no_allocate`) and `prefetch.global.L2`; `dp4a` and `dp2a`, `fma.f16x2`, `lop3`, warp shuffles; `ld` and `st`
-  with `.relaxed`, `.acquire`, `.release`; integer atomics. A vector load or store (four 4-byte values) is not one
-  indivisible access: when blocks hand data to each other, tag each 8-byte word.
+  `.L1::no_allocate`); `dp4a` and `dp2a`, `fma.f16x2`, `lop3`, warp shuffles; `ld` and `st` with `.relaxed`,
+  `.acquire`, `.release`; integer atomics. A vector load or store (four 4-byte values) is not one indivisible access:
+  when blocks hand data to each other, tag each 8-byte word.
 - So every low-bit format (NVFP4, block FP8, GGUF, EXL3) is decoded in software into FP16 operands and pays by the
   **bytes** it saves at the row counts of writing, not by faster arithmetic. "FP4 cannot help on V100" is wrong: an
   NVFP4 kernel ran at 679.5 GB/s at one row (UPSTREAM, v100-skinny QPN2), 77 % of what the card gives.
@@ -99,20 +130,15 @@ row says otherwise. One set of programs on one engine: expect the direction on y
 | The same in a recorded graph | 0.3 us apart, about 3 us for a small node; 8 to 12 under that load |
 | An empty launch put between two launches of a layer | 4.7 to 5.3 us; repeated and warm 1.95 |
 | In a recorded graph, one chain that parts into two side by side and joins again | gaps of 3.5 and 3.3 us in the main chain, about 6 us a layer; 0.3 to 0.6 between launches of one chain |
-| Two chains of expert launches side by side, the one that is waited for on a stream of higher priority | 189.3 -> 185.0 us a layer, four cards |
 | First launch of a kernel in a process, behind a launch of 1.5 s | done after 1,500 ms; once known, 0.5 ms |
 | First use of a just-in-time kernel (Triton) with a new form of its arguments | 0.6 ms to 2.9 s inside a user's request; 0.5 to 4.9 ms when that form was compiled at the start |
 | A log line that reads a number from the card | the host stands until everything it launched is done: 114 to 122 ms behind 121 ms of work; 0.1 to 0.3 when the number is copied in the stream and read later |
-| Blocks that wait for a word in host memory, beside a recorded layer of 326 us | one block: 327 to 328; eighteen on one 128-byte line: 1,665 |
-| The same beside a small mixing kernel of 30.7 us | one block 35.2; eighteen on one line 404; each with a line of its own 42.9; waiting on the card's own memory 36.4 |
+| Blocks that wait for a word in host memory, beside a recorded layer of 326 us | one block: 327 to 328; eighteen on one 128-byte line: 1,665. Beside a small kernel of 30.7 us: 35.2; 404; each with a line of its own 42.9; waiting on the card's own memory 36.4 |
 | A real function call (176 bytes of stack a thread) in a kernel of every layer, same sums | the layer 11.5 to 12.3 us longer, 5 of them in the three launches behind it; cause not known |
 | Four dense programs of a layer, 48 KB against 13 KB with the same sums | alone and warm the small ones are 4 us slower; in the whole layer 20 us faster (274 -> 254) |
-| A kernel's program read ahead as data, right before its launch | nothing (348.9 us a layer with a dummy read, 349.0 with the program) |
 | Inputs loaded only by the lanes whose row is really read | beside another launch, which shares the first cache, 161.3 -> 157.2 us a layer; alone nothing |
 | Evict-first reads for every large weight of a step | another build, eight cards: 15.6 -> 13.7 ms a round (UPSTREAM, kklouzal's TensorFold fork, its own documents); ours 353.7 -> 349.3 us a layer, nearly all of it from one library multiply that got its own small kernel |
 | Evict-first reads of what one block reads once a round; of what several blocks read | the drafter's weights 23 us a round faster; index keys 6.6 us an index layer slower |
-| A checker (memcheck, racecheck) on another board behind the same PCIe switch | transfers of the neighbour board 2 to 8 times slower |
-| Processors that fall asleep (C2) between two steps of a server | 4,527 times a second; 0 with a program that holds them awake (`phases/00b-hardware.md`) |
 
 **A program that waits can hold back the whole card.** Launches of two streams run side by side only while the
 registers, the shared memory and the places for blocks suffice for both, and a launch whose blocks wait for each other
@@ -156,8 +182,6 @@ for another card, never a program.
 7. Greedy local drafting beat probabilistic drafting by 10 to 25 acceptance points at a sharp sampler setting
    (v100-skinny), but probabilistic drafting won at temperature 1.0 / top-p 1.0 on DeepSeek-V4
    ([#183](https://github.com/1CatAI/1Cat-vLLM/pull/183)): check the conditions before copying either.
-8. Two launches of a server cannot show a difference below about 1 % (0.2 to 0.3 ms of a round); a whole layer
-   replayed on one card shows a few tenths of a percent (MEASURED; `kernel-building.md`, "Timing it").
 
 ## Neighbours (PUBLISHED; verify for your exact card)
 
