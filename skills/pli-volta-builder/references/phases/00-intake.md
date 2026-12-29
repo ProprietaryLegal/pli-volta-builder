@@ -10,9 +10,8 @@ question that will settle it.
 
 Hardware
 - Generation first: the compute capability (`nvidia-smi --query-gpu=name,compute_cap --format=csv`). Volta is 7.0. If
-  it is anything else, tell the user plainly that the pinned facts in `volta-facts.md` and the sm_70 kernel rules do
-  not apply, and that phase 1 will establish this card's facts from its vendor documents and the engine fork's support
-  for it. The rest of the method applies unchanged.
+  it is anything else, say so: the facts in `volta-facts.md` and the sm_70 kernel rules do not apply, and phase 1
+  establishes this card's facts from its maker's documents and the engine's support for it.
 - Cards: model, memory per card, count.
   `nvidia-smi --query-gpu=index,name,memory.total,power.limit,clocks.max.sm --format=csv` (index, never UUID, in any
   file you may share).
@@ -37,8 +36,7 @@ machines, for private measurements; none of it goes into anything published)
 - Generated tokens per task, reasoning included, counted directly (not requests x median answer).
 - Concurrency: share of time with one, two, three or more requests running.
 - Requests per task; gaps between a conversation's requests.
-- If no measurement exists, say so and plan to instrument the router or client first; until then rank candidates with
-  the uncertainty written next to each.
+- No measurement yet? Say so and count at the router or client first.
 
 Objectives and bars (ask the owner **once, everything together, each question with your recommendation**, and go on
 with what does not hang on the answers; write each answer with the date)
@@ -46,9 +44,9 @@ with what does not hang on the answers; write each answer with the date)
   several requests together, context length, quality.
 - The bars: the decode tok/s needed for one request, the minimum context length that must work, the concurrency wanted
   by default and the single-request cost accepted for it (report that cost every time concurrency is on).
-- What "done" looks like, so the campaign can be closed on the owner's word (SKILL.md, "Reporting and closing").
-- How reports are wanted (tables, percent changes, by content type) and how often; the owner's usage ceiling for
-  agents; the number of helpers allowed.
+- What "done" looks like.
+- How reports are wanted and how often; the owner's limit of use for agents, their number, and what they may do on the
+  machine (`../staged-campaign.md`, stage 2).
 
 Quality bar
 - bit-identical to a reference build; close (closeness lines on public prompts); or free (any speed-up the owner
@@ -60,12 +58,10 @@ Owner's settings
   `BUILD-STATE.md` with its date and limits, so no step stops to ask twice.
 - Other builds on the same cards, and which goes first (`../many-builds.md`).
 - Who owns the server; the users and the programs that depend on it, and the notice they get before a stop; the
-  serving port and the test port; the memory line (the most a card may hold under serving); the owner's number for
-  parallel helpers.
-- If the owner has no memory line, propose one and record it as the owner's decision once agreed: the PLI builds kept
-  410 to 512 MiB free on 32 GB V100s (lines of 31,998 and 32,100 MiB of 32,510), and judged serving candidates against
-  a ceiling about 300 MiB below the line. Smaller cards need a proportionally similar margin; a card that also drives
-  a display needs more.
+  serving port and the test port; the memory line (the most a card may hold under serving).
+- If the owner has no memory line, propose one: the PLI builds kept 410 to 512 MiB free on 32 GB V100s (lines of 31,998
+  and 32,100 MiB of 32,510), and judged candidates against a ceiling about 300 MiB below it. A card that also drives a
+  display needs more.
 
 ## Writes
 

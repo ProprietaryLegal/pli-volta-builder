@@ -2,49 +2,49 @@
 
 **Entry:** the harness works (phase 4).
 
-**Goal:** know where the time of the WORKLOAD goes on THIS layout before ranking any optimization. A budget from
-another layout or another card count misleads: measure this one.
+**Goal:** where the time of the users' WORKLOAD goes on THIS layout, how far each part is from what the card allows, and
+what each idea is worth in seconds of a real task. Before any idea is ranked, and again whenever a lot has changed.
 
-## Do
+## Record a whole pass
 
-1. **An arm T** (one window): the standing configuration with the profiler on (a copy of the serving profile with the
-   torch profiler enabled for a fixed number of cycles) and any timing switches the engine has. Its cells, shaped on
-   the workload: a first read at the common packet size; turns of the common and the 90th-percentile new-token
-   count on a grown chat (each confirmed a prefix HIT in the server log; a cold turn is not a turn cell); a turn at
-   the long-tail context; a turn beside another chat's long read; decode rounds at short and long context. Judge
-   only that the timing ran whole (trace files from every worker, timer lines from every stage, no traceback).
-2. **Parse on the analysis machine, not the server** (`scripts/timebudget_parse.py`):
-   - a decode round by stage (stages run in series) and by kind (experts, dense multiplies, drafter, attention,
-     norms, router, index, communication), plus the time outside any kernel;
-   - a prompt chunk by stage and kind, the cards' idle time inside each step and the host calls during it, by
-     INTERVAL INTERSECTION (`steps`), never by comparing totals;
-   - the front of a request (API arrival to scheduled): template, tokenization, hashing, hand-over. On a long-context
-     workload the front can be a large share of a turn's first token: one build spent 3 to 3.4 microseconds per
-     prompt token there on every request, most of it tokenizing the whole prompt again (MEASURED).
-3. **Weigh by the workload** (the rule and the instrument checklist: `../workload-weighting.md`). Units per task from phase 0's measured totals: decode rounds per task = generated
-   tokens / tokens per round; prompt chunks per task from first reads; turns per task. Seconds per task for each
-   item = its time per unit x units.
-4. **Write candidates** with a size: for each place the time goes, the levers (from phase 1's table first, then
-   your own), the most each could save (its speed-of-light or its share of the measured interval), the effort, and
-   whether it is exact (identity) or moves rounding (closeness). Rank by seconds saved per task per effort
-   (`timebudget_parse.py rank`).
+1. **Two passes, as they are served:** a long prompt read, and a round of writing at the usual number of chats; then a turn
+   on a grown chat, and a round behind a long text. Real rows, not the same word in each. `whole_pass.py` prints how to
+   record (NVIDIA's `nsys`, through the door) and reads the recording: each program's share of the pass, the copies, the
+   gaps, and which program waits for another card.
+2. **What each program has to do** goes into `WORK.json`, worked out from the model: multiply-adds and bytes of all its
+   launches in the pass. Now each stands beside what the card allows, and the list is ranked by what could be saved.
+3. **Lay it beside an unrecorded run** (`--unrecorded`): the recorder costs time, and can make a wait of its own.
+4. **When the cards stand still, look at the host:** the calls during a gap, page faults, the time from a request's arrival
+   to its first launch (template, tokens, hashing). On long chats that front was once 3 to 3.4 us a prompt token at every
+   request, most of it tokenizing the whole prompt again (MEASURED). Lay intervals over each other; never compare totals.
+5. **Does the pass wait for it?** Before an agent is set on a part, hold it up on purpose and see whether the pass gets
+   longer by as much (`../kernel-building.md`, "What holds it up").
 
-## Writes
+## Weigh by the whole task
 
-`research/TIME-BUDGET.md` (the tables, every figure MEASURED with window, power and run count), the ranked
-candidate list in `documents/plans/KERNEL-AND-OPTIMIZATION-PLAN.md` (tiers: in motion, largest levers, kernel gaps,
-latency and housekeeping, closed with their numbers), and PLAN.md's arm T amendment and result.
+    seconds saved a task = time saved a unit x units a task
 
-## Gate to phase 6
+| Unit | Units a task, measured as |
+|---|---|
+| round of writing | generated tokens a task (answer AND reasoning, all requests of the task added up) / tokens a round |
+| prompt piece | rows read cold a task (first reads, reads after a miss) / size of a piece |
+| front of a request | requests a task: the main chat, its checkers, its sub-agents |
+| turn on a grown chat | continued requests a task, by the size of what is new |
 
-A ranked list whose first items each carry a size in seconds per task from measured intervals and measured units.
+Take the totals from per-task records: add up within each task, then the median and the 90th percentile of the sums.
+**Never multiply a median number of requests by a median answer:** that ranked writing low for a day while it was the largest
+item. *Example (made-up figures):* 8,000 tokens a task at 2 a round are 4,000 rounds, 100,000 tokens cold in pieces of 4,096
+are 25, 20 requests. So 1 ms off a round is worth 4.0 s, 80 ms off a piece 2.0, 0.25 s off the front 5.0.
 
-## Common mistakes
+**Know both ends of a measured time** before it enters: the first byte at a router may be a ping and no word; the first word
+at the client includes the wait for a slot; "prompt tokens" is the whole prompt and not what was computed; a sum of rates
+per request is not what passed in the elapsed time.
 
-- Ranking by a benchmark's shape (short prompts, many concurrent requests) when the workload is one long request.
-- Weighting by requests x median answer instead of counted generated tokens (decode was badly under-weighted that
-  way).
-- Stopping at "the time is in this kernel". Time it with one stage removed at a time before writing a new one
-  (`../kernel-building.md`).
-- Crediting overlapping host time as idle time (a 16 to 19 % hypothesis became about 9 % by interval analysis, and
-  the cards then confirmed about 9.9 %).
+**Writes:** `research/TIME-BUDGET.md` (every figure with date, power and runs), and `IDEAS.md`, each idea with its size in
+seconds a task, the most it could save, exact or moving, the test that would decide it.
+
+**Gate to phase 6 or the staged campaign:** a ranked list whose first rows carry a size from a recorded pass and counted
+units.
+
+**Common mistakes:** ranking by a benchmark's shape (short prompts, many users) when the workload is one long request;
+stopping at "the time is in this kernel"; a budget from another layout or number of cards; adding up things that overlap.

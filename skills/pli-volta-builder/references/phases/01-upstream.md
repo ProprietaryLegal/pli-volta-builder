@@ -1,7 +1,7 @@
 # Phase 1: Upstream first
 
-**Entry:** phase 0's state file exists. And again, each time: before the brief of every new builder, before the formal
-bench, when a session takes a build over.
+**Entry:** phase 0's state file exists. And again, each time: before every agent that builds, before the formal bench,
+when a session takes a build over.
 
 **Goal:** what others have for this model on these cards is known, taken in, measured and improved here before anything of
 our own is planned. No question about what a card can do is answered from first principles.
@@ -25,14 +25,16 @@ our own is planned. No question about what a card can do is answered from first 
    minute; the first reading of a whole engine with thousands of open requests twenty minutes and more, so start it in
    the background before anything else. Later readings are short. What could not be read is INCONCLUSIVE, never "nothing new".
 3. **Judge every row, at its commit** (`upstream.py judge`). Read the body of each that may fit: what it does, its
-   figures, and the hardware, power, number of chats, layout and flags they were measured under.
+   figures, and the hardware, power, number of chats, layout and flags they were measured under. The reading may go to
+   an economical helper; the verdict is yours. One reason serves many rows of a kind:
+   `upstream.py judge 'owner/engine#*' no "tests of their own server" --in tests/`.
 
    | Verdict | It takes |
    |---|---|
    | `in` | taken into our engine, measured here, and improved; the reason says what it gave and what is better than in its source, or "looked for, nothing shown" |
    | `have` | we do the same already; which switch |
    | `no` | a reason that another reader can check: another card's kernels, a path this build does not run, tried here and slower |
-   | `later` | it fits and is not in yet; what it waits for, or which builder has it. "Only memory" and "small" belong here, never under `no`: one day a card needs the room |
+   | `later` | it fits and is not in yet; what it waits for, or which agent has it. "Only memory" and "small" belong here, never under `no`: one day a card needs the room |
 
 4. **Take in what fits, largest first, before any idea of our own.** Onto the one engine that will be launched, author
    and licence kept (`../upstream-sources.md`), then the same proof as a switch of ours: the answers, then old and new in
@@ -59,13 +61,14 @@ our own is planned. No question about what a card can do is answered from first 
 
 ## Gate to phase 2, and to every builder
 
-`upstream.py check` ends with 0, and the nearest proven recipe is named. `campaign.py builder` asks the same and refuses.
-Every later plan row, window arm and helper brief names the nearest work of others, and why it is not enough.
+`upstream.py check` ends with 0, and the nearest proven recipe is named. On a list of thousands of rows an agent need not
+wait for all of them: `lanes.py start NAME --builds "attention kv"` asks for the rows with these words
+(`upstream.py check --about`), and refuses until they are judged. Every idea and brief names the nearest work of others, and
+why it is not enough.
 
 ## Common mistakes
 
 - One sweep at the start, and then a week of kernels. Upstream moves by the hour.
-- A pull request taken in and never looked at again: its author goes on.
-- A pull request copied as it stood: with cases this build does not have, without those it has, and with its faults.
+- A pull request taken in and never looked at again, for its author goes on; or copied as it stood, with its faults.
 - A model card's serving flags written for newer cards (FP8 KV cache is a measured trap on sm_70).
 - A figure from other hardware read as a prediction for yours. Write it as UPSTREAM with its conditions.

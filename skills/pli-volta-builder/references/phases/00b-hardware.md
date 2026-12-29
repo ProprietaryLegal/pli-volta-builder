@@ -1,12 +1,11 @@
 # Phase 0b: Hardware readiness
 
 **Entry:** intake has the card list. Old datacenter cards on used boards, switch cards and risers fail in ways a
-software session will not see unless it looks. In the PLI builds a card ran at half its link width until a switch card
-was moved, NVLink links raised errors on two cards, every card dropped off the bus after a crash, power supplies
-tripped under full load and a power strip failed. Check before blaming the engine.
+software session does not see: here a card ran at half its link width until a switch card was moved, NVLink links raised
+errors, every card dropped off the bus after a crash, and power supplies tripped under full load.
 
 **Goal:** every card at its expected link, the power budget known, no open fault; and a list of hardware settings the
-owner may want to try as measured levers.
+owner may want to try.
 
 ## Check (read-only; the owner runs anything that needs root and is not already allowed)
 
@@ -26,18 +25,17 @@ owner may want to try as measured levers.
   supply's and the circuit's rating, with margin for the host. Old servers on household circuits trip under full load:
   say which combination of cards may run at full load at once.
 - **Thermals:** temperature and clock throttle reasons under a short load (`nvidia-smi -q -d PERFORMANCE`).
-- **What each card gives:** `probes/volta_probe.cu`, through the door, 40 seconds a card. One that stays well below
-  the table in `volta-facts.md`, or below its neighbours at the same power limit, is looked into before the engine is
-  blamed.
+- **What each card gives:** `probes/volta_probe.cu`, through the door, a minute a card. One that stays well below the
+  table in `volta-facts.md`, or below its neighbours at the same power limit, is looked into before the engine is blamed:
+  cards of one board held 1,264 and 1,301 MHz at the same work (MEASURED), and the slower one is the one the others wait
+  for.
 
 ## Hardware settings as measured levers (gate 1: the owner applies them)
 
-Power caps, clock caps and locked clocks, memory clocks where adjustable, the placement of switch cards and risers,
-BIOS settings (PCIe generation, ACS, power profiles), and host memory speed can each change speed. Treat each as a
-candidate like any other, with one difference: the agent proposes, the OWNER applies. Write the amendment (what is
-changed, the prediction, the lines), the owner applies the setting, and a window measures before and after under the
-same everything else. Record losses too: a BIOS change that changed nothing is worth recording so nobody tries it
-again. A power cap mostly moves prompt reading (compute-bound); decode (bandwidth-bound) moves less.
+Power caps, clocks, memory clocks where adjustable, the placement of switch cards and risers, BIOS settings (PCIe
+generation, ACS, power profiles) and host memory speed can each change speed. Each is an idea like any other, with one
+difference: the agent proposes, the OWNER applies; measured before and after under the same everything else, losses
+written down too. A power cap mostly moves prompt reading; writing, bound by memory, moves less.
 
 Two that are easily forgotten:
 
@@ -49,13 +47,10 @@ Two that are easily forgotten:
   does not show that a card holds its clock under a server.** So: card by card, with the owner's word for that risk;
   the ECC counters before, after, and again after the first hours of serving; and a card that has failed once goes
   back to its stock clock for good. [v100-memory-clock](https://github.com/ProprietaryLegal/v100-memory-clock).
-- **Processors that fall asleep between two steps.** A server's processes wait for the cards thousands of times a
-  second, and the processors go into a deep sleep state each time and need time to wake. A small program that holds
-  `/dev/cpu_dma_latency` open with 0 keeps them awake: MEASURED on one host 4,527 falls into C2 a second without it, 0
-  with it. It needs root and costs power at rest, so it is the owner's. In speed it gave nothing we could show: a
-  round +0.03 %, a turn -0.06 %, two pairs of four each way, in blocks inside one server on a quiet machine
-  (MEASURED). It stayed out. On another machine it may differ, and `speed_band.py blocks` tells in ten minutes, for it
-  can be turned on and off while the server runs.
+- **Processors that fall asleep between two steps.** A small program that holds `/dev/cpu_dma_latency` open with 0 keeps
+  them awake (4,527 falls into C2 a second without it, 0 with it). It needs root and costs power at rest, so it is the
+  owner's. Here it gave nothing we could show: a round +0.03 %, a turn -0.06 % (MEASURED). On another machine it may
+  differ; it can be turned on and off while the server runs.
 
 ## Writes
 

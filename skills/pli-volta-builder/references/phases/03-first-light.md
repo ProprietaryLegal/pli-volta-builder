@@ -7,11 +7,9 @@ launch the proven recipe first; validate pieces only if the launch misbehaves.
 
 ## Do (the owner session only; the hardware owner's word for the first boot on that machine)
 
-0. If something already serves on these cards: checkpoint it first (its tree, launcher, profile and serving
-   record, frozen and recorded so it can be restored exactly), and build the new one beside it, never inside it.
-   Each variant (another precision, another layout, an extra card, another engine) is its own build with its own
-   tree, launch option or repository, so the serving build and its public page stay clean. Where a smaller test
-   machine with the same cards exists, bring the new build up there first.
+0. If something already serves on these cards: freeze it first (its tree, launcher and settings, so that it can be
+   restored exactly), and build the new one beside it, never inside it. Where a smaller test machine with the same cards
+   exists, bring the new build up there first.
 1. Install the fork at the recipe's commit in the build's OWN tree (never inside another build's tree or
    environment), its environment pinned (CUDA 12.x; a PyTorch wheel whose `torch.cuda.get_arch_list()` includes your card's architecture: sm_70 for Volta, sm_75
    for Turing). Downloading the weights of
@@ -23,15 +21,16 @@ launch the proven recipe first; validate pieces only if the launch misbehaves.
    upstream-known Volta settings: synchronous scheduling on pipelines, no FP8 KV cache.
 4. Smoke: health, a short completion, a tool call if the model uses tools, a long prompt near the context the
    workload needs, a needle check in it. Then read the boot log whole once: residency lines, warnings, fallbacks.
-5. Baseline, labelled MEASURED with power limit and boot: one request on fresh text and on repeated text (tok/s and
-   ms per round), one long prompt read (tok/s), load time, card memory after warm-up, concurrency if slots exist.
+5. Baseline, labelled MEASURED with power limit: one request on fresh text and on repeated text (tok/s and ms per
+   round), one long prompt read (tok/s), load time, card memory after warm-up, several at once if slots exist. And a
+   recorded pass of each (`05-time-budget.md`): the first sight of where the time goes.
 6. Capture the first reference answers (public prompts, greedy, token ids and log-probabilities): the start of the
    accepted capture.
 
 ## Writes
 
-PLAN.md section 9's first result amendment (what booted, the baseline), `BUILD-STATE.md` (serving or not, on which
-port), the boot log's real lines kept for phase 4's patterns (a copy on the analysis machine).
+PLAN.md section 9's first result (what started, the baseline), `BUILD-STATE.md` (serving or not, on which port), the start
+log's real lines kept for phase 4's patterns.
 
 ## Gate to phase 4
 
