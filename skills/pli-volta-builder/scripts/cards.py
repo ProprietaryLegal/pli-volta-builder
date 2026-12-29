@@ -622,9 +622,13 @@ def run(c: Campaign, r: Run, no_wait: bool, tail: int) -> int:
         os.close(fd)   # the watcher holds them now
     with os.fdopen(hears) as words:
         watcher = int(words.readline())
+
+        def stop(*_: object) -> None:
+            with contextlib.suppress(ProcessLookupError):   # it has ended this very moment
+                os.kill(watcher, signal.SIGTERM)
         signal.signal(signal.SIGHUP, signal.SIG_IGN)   # the terminal is closed: that is no word to stop
         for sig in (signal.SIGTERM, signal.SIGINT):
-            signal.signal(sig, lambda *_: os.kill(watcher, signal.SIGTERM))
+            signal.signal(sig, stop)
         code = int(words.readline() or 70)             # nothing: the watcher itself was ended by force
     log = c.state / "out" / f"{run_id}.log"
     if log.exists():

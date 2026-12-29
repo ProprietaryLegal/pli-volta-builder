@@ -412,6 +412,20 @@ class Door(unittest.TestCase):
                 said = p.communicate(timeout=400)[0]
                 self.assertEqual((p.returncode, "told to stop" in said), (exit_code, exit_code != 0), said)
 
+    def test_a_word_to_a_watcher_that_is_gone(self):
+        """The watcher was ended by force, and SIGTERM comes before the command that waits has seen it: it says how the run ended all the same."""
+        p = self.start("long", "go", cards="2")
+        self.wait_for("long")
+        watcher = int(Path(f"/proc/{(self.f / 'pids-2').read_text().strip()}/stat").read_text().rsplit(")", 1)[1].split()[1])
+        p.send_signal(signal.SIGSTOP)
+        os.kill(watcher, signal.SIGKILL)
+        self.until("the watcher is gone", lambda: not Path(f"/proc/{watcher}").exists())
+        p.send_signal(signal.SIGTERM)
+        p.send_signal(signal.SIGCONT)
+        said = p.communicate(timeout=400)[0]
+        self.go()
+        self.assertEqual((p.returncode, "EXIT 70" in said, "Traceback" in said), (70, True, False), said)
+
     def test_a_kernel_log_that_cannot_be_read_is_an_error(self):
         for log in (["true"], ["echo", "-- No entries --"]):   # the second is journalctl's word for the same, without -q
             with self.subTest(log):
