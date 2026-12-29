@@ -1,13 +1,14 @@
 # Kernel brief: <name>, <one line: what it replaces and where>
 
-Use this instead of LANE-BRIEF.md when the task is a kernel, and put it into `builders/<name>/BRIEF.md`. Fill every field;
-UNKNOWN with the command that settles it is an answer, a blank is not. Tell the writer everything we know: we want the
-kernel, not a test of the writer.
+Use this instead of LANE-BRIEF.md when the task is a kernel, and put it into `builders/<name>/BRIEF.md`. Fill every
+field; UNKNOWN with the command that settles it is an answer, a blank is not. Tell the writer everything we know: we
+want the kernel, not a test of the writer. But in about 900 words, for the writer reads it again in every round: what
+stands in the skill's pages is named here and not copied, and what was only considered stays out.
 
 You are writing one CUDA kernel for Tesla V100 (sm_70). Read `references/kernel-building.md` whole,
-`references/volta-facts.md` up to "Many cards", the common orders, then this brief; no manuals. The server is not yours:
-no boot, no request. You have no card: every run goes through the door (`cards.py run --who <NAME> ...`), in the
-background.
+`references/volta-facts.md` up to "Many cards", the common orders, then this brief; no manuals. The server is not
+yours: no boot, no request. You have no card: every run goes through the door (`cards.py run --who <NAME> ...`), in
+the background.
 
 ## Why it is built at all (the owner session fills this in; with a blank here there is no kernel to write)
 - Nearest work of others: <repository#number at commit, or the kernel in the engine; "none" only after the sweep>
@@ -22,8 +23,10 @@ If you find that somebody has it already, say so at once: that is a good result.
 - Formula: <output = ..., with every scale, zero point and rounding to FP16 written where it happens>
 - Inputs and outputs: <name, dtype, shape, layout, alignment; which buffers are fixed because a CUDA graph holds them>
 - Weight format: <codes, group size, scales, how packed; what may be assumed, and what the loader checks>
-- Contract: <bitwise with the kernel it replaces, or: rtol R and atol A x rms(reference), and the end-to-end line it must
-  then pass>
+- What the card has for it: tensor cores that multiply FP16 only (`mma.sync.m8n8k4`; no 4-bit, 8-bit or BF16 product),
+  no `cp.async`, no `ldmatrix`. So the weights are unpacked in registers.
+- Contract: <bitwise with the kernel it replaces, or: rtol R and atol A x rms(reference), and the end-to-end line it
+  must then pass>
 
 ## The shapes, and why each is here
 | Rows | Matrix | Where it occurs | Why it is in the list |
@@ -42,30 +45,33 @@ If you find that somebody has it already, say so at once: that is a good result.
 A structure that somebody thinks would help is an idea with an estimate, not an order: name it as one. (Seven sessions
 that were told to build a named structure delivered nothing; UPSTREAM, NVIDIA's KDA.)
 
-Start from: <the code of the nearest work above, its licence>, reviewed first: <what is wrong in it or does not fit here>.
-Brought over unchanged it takes <us, MEASURED>: that is the second figure to beat.
+Start from: <the code of the nearest work above, its licence>, reviewed first: <what is wrong in it or does not fit
+here>. Brought over unchanged it takes <us, MEASURED>: that is the second figure to beat.
 
 ## The judge and the clock are made already
 - Right? `<exact judge command>`: every shape above, real, extreme and overwritten inputs, every broken kernel, 20
-  repeats. Until it prints `KERNEL PASS` you are not done; your own spot check does not count.
-- Faster? `<exact timing command>`: old and new in turn, <3> laps or more, in the whole recorded layer `<file>`; faster in
-  every lap by more than the old form's own spread (`speed_band.py laps`). Alone in a loop only chooses between versions.
-- Both lie in `<folder>`, frozen <date -u>: read them, write nothing there, build no others. If you think one is wrong,
-  stop and say so with a witness.
+  repeats with the same bits. **Done means that this command prints `KERNEL PASS`;** your own spot check does not
+  count.
+- Faster? `<exact timing command>`: old and new in turn, <3> laps or more, in the whole recorded layer `<file>`;
+  faster in every lap by more than the old form's own spread (`speed_band.py laps`). Alone in a loop only chooses
+  between versions. The server, with everything that is proven switched on, has the last word.
+- Both lie in `<folder>`, frozen <date -u>: read them, write nothing there, build no others. If you think one is
+  wrong, stop and say so with a witness.
 
 Before the judge: the loops on the processors with buffers of exact size, then the card under memcheck, smallest and
 largest shape, every wait with an end of its own.
 
 ## The job
-- <8> hours, in rounds: `rounds.py builders/<name> --hours <8> --in worktrees/<name> -- <command of one session>`. Every round
-  begins from this page and `PROGRESS.md`. One change, its test, its time; keep every version that passed.
-- **Stop** at 95 % of what the card allows; or when the rest is explained piece by piece, each piece measured, and two other
-  structures have lost; or when the hours are over. Not at the first pass. Say at how many percent you stopped and why.
-- **Not a faster kernel:** a fallback path; a library call in place of the kernel; a branch on the values of the inputs; numbers
-  taken from the test's data; an answer kept from the run before; part of the input left out; a shape recognized by its
-  size; a table or a sum coarser than the contract.
+- <8> hours, in rounds: `rounds.py builders/<name> --hours <8> --in worktrees/<name> -- <command of one session>`.
+  Every round begins from this page and `PROGRESS.md`. One change, its test, its time; keep every version that passed.
+- **Stop** at 95 % of what the card allows; or when the rest is explained piece by piece, each piece measured, and two
+  other structures have lost; or when the hours are over. Not at the first pass. Say at how many percent you stopped
+  and why.
+- **Not a faster kernel:** a fallback path; a library call in place of the kernel; a branch on the values of the
+  inputs; numbers taken from the test's data; an answer kept from the run before; part of the input left out; a shape
+  recognized by its size; a table or a sum coarser than the contract.
 
 ## Deliver
-The source; the build command, exact `nvcc` version and `-Xptxas -v` output (registers, spills); the test and timing output;
-the three times (allowed, reachable, reached) at each shape; the table of versions tried with their times; every shape or
-value the kernel would get wrong.
+The source; the build command, exact `nvcc` version and `-Xptxas -v` output (registers, spills); the test and timing
+output; the three times (allowed, reachable, reached) at each shape; the table of versions tried with their times;
+every shape or value the kernel would get wrong.

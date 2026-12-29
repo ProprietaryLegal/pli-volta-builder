@@ -203,8 +203,8 @@ Your own spot check is not the test. In this order, each step before the next:
    wait takes both ends of its time from **one** clock; with two, a wait of 0.3 s would have lasted 38 hours.
 2. The card under memcheck, smallest and largest shape, every wait with an end of its own. racecheck and synccheck
    once if blocks wait for each other or share memory.
-3. The judge: `kernel_judge.py CASES.json`. INCONCLUSIVE is no pass. If you believe the test is wrong, say so with a
-   witness; do not edit it.
+3. The judge: `kernel_judge.py CASES.json --final`. INCONCLUSIVE is no pass. If you believe the test is wrong, say so
+   with a witness; do not edit it.
 4. Time.
 
 ## Timing it
@@ -226,6 +226,7 @@ Your own spot check is not the test. In this order, each step before the next:
   would show it.
 - **At the power limit** compare joules a layer too: the same time with less energy gives everything behind it a
   higher clock.
+- **The server has the last word,** once, with everything that was proven switched on together.
 
 ## Handing it in
 
