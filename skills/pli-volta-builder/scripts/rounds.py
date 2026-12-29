@@ -5,9 +5,12 @@ A session that has worked for hours carries everything it ever read, and grows s
 disk goes on better (references/kernel-building.md, "A long job"). This program begins the next session when one has ended.
 
 PLACE    a builder's folder (`campaign.py builder` makes it): BRIEF.md says what to do and when to stop, PROGRESS.md where the work stands
-COMMAND  begins ONE session of your agent, which reads its order from standard input, works and ends. Its rights and its price are your choice:
-           rounds.py builders/gate --hours 8 --in worktrees/gate -- claude -p --permission-mode acceptEdits
-           rounds.py builders/gate --hours 8 --in worktrees/gate -- codex exec -
+COMMAND  begins ONE session of your agent, which reads its order from standard input, works and ends. Its price and its rights are your choice.
+         Nobody is there to be asked, so the command itself allows what the job needs: to write in the worktree AND in PLACE, to compile, to
+         test, to commit:
+           rounds.py builders/gate --hours 8 --in worktrees/gate -- claude -p --add-dir "$PWD/builders/gate" --permission-mode acceptEdits
+               --allowedTools "Bash(nvcc *) Bash(python3 *) Bash(git *)"
+         Codex: codex exec --sandbox workspace-write --add-dir "$PWD/builders/gate" -      (.git stays closed to it there: you commit)
 --hours  how long all rounds together may take; there is none by default, for every hour costs. At the end the running session is ended whole.
          What a session began ends with it, except runs at the door (cards.py). --rounds: not more rounds than this
 --in     where the session works; without it in PLACE
@@ -15,7 +18,8 @@ COMMAND  begins ONE session of your agent, which reads its order from standard i
 It ends, and its last line says how:
   0   FINISHED      a session wrote the file STOP into PLACE: its first line is the reason
   75  NOT FINISHED  the hours or the rounds are used up. Everything is on the disk: the same command goes on
-  1   BROKEN OFF    a session ended with an error, or wrote nothing into PROGRESS.md, so that the next would begin where it began. Read why
+  1   BROKEN OFF    a session ended with an error, or wrote nothing into PROGRESS.md, so that the next would begin where it began. Read why; in
+                    the first round it is most often a right that COMMAND did not give
   9   REFUSED       no order, no page to go on from, or somebody is at work here already
 Each round's order and words lie in PLACE/rounds/NNN/, a line for each in PLACE/rounds/LEDGER.tsv. Start it in the background or in a terminal
 that stays. Its test: tests/test_rounds.py.
