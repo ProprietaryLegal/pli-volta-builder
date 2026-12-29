@@ -24,9 +24,9 @@ class Repository(unittest.TestCase):
         text = (ROOT / "README.md").read_text()
         for f in (SKILL / "scripts").glob("*.*"):
             if f.name != "chat.py":   # imported by two tools, no tool itself
-                self.assertIn(f"`{f.name}`", text, "a script the README does not name")
+                self.assertTrue(f"`{f.name}`" in text, f"the README does not name {f.name}")
         for f in (SKILL / "references").glob("*.md"):
-            self.assertIn(f.name, text, "a page the README does not name")
+            self.assertTrue(f.name in text, f"the README does not name {f.name}")
         for w in re.findall(r"`((?:references|scripts|templates|tests|agents)/[\w./-]+)`", text):
             self.assertTrue((SKILL / w).exists(), w)
 
