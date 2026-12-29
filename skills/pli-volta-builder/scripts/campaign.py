@@ -2,13 +2,7 @@
 """campaign.py : the one settings file of a campaign (campaign.json), read once into fixed types. The other tools import it.
 
   campaign.py check [campaign.json]     read the file and say what is wrong with it, or print what it holds
-  campaign.py builder NAME ...          a place for each builder: worktrees/NAME beside the engine (branch exp/NAME, from the engine as it is
-                                        merged now) and builders/NAME beside the settings, with RULE.md, DELIVERY.json and PROGRESS.md to fill in;
-                                        put the brief beside them as BRIEF.md (templates/LANE-BRIEF.md, KERNEL-BRIEF.md). What is there already
-                                        stays as it is. REFUSED while `upstream.py check` does not pass: nothing of our own is built before what
-                                        others have is swept, taken in, measured and improved
   campaign.py --self-test
-`builder` and the self-test need git.
 
 Every tool finds the file the same way: --campaign FILE, else the variable VOLTA_CAMPAIGN, else ./campaign.json.
 templates/campaign.json explains every field; `cards.py setup` writes a first one from what the machine shows.
@@ -20,8 +14,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
-import subprocess
 import sys
 import tempfile
 import time
@@ -31,10 +23,6 @@ from pathlib import Path
 
 class SettingsError(Exception):
     """The settings file cannot be used; the text says which field and why."""
-
-
-class Refused(SettingsError):
-    """The settings are right and the answer is no; the text says what is missing."""
 
 
 @dataclass(frozen=True)
@@ -60,17 +48,20 @@ class CardSettings:
 
 
 @dataclass(frozen=True)
-class EngineSettings:
-    worktree: Path       # where the deliveries are merged; only the owner session writes there
-    libraries: Path      # frozen copies of the libraries that were delivered
-    switches: Path       # the one list of everything that is switched on (scripts/switches.py)
-    delivered: Path      # the record of deliveries
+class LaneSettings:
+    engine: Path              # the repository of which every lane that builds gets a worktree of its own; only the owner session merges into it
+    worktrees: Path
+    rules: Path               # what stands before every order
+    level: str                # how hard an agent thinks, in the words of its command, when `start` names no other
+    start: tuple[str, ...]    # the agent's command; it reads its order from standard input
+    go_on: tuple[str, ...]    # the same for a session that has ended
+    tmux: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class UpstreamSettings:
     list: Path           # what upstream.py reads (templates/upstream.json)
-    hours: float         # how old its last reading may be when a builder starts
+    hours: float         # how old its last reading may be when somebody begins to build
 
 
 @dataclass(frozen=True)
@@ -78,14 +69,14 @@ class Campaign:
     file: Path
     state: Path
     cards: CardSettings
-    engine: EngineSettings | None
+    lanes: LaneSettings | None
     upstream: UpstreamSettings | None
 
 
-KNOWN = {"about", "state", "cards", "engine", "upstream"}
+KNOWN = {"about", "state", "cards", "lanes", "upstream"}
 CARD_FIELDS = {"about", "boards", "fast", "builds", "seats", "longest_s", "heat_stop_c", "empty_mib", "drain_s",
                "owner_word_on_program_faults", "nvidia_smi", "kernel_log"}
-ENGINE_FIELDS = {"about", "worktree", "libraries", "switches", "delivered"}
+LANE_FIELDS = {"about", "engine", "worktrees", "rules", "level", "start", "go_on", "tmux"}
 UPSTREAM_FIELDS = {"about", "list", "hours"}
 
 
@@ -161,11 +152,12 @@ def load(path: str | os.PathLike[str] | None = None) -> Campaign:
         p = Path(text).expanduser()
         return p if p.is_absolute() else file.parent / p
 
-    engine = None
-    if d.get("engine") is not None:
-        e = _need(d, "engine", dict, "")
-        _unknown(e, ENGINE_FIELDS, "engine.")
-        engine = EngineSettings(*(place(_need(e, n, str, "engine.")) for n in ("worktree", "libraries", "switches", "delivered")))
+    lanes = None
+    if d.get("lanes") is not None:
+        e = _need(d, "lanes", dict, "")
+        _unknown(e, LANE_FIELDS, "lanes.")
+        lanes = LaneSettings(*(place(_need(e, n, str, "lanes.")) for n in ("engine", "worktrees", "rules")), _need(e, "level", str, "lanes."),
+                             *(_words(_need(e, n, list, "lanes."), f"lanes.{n}") for n in ("start", "go_on", "tmux")))
     upstream = None
     if d.get("upstream") is not None:
         u = _need(d, "upstream", dict, "")
@@ -173,7 +165,7 @@ def load(path: str | os.PathLike[str] | None = None) -> Campaign:
         upstream = UpstreamSettings(place(_need(u, "list", str, "upstream.")), float(_need(u, "hours", (int, float), "upstream.")))
         if not 0 < upstream.hours <= 24:
             raise SettingsError(f"upstream.hours is {upstream.hours:g}: more than 0 and at most 24, for others work while we do")
-    return Campaign(file, place(_need(d, "state", str, "")), _cards(_need(d, "cards", dict, "")), engine, upstream)
+    return Campaign(file, place(_need(d, "state", str, "")), _cards(_need(d, "cards", dict, "")), lanes, upstream)
 
 
 def utc() -> str:
@@ -198,64 +190,13 @@ def ledger(c: Campaign, event: str, cards: str, who: str, words: str) -> None:
         os.close(fd)
 
 
-def git(where: Path, *words: str) -> subprocess.CompletedProcess[str]:
-    if shutil.which("git") is None:
-        raise SettingsError("this needs git, and there is none here")
-    return subprocess.run(["git", "-C", str(where), *words], capture_output=True, text=True)
-
-
-def own_git() -> None:
-    """First of all in a self-test that makes commits: git without the settings of whoever runs it (a signature on every commit, hooks, a
-    name for the first branch), and in no repository but the test's own, also when a git hook started the test."""
-    if shutil.which("git") is None:
-        sys.exit("this self-test needs git, and there is none here")
-    for name in [n for n in os.environ if n.startswith("GIT_")]:
-        del os.environ[name]
-    os.environ.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
-    os.environ.update({f"GIT_{who}_{what}": words for who in ("AUTHOR", "COMMITTER") for what, words in (("NAME", "t"), ("EMAIL", "t@example.org"))})
-
-
-def upstream_first(c: Campaign) -> None:
-    """Nothing of our own is built before what others have is read, taken in and judged."""
-    if c.upstream is None:
-        raise Refused("no builder: the settings have no `upstream` part, so nobody knows what others have built already (templates/campaign.json, templates/upstream.json)")
-    r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "upstream.py"), "check", "--list", str(c.upstream.list), "--hours", str(c.upstream.hours)], capture_output=True, text=True)
-    if r.returncode:
-        raise Refused(f"no builder before what others have is swept and judged (upstream.py check, exit {r.returncode}):\n{(r.stdout + r.stderr).rstrip()}")
-
-
-def builder(c: Campaign, name: str) -> str:
-    if c.engine is None:
-        raise SettingsError("the settings have no `engine` part: a builder's worktree is made from engine.worktree")
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
-        raise SettingsError(f"a builder's name has small letters, numbers and -, not {name!r}")
-    tree, folder = c.engine.worktree.parent / "worktrees" / name, c.file.parent / "builders" / name
-
-    def done(where: Path, *words: str) -> str:
-        if (r := git(where, *words)).returncode:
-            raise SettingsError(f"{name}: git {words[0]} in {where}: {r.stderr.strip()[-300:]}")
-        return r.stdout.strip()
-
-    if not tree.exists():
-        done(c.engine.worktree, "worktree", "add", "-b", f"exp/{name}", str(tree), "HEAD")
-    branch, commit = done(tree, "rev-parse", "--abbrev-ref", "HEAD"), done(tree, "rev-parse", "--short=10", "HEAD")
-    folder.mkdir(parents=True, exist_ok=True)
-    templates = Path(__file__).resolve().parent.parent / "templates"
-    delivery = json.loads((templates / "DELIVERY.json").read_text()) | {"builder": name}
-    progress = (templates / "PROGRESS.md").read_text().replace("<name>", name) + f"\n- {utc()} begun: {tree}, branch {branch}, from {commit}\n"
-    for page, text in (("RULE.md", (templates / "RULE.md").read_text()), ("DELIVERY.json", json.dumps(delivery, indent=2) + "\n"), ("PROGRESS.md", progress)):
-        if not (folder / page).exists():
-            (folder / page).write_text(text)
-    return f"{name}: {folder}, engine in {tree} (branch {branch} at {commit})"
-
-
 EXAMPLE = {"state": "state", "cards": {"boards": {"A": [0, 1, 2, 3], "B": [4, 5]}, "fast": [4, 5], "builds": ["main", "second"], "seats": 3,
            "longest_s": {"main": 290, "second": 120}, "heat_stop_c": 80, "empty_mib": 50, "drain_s": 5, "owner_word_on_program_faults": "",
-           "nvidia_smi": ["nvidia-smi"], "kernel_log": None}, "upstream": {"list": "upstream.json", "hours": 2}}
+           "nvidia_smi": ["nvidia-smi"], "kernel_log": None}, "upstream": {"list": "upstream.json", "hours": 2},
+           "lanes": {"engine": "engine", "worktrees": "worktrees", "rules": "ORDERS.md", "level": "high", "start": ["agent"], "go_on": ["agent", "resume", "{thread}"], "tmux": ["tmux"]}}
 
 
 def self_test() -> int:
-    own_git()
     bad = 0
     with tempfile.TemporaryDirectory() as folder:
         file = Path(folder) / "campaign.json"
@@ -282,39 +223,14 @@ def self_test() -> int:
         says(lambda d: d["cards"].update(seats=True), "cards.seats is True")
         says(lambda d: d["cards"]["longest_s"].pop("second"), "exactly these builds: main, second")
         says(lambda d: d["cards"].pop("kernel_log"), "write null")
-        says(lambda d: d.update(engine={"worktree": "w"}), "engine.libraries is missing")
+        says(lambda d: d.update(lanes={"engine": "w"}), "lanes.worktrees is missing")
+        says(lambda d: d["lanes"].update(start="agent"), "lanes.start is 'agent'")
         says(lambda d: d["upstream"].update(hours=200), "upstream.hours is 200")
         try:
             load(Path(folder) / "none.json")
             bad += 1
         except SettingsError as e:
             print("ok   " + str(e)[:40] + "...")
-        home = Path(folder) / "place"
-        (home / "engine").mkdir(parents=True)
-        for words in (["init", "-q"], ["commit", "-q", "--allow-empty", "-m", "the engine"]):
-            git(home / "engine", *words).check_returncode()
-        file = home / "campaign.json"
-        file.write_text(json.dumps(EXAMPLE | {"engine": {"worktree": "engine", "libraries": "l", "switches": "s.json", "delivered": "D.md"}}))
-        builder(load(file), "gate")
-        (home / "builders/gate/RULE.md").write_text("the rule of the gate")
-        builder(load(file), "gate")
-        branch = git(home / "worktrees/gate", "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-        ok = branch == "exp/gate" and (home / "builders/gate/RULE.md").read_text() == "the rule of the gate" and json.loads((home / "builders/gate/DELIVERY.json").read_text())["builder"] == "gate"
-        bad += not ok
-        print(("ok   " if ok else "FAIL ") + "a builder's place is made once; a second call leaves what the builder wrote")
-        page = (home / "builders/gate/PROGRESS.md").read_text()
-        ok = re.fullmatch(r"(?s)# gate: .+\n## Now\n.+\n## Tried\n.+\n## Log\n\n- 20\S+Z begun: \S+/worktrees/gate, branch exp/gate, from [0-9a-f]{10}\n", page) is not None
-        bad += not ok
-        print(("ok   " if ok else "FAIL ") + "PROGRESS.md has a place for what is true now, for what was tried, and its first line in the log" + ("" if ok else f":\n{page}"))
-        path, os.environ["PATH"] = os.environ["PATH"], ""
-        try:
-            got = builder(load(file), "rope")
-        except SettingsError as e:
-            got = str(e)
-        os.environ["PATH"] = path
-        ok = "needs git" in got
-        bad += not ok
-        print(("ok   " if ok else "FAIL ") + f"where git is missing it says so: {got}")
     print("campaign self-test:", "PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 
@@ -322,24 +238,18 @@ def self_test() -> int:
 def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
-    if not argv or argv[0] not in ("check", "builder") or (argv[0] == "check" and len(argv) > 2) or (argv[0] == "builder" and len(argv) < 2):
+    if not argv or argv[0] != "check" or len(argv) > 2:
         print(__doc__)
         return 2
     try:
-        if argv[0] == "builder":
-            c = load()
-            upstream_first(c)
-            for name in argv[1:]:
-                print(builder(c, name))
-            return 0
         c = load(argv[1] if len(argv) == 2 else None)
     except SettingsError as e:
-        print(f"{'REFUSED' if isinstance(e, Refused) else 'NOT USABLE'}: {e}")
+        print(f"NOT USABLE: {e}")
         return 1
     print(f"{c.file}\nstate   {c.state}\nboards  " + "; ".join(f"{n}: {', '.join(map(str, v))}" for n, v in c.cards.boards.items()))
     print(f"builds  {' then '.join(c.cards.builds)}\nfaults  " + (f"go on after a program's own fault ({c.cards.owner_word_on_program_faults})" if c.cards.owner_word_on_program_faults else "every new Xid line closes the door until the owner opens it"))
-    print("engine  " + (f"{c.engine.worktree}, switches in {c.engine.switches}" if c.engine else "not set (needed by take_delivery.py)"))
-    print("others  " + (f"{c.upstream.list}, read within {c.upstream.hours:g} hours before a builder starts" if c.upstream else "not set (needed by `builder`)"))
+    print("lanes   " + (f"build in {c.lanes.worktrees}, from {c.lanes.engine}; an agent is: {' '.join(c.lanes.start)}" if c.lanes else "not set (needed by lanes.py)"))
+    print("others  " + (f"{c.upstream.list}, read within {c.upstream.hours:g} hours before somebody begins to build" if c.upstream else "not set (lanes.py lets nobody build without it)"))
     return 0
 
 

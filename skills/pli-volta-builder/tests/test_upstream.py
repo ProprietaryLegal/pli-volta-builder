@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/upstream.py and the refusal of `campaign.py builder`, against real answers of GitHub (recorded_github.json, played by stub_gh.py).
+"""scripts/upstream.py against real answers of GitHub (recorded_github.json, played by stub_gh.py). That nobody builds before it says yes: test_lanes.py.
 
 The list is templates/upstream.json as it lies there. What must come up is what was open for that model when a build of it missed it
 (references/lessons.md, "Kernels built that others had already")."""
@@ -191,25 +191,6 @@ class Upstream(unittest.TestCase):
             (self.home / "upstream.json").write_text(json.dumps(good | change))
             self.assertIn(want, self.do("upstream.py", "sweep", want=1))
             self.do("upstream.py", "check", want=3)
-
-    @unittest.skipIf(shutil.which("git") is None, "needs git")
-    def test_no_builder_before_the_sweep(self) -> None:
-        self.env |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"} | {f"GIT_{who}_{what}": "t" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
-        for name in ("GIT_DIR", "GIT_INDEX_FILE"):
-            self.env.pop(name, None)
-        for words in (["init", "-q", "engine"], ["-C", "engine", "commit", "-q", "--allow-empty", "-m", "the engine"]):
-            subprocess.run(["git", *words], cwd=self.home, env=self.env, check=True)
-        settings = json.loads((SKILL / "templates/campaign.json").read_text())
-        file = self.home / "campaign.json"
-        file.write_text(json.dumps({k: v for k, v in settings.items() if k != "upstream"}))
-        self.assertIn("REFUSED: no builder: the settings have no `upstream` part", self.do("campaign.py", "builder", "gate", want=1))
-        file.write_text(json.dumps(settings))
-        self.assertRegex(self.do("campaign.py", "builder", "gate", want=1), r"REFUSED(.|\n)*exit 3(.|\n)*never read")
-        said = self.do("upstream.py", "sweep")
-        self.assertRegex(self.do("campaign.py", "builder", "gate", want=1), rf"REFUSED(.|\n)*{ENGINE}#2341(.|\n)*NOT YET")
-        self.assertFalse((self.home / "worktrees").exists(), "a refusal leaves nothing behind")
-        self.judge_all(said)
-        self.assertIn("branch exp/gate", self.do("campaign.py", "builder", "gate"))
 
 
 def rows(said: str) -> set[str]:

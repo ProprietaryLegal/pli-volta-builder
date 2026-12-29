@@ -30,24 +30,30 @@
     "nvidia_smi": ["nvidia-smi"],
     "kernel_log": ["journalctl", "-k", "-b", "-q", "--no-pager", "-o", "short-iso-precise"]
   },
-  "engine": {
+  "lanes": {
     "about": {
-      "this part": "Only for take_delivery.py. Leave the whole part out until builders deliver.",
-      "worktree": "The one engine that will be launched. Only the owner session merges into it.",
-      "libraries": "Frozen copies of the kernels' libraries, named by their sha256.",
-      "switches": "The one list of everything that is switched on (templates/switches.json).",
-      "delivered": "A page with one line for each delivery, written by the tool."
+      "this part": "For lanes.py: how an agent is begun and gone on with. Leave the whole part out if you have none.",
+      "engine": "The one repository that will be launched. A lane that builds gets a worktree of it and a branch of its name; only the owner session merges.",
+      "worktrees": "Where those worktrees lie.",
+      "rules": "What stands before every order (templates/ORDERS.md).",
+      "level": "How hard an agent thinks, in the words of its command, when `start --level` names no other.",
+      "start": "The agent's command, in words; it reads its order from standard input. {worktree}, {folder} (the lane's own, with its diary) and {level} are filled in. Nobody is there to be asked: its rights are your choice. Below is Codex. Claude Code: claude -p --output-format stream-json --verbose --effort {level} --permission-mode acceptEdits --add-dir {folder} --allowedTools Bash",
+      "go_on": "The same for a session that has ended, with {thread}. Claude Code: the words above and --resume {thread}",
+      "tmux": "The command, in words."
     },
-    "worktree": "engine",
-    "libraries": "libraries",
-    "switches": "switches.json",
-    "delivered": "DELIVERED.md"
+    "engine": "engine",
+    "worktrees": "worktrees",
+    "rules": "ORDERS.md",
+    "level": "high",
+    "start": ["codex", "exec", "--json", "--sandbox", "workspace-write", "--add-dir", "{folder}", "--effort", "{level}", "-"],
+    "go_on": ["codex", "exec", "--json", "--sandbox", "workspace-write", "--add-dir", "{folder}", "--effort", "{level}", "resume", "{thread}", "-"],
+    "tmux": ["tmux"]
   },
   "upstream": {
     "about": {
-      "this part": "Without it `campaign.py builder` refuses: nothing of our own is built before what others have is swept, taken in, measured and improved.",
+      "this part": "Without it `lanes.py start --builds` refuses: nothing of our own is built before what others have is swept, taken in, measured and improved.",
       "list": "Where to look (templates/upstream.json). Seen from this file.",
-      "hours": "How old the last sweep may be when a builder starts. Others work while we do: 2 is right, 24 the most that is allowed."
+      "hours": "How old the last sweep may be when somebody begins to build. Others work while we do: 2 is right, 24 the most that is allowed."
     },
     "list": "upstream.json",
     "hours": 2
