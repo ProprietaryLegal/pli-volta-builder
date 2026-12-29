@@ -20,11 +20,11 @@ In the owner's own words, with their time. The latest one wins where two differ.
 | | |
 |---|---|
 | Serves now | <nothing / what, port, since when, from which commit and settings> |
-| Running this minute | <builders, launches, downloads: name, where its log is, when it should end> |
+| Running this minute | <agents (`lanes.py list`), launches, downloads: name, where its log is, when it should end> |
 | Measured | <figures with hardware, power, date, file> |
 | Promised by part tests only | <...> |
 | Riddles | <what does not fit together, what was tried> |
-| Built, not joined | <branch, state> |
+| Built, not merged | <branch, state> |
 
 ## 3. What lies ready
 | What | Path | Good for | Careful: |

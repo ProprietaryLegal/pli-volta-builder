@@ -1,77 +1,59 @@
-# AGENTS.md: rules for every agent working on <build name>
+# For every agent that works on <build name>
 
-This build is run with the skill `pli-volta-builder` (https://github.com/ProprietaryLegal/pli-volta-builder). The owner
-session loads it at its start and again after every compaction, before it plans, says how things stand or starts
-anything. A helper works from its brief instead.
+<One line: the model, the cards, the engine.> It is built with the skill `pli-volta-builder`
+(https://github.com/ProprietaryLegal/pli-volta-builder). The owner session loads it at its start and again after every
+compaction, before it plans, answers or starts anything; whoever has a brief works from that.
 
-Read README.md, docs/ARCHITECTURE.md, documents/plans/PLAN.md (section 9 holds every window's rule, prediction and
-result) and docs/measurements.md. Before kernel or speed work also read
-documents/plans/KERNEL-AND-OPTIMIZATION-PLAN.md. Every command that starts, stops, moves or installs anything, and who
-may run it, is in docs/OPERATIONS.md. The sections "Building kernels", "Upstream sources", "Kernel research records"
-and "Lever status" at the end are also in CLAUDE.md with identical text; a test fails if the copies differ.
+## Read first
 
-## 0. Front-line facts (read before any plan or build)
+1. `BUILD-STATE.md`: what serves, what is next, who has what.
+2. Section 0 below, before any plan or build. Nobody says from first principles what this card can or cannot do.
+3. `documents/plans/PLAN.md`; its section 9 has each rule with its prediction and its result.
+4. `docs/OPERATIONS.md` before any command that starts, stops, moves or installs something.
 
-Checked <date> against the primary sources named on each line. Labels: MEASURED, UPSTREAM, PUBLISHED, ESTIMATED,
-UNVERIFIED (check before relying on it).
+## Commands
 
-**Rule: what others have comes first.** Before every plan, helper brief and builder, and before the bench:
-`upstream.py sweep`, a verdict for every row, `upstream.py check` (list: `<campaign>/upstream.json`). What fits is taken in,
-measured and improved before anything of our own is built. Every plan row, window arm and helper brief names the rows it touches:
-adopted, partly, not, or duplicates (naming our patch). Never answer a capability question from first principles without
-reading this section.
+    <build>
+    <all tests that need no card>
+    <the boundary check>
 
-### 0.1 Lineage and authorship
-### 0.2 The model and the standing configuration (with MEASURED figures and their conditions)
-### 0.3 Formats and where each runs on this card
-### 0.4 The card's roofline (PUBLISHED, UPSTREAM, ESTIMATED)
-### 0.5 Kernel repositories (UPSTREAM tables)
-### 0.6 The overlap table: <link to the page that `upstream.py table` wrote, with its date>
-<Here only what a helper must know without opening it: row, what it does, their figure and conditions (UPSTREAM), ours.>
-### 0.7 Known traps
-### 0.8 What is open on this build
+## 0. Front-line facts
 
-## 1. The host and this build's place on it
-Own tree (never write another build's tree); boards and order; select cards by UUID in private config, never print
-one; every test on a card goes through `cards.py run` with `<campaign.json>`; the crash rule, and the owner's standing
-word on a program's own fault if there is one; power and clocks are the owner's.
+Checked <date> at the source named on each line. MEASURED, UPSTREAM, PUBLISHED, ESTIMATE, or UNVERIFIED: check it before
+you rely on it.
 
-## 2. Data boundary
-Never commit or copy into the repository: weights, wheels, captures, prompts, generated text, user material, logs,
-tokens or keys, GPU identifiers, traffic figures other than aggregates. Run the boundary check before every commit and
-push.
+**What others have comes first.** It is swept (`upstream.py`, list `<campaign>/upstream.json`), taken in, measured and
+improved before anything of our own is built. The table: <the page that `upstream.py table` wrote, its date>. Every plan
+and brief names the rows it touches.
 
-## 3. Git
-Who commits and pushes (the owner), branches for helpers, explicit paths only, no `git add -A`, no stash.
+- The model and what serves: <figures with their conditions>.
+- What the card gives: <the probe's figures, power limit, clock>. Which formats it multiplies, and which it unpacks: <...>.
+- Kernels and builds of others: <repository, what, figure and conditions, licence>.
+- Traps already met: <...>. Open: <...>.
 
-## 4. Checkpoints and reporting
-A resumable progress file per helper; reports start with the verdict; every number labelled; `date -u` before any
-time.
+## Rules
 
-## 5. Changes to the build
-The standing configuration changes only by a PLAN amendment, written before its data, updating README, measurements,
-changelog, section 0.2 and the lever table in one commit; the serving record becomes stale. Engine changes only as
-kits; every new switch default-off; a kit's CPU test goes through the server's real entry point.
+- **One tree an agent,** on a branch of its name. The owner session, <name>, merges, launches and stops. Commits name each
+  file; no `git add -A`, no stash. <Who> pushes, on the owner's word.
+- **A card only through the door:** `cards.py run` with <campaign.json>. On a new Xid line stop nothing, start nothing,
+  report. <The owner's standing word on a program's own fault, with its date.> Power, clocks and drivers are the owner's.
+- **What serves changes** by a rule written before its data, or in a campaign by the list `switches.json`. A new switch is
+  off by default. No other build's folder is written, no running script edited, no open library written over.
+- **Fail at once:** no retries, no second path, no longer time limits. INCONCLUSIVE is no pass, and "could not look" is not
+  "found nothing".
+- **Tests** take what they expect from outside the code and fail something spoiled first; nobody weakens one to pass it.
+- **Private,** in no file and no commit: weights, captures, prompts, generated text, logs, keys, card identifiers, anyone's
+  traffic beyond totals, <the owner's own list>.
+- **Lines of others** only under their licence, with their notice and a row in `CREDITS.md` in the same commit.
+- **What it is made fast for:** <the users' typical task in totals, and what the owner said comes first>.
 
-In a staged campaign: a switch is proven alone on a card, delivered (`DELIVERY.json`), merged at once by the owner
-session, and meets the server together with all others; `switches.json` is the one list of what is on.
+## What was tried
 
-## 6. Operating rules
-6.0 What the build is optimized for (the workload's shape, aggregates only, and the owner's words on priorities). 6.1
-Rules (one owner; the owner's word for installs; rule before data; patterns meet a real log first; nothing booted
-twice; the stop rules; public text only in test prompts; the pair rule; ports; the "never met a server" list; times
-from the clock; users' notice; test windows need no permission; crash rule; never edit a running script).
-
-## Building kernels
-<copy from the skill's references/kernel-building.md, adapted with this build's figures>
-
-## Upstream sources of our optimizations
-<three tables: layout/engine/weights; levers inherited, with their upstream source and our commit; kernel, recipe and
-research references; plus the sweep list>
-
-## Kernel research records
-<table: record, path, what it holds>
-
-## Lever status on this build
-| Lever | Status (adopted / rejected / candidate / closed) | Result (window, date) |
+| Switch or setting | Serves / lost / waits / closed | Figure and date |
 |---|---|---|
+
+## Where things are
+
+| What | Where |
+|---|---|
+| <this repository; worktrees; builds; large files; the campaign's folder; what serves; its log> | |

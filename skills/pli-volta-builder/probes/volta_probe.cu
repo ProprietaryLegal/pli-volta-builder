@@ -18,8 +18,8 @@
 // with 1. A launch that the card refuses ends it at once. Write the power limit beside the figures (nvidia-smi --query-gpu=power.limit --format=csv);
 // the program cannot see it. `tensor`, `product` and `pipeline` are for Volta and Turing; on other cards they are left out and say why.
 //
-// State: run whole on a V100-SXM2-32GB on 29 December 2026: 52 seconds, every proof held. Its figures are in references/volta-facts.md, "What the card
-// gives" and "What a product of two matrices gives". Hold yours against them. tests/test_probe.py runs every loop on a processor.
+// State: run whole on a V100-SXM2-32GB on 29 December 2026: 52 seconds, every proof held. Its figures are in references/volta-facts.md,
+// "What the card gives" and "What a product of two matrices gives". Hold yours against them. tests/test_probe.py runs every loop on a processor.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

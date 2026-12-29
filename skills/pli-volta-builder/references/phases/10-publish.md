@@ -8,7 +8,7 @@ than what the owner has already.
 | File | Holds |
 |---|---|
 | `README.md` | what the build is, the measured headline figures with conditions, how to run it, the hardware, credits, the byline |
-| `AGENTS.md`, `CLAUDE.md` | rules for every agent: section 0 front-line facts with the overlap table; the sections that Claude Code must see are copied verbatim (`templates/AGENTS.md`, `CLAUDE.md`) |
+| `AGENTS.md`, `CLAUDE.md` | for every agent: what to read first, the commands, the facts, the rules, what was tried; the second takes the first in and adds a few lines (`templates/`) |
 | `documents/plans/PLAN.md` | layout arithmetic, rules, predictions and results |
 | `docs/OPERATIONS.md` | who may do what, ports, start, stop, the full check, the crash rule, tools, tests |
 | `docs/measurements.md`, `docs/history.md`, `docs/ARCHITECTURE.md` | every figure with date, power and runs; what was tried and what happened; the layout and the data flow |

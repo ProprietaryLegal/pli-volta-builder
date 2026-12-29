@@ -1,7 +1,7 @@
 {
   "about": {
     "this file": "The one settings file of a campaign. Copy it, or let `cards.py setup campaign.json --state state` write a first one from what the machine shows; then correct it and run `campaign.py check`. Every `about` is for people; the tools skip it. A field that is missing or unknown is an error.",
-    "state": "Folder for locks, the ledger, the output of every run. Seen from this file. Never inside a git worktree that builders merge into."
+    "state": "Folder for locks, the ledger, the output of every run. Seen from this file. Never inside a git worktree."
   },
   "state": "state",
   "cards": {

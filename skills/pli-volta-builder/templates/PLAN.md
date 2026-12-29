@@ -1,67 +1,55 @@
 # PLAN: <model> on <n> <card> (<layout>)
 
-Written <date -u> by <owner>. Labels: MEASURED (a log or probe, named), READ (code or a document, path given),
-ARITHMETIC (shown here, from measured values), ESTIMATE (basis given), UPSTREAM (someone else's, linked).
+Written <date -u> by <owner session>. Labels: MEASURED (a log or probe, named), READ (code or a document, path given),
+ARITHMETIC (shown here, from measured values), ESTIMATE (basis given), UPSTREAM (somebody else's, linked).
 
 **Decisions since the plan was written** (they govern where older text below differs; newest first):
-- <date>: <the owner's decision, quoted, and what it changed>.
+- <date>: <the owner's decision in the owner's words, and what it changed>.
 
 ## 1. Answer
-One paragraph: what will run, on which cards, in which layout, at what precision, and what is NOT possible.
+
+<One paragraph: what will run, on which cards, in which layout, at what precision, and what is NOT possible.>
 
 ## 2. Facts this plan stands on
-Each with its label and source: card memory and the memory line; model geometry; bytes per expert/layer per card;
-legal stage cuts; the overlap-table rows (AGENTS.md section 0) this plan touches, each adopted / partly / not /
-duplicates.
+
+<Each with its label and source: card memory and the memory line; the model's geometry; bytes per expert and layer per
+card; where a stage may be cut; the rows of what others have that this plan touches, each taken in / partly / not.>
 
 ## 3. Candidate layouts
-| Layout | Stages x TP | Cuts | Residency (on card / compressed / host) | Fits? (arithmetic) | Why chosen or not |
+
+| Layout | Stages x cards beside each other | Cuts | What lies where (on card / compressed / host) | Fits? (arithmetic) | Why chosen or not |
 |---|---|---|---|---|---|
 
-## 4. Memory per card for the chosen layout (ARITHMETIC; not a boot)
-| Stage | Layers | Weights | KV at <context> x <slots> | Graphs | Working memory | Total | Under the line by |
+## 4. Memory per card for the chosen layout (ARITHMETIC; no start)
+
+| Stage | Layers | Weights | Cache at <context> x <chats> | Recorded graphs | Working memory | Total | Under the line by |
 |---|---|---|---|---|---|---|---|
 
 ## 5. Which board holds which stage
-Board order, hand-off pairs, ACS state, the probes to run before the first boot.
 
-## 6. What the engine must change: the kit
-Files, entry points (which server path runs each file, and whether a CPU test goes through it), switches (each
-default-off), the kit's MANIFEST.
+<Board order, the pairs that hand over, the probes to run before the first start.>
 
-## 7. Expected speed (ESTIMATES; today's figures MEASURED)
+## 6. What the engine must change
+
+<Files, the way in for each (which path of the server runs it, and whether a test goes through it), switches, each off by
+default. Best is nothing.>
+
+## 7. Expected speed (ESTIMATES with their basis; today's figures MEASURED)
 
 ## 8. Steps
-The windows in order, each with its chain and what it ends serving.
 
-For many kernels or other exact changes: a staged campaign instead of a row of windows (`IDEAS.md`, `ORDERS.md`, `switches.json`, `LAUNCHES.md`); this
-section then names the campaign's folder and its end.
+<In order, each with what it ends with. Many kernels or other exact changes are a staged campaign: then this section names
+its folder.>
 
-## 9. Acceptance rule (fixed <date -u>, before any data) and amendments
+## 9. Rules and results (newest last)
 
-Numbered lines, each with its judge and what PASS / FAIL / INCONCLUSIVE mean. INCONCLUSIVE is never a pass.
+<For what only a whole server can judge. The first entry is the first launch: what started, and the baseline.>
 
-### Amendment form (copy for each window; time stamp from `date -u`)
+**Rule <n> (<date -u>, before its data): <what is tested>.** Why now: <its size, what is ready>. Arms: `off`, the
+reference; `<name>`: <switch=value>, one change each. Lines: <1: ..., its judge, what PASS and FAIL mean; a missing cell is
+INCONCLUSIVE>. Predicted: <figure, basis>. Has never met a server: <piece, and what its failure stops>.
 
-**Amendment N (YYYY-MM-DDTHH:MMZ, before its data): window <TAG>: <what it tests>.**
-- WHY NOW: <the size from the time budget; what is ready>.
-- THE ARMS: `off` (this window's reference: every new switch off); `<variant>` (<switch=value>); ... One change per
-  boot.
-- THE LINES (each against `off`'s same cells; a missing cell is INCONCLUSIVE; strict judges):
-  - `<variant>` line a: <boot checks>; line b: <identity 7 of 7 / closeness thresholds>; line c: <speed floor with
-    its band: the A/A spread of this window>; line d: <memory: rehearsal at or under <MiB>, 0 out-of-memory lines>.
-- PREDICTED: <figure per line, basis>.
-- NEVER MET A SERVER: <piece>: <what its failure does>.
-- ADOPTION: <adoptable by a later `adopt` boot / adopted now if `adopt` passes>.
+**Result <n> (<date -u>):** <MEASURED: power, runs, each line with its figure; each prediction held or WRONG, the wrong ones
+stay>. What serves now: <...>.
 
-**Amendment N+1 (YYYY-MM-DDTHH:MMZ): window <TAG>'s result.**
-- MEASURED (<chain and tag>, <start> to <end>, <minutes without a server>, <power>, <runs per figure>): per arm,
-  each line PASS / FAIL / INCONCLUSIVE with figures.
-- PREDICTED vs MEASURED: held / WRONG (keep the wrong ones, with the corrected model).
-- RETIRED from "never met a server": <...>. Not retired: <...>.
-- What serves now, from which record. NEXT WINDOW: <...>.
-
-## 10. Way back to the previous default
-## 11. Side questions and their answers
-## 12. What is ready, and where
-## 13. Risks, plainly
+## 10. The way back, open questions, risks in plain words

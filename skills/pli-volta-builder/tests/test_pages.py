@@ -12,7 +12,7 @@ SKILL = Path(__file__).resolve().parents[1]
 PAGES = [SKILL / "SKILL.md", *sorted((SKILL / "references").rglob("*.md")), *sorted((SKILL / "templates").glob("*.md"))]
 TOOLS = [f for folder in ("scripts", "probes") for f in sorted((SKILL / folder).glob("*.*")) if f.is_file()]
 # What a page names that lies in a campaign, a build or a release and not in the skill
-THEIRS = re.compile(r"^(~|/|\.\.?/|state/|STATE/|arms/|bench/|builders/|bundle/|captures?/|docs/|engine/|kit/|research/|reports/|run/|window/|logs/|lib/|tests/test_|documents/|results/|patches/|evals/|examples/|launches/)")
+THEIRS = re.compile(r"^(~|/|\.\.?/|state/|STATE/|arms/|bench/|broken/|docs/|documents/|lanes/|research/|results/|worktrees/)")
 
 
 def named(text: str) -> set[str]:
@@ -50,6 +50,7 @@ class Pages(unittest.TestCase):
                 if not (SKILL / w).exists():
                     missing.append(f"{f.relative_to(SKILL)}: {w}")
         self.assertEqual(missing, [], "\n".join(missing))
+        self.assertEqual(sorted(THEIR_FILES - set().union(*(named(p.read_text()) for p in PAGES))), [], "excused, and no page names it: such a list hides a dead name")
 
     def test_every_section_it_quotes_is_there(self) -> None:
         plain = lambda text: re.sub(r"[*`]", "", re.sub(r"\s+", " ", text))
@@ -70,7 +71,7 @@ class Pages(unittest.TestCase):
             text = f.read_text()
             first = re.search(r'"""(.+)', text)[1] if f.suffix == ".py" else next(line[2:] for line in text.splitlines()[1:] if line.startswith("# "))
             r = subprocess.run([sys.executable if f.suffix == ".py" else "bash", str(f)], capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
-            self.assertIn(r.returncode, (2, 9), f"{f.name}: {r.stdout}{r.stderr}")     # usage; 9 in the window driver's own table
+            self.assertEqual(r.returncode, 2, f"{f.name}: {r.stdout}{r.stderr}")
             self.assertIn(first.strip(), r.stdout, f"{f.name} without arguments does not say what it is")
 
     def test_nothing_is_an_orphan(self) -> None:
@@ -89,8 +90,8 @@ class Pages(unittest.TestCase):
 
 
 # Files a build or a campaign has, made from a template or by a tool
-THEIR_FILES = set("""BUILD-STATE.md HANDOVER.md REPORT.md PROGRESS.md SUMMARY.md results.json DELIVERED.md DELIVERY.json FAULTS.json CASES.json README.md CHANGELOG.md config.json baseline.json
- BRIEF.md TESTPLAN.md amendments.md climb.json apply.sh rollback.sh halving.json facts.json upstream.rows.json broken.json RESULTS.json STATE.json PAGE.md PAGE.template.md LLM-README.md RUNNING.md install.sh check.sh serve.sh start.sh stop.sh launch.sh model.json""".split())
+THEIR_FILES = set("""BRIEF.md FAULTS.json LLM-README.md README.md REPORT.md SUMMARY.md WORK.json config.json halving.json install.sh launches.sh measure.sh results.json
+ upstream.rows.json""".split())
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--list"]:

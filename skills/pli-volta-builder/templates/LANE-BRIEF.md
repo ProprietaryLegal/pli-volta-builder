@@ -1,42 +1,31 @@
-# Brief for helper <NAME>: <one-line task>
+# Brief for <NAME>: <the task in one line>
 
-<For a kernel use KERNEL-BRIEF.md.>
-
-You are a helper of the owner session <owner> on <build>. Read, in order: <the campaign's common orders `ORDERS.md`,
-whole>, the build's AGENTS.md (section 0 in full, and section 6), CLAUDE.md, BUILD-STATE.md, then this brief. Where
-this brief and the common orders differ, the common orders hold unless this brief says so.
+<For a kernel take KERNEL-BRIEF.md. This page is `lanes/<NAME>/BRIEF.md`; `lanes.py start` puts ORDERS.md before it and
+says where your tree and your diary are. Read first: <the build's AGENTS.md, section 0; the one page of the skill or the
+design that this task needs>.>
 
 ## The task
-<What to produce, in one paragraph. The gap that was measured, its cause and the size it is worth, from the time budget; a way
-to close it only as an idea.>
 
-**Nearest work of others** (a blank here, and there is no task): <repository#number at commit, or "none">; swept <date -u>
-up to <commit> of <engine>, `upstream.py check` passed; what theirs gave here: <MEASURED ..., or why it cannot run here>;
-ours is still needed because <...>. <Or: the task *is* to take it over: bring it in, measure it, improve it.>
+<One paragraph: what is to be there at the end, and how the owner session will see that it is. The gap as it was measured,
+its cause, and what it is worth in seconds of the users' task. A way to close it only as an idea.>
 
-## What you may touch
-- Read: <paths>. Write: only <your folder> and your branch `<exp/NAME-slug>` in your own worktree `<path>`, from
-  commit `<...>`.
-- Cards: <none / only through the door: `cards.py run --who <NAME> --tag <what> -- <command>`, one card unless the
-  test needs links>. You never boot, stop or signal the server, or send it a request. If you need that, ask the owner
-  session and go on with something else meanwhile.
-- No pushes, uploads, e-mail or other external side effects.
+## What others have
 
-## How you work
-- Start from the work of others named above; say what you took, what was wrong in it and what you made better, measured
-  against its own form (`references/taking-over.md`). If you find that somebody has the whole of it already, say so at once:
-  the task is then to take it over.
-- Every new path behind a default-off switch; the off path unchanged.
-- Tests go through the server's real entry point (name it); expected values from arithmetic, a specification or a real
-  observation, never recorded from your own code. Run every log pattern you write on the real logs at <path>.
-- Fail fast; no retries, fallbacks or raised timeouts. A check that cannot decide says INCONCLUSIVE.
-- Done means `<exact check command>` printed PASS and you read its output; your own spot check does not count. If you
-  think the check is wrong, say so with a witness; do not work around it.
-- `PROGRESS.md` in your folder: "Now" rewritten at every stop, so that a session that knows nothing can go on; what was tried; a
-  log with times from `date -u`. Runs of minutes go into the background; you never watch one.
+<repository#number at commit, or "none">, swept <date -u> up to <commit>. What theirs gave here: <MEASURED ..., or why it
+cannot run here>. Ours is still needed because <...>. <Or: the task *is* to take it over.>
 
-## Deliver
-`DELIVERY.json` that `take_delivery.py check` accepts (or a patch with sha256 of every file, if that is agreed), the
-tests and their output, and a report to the owner: verdict first; what works (with commands); measured numbers
-labelled MEASURED / ESTIMATE / UPSTREAM; what does not (exact error); the list of pieces that have never met a server;
-open questions.
+## Your files
+
+<Which files are yours to write; which you only read. Where the captured inputs, the program that replays a layer or a
+pass, and the answers that are accepted lie. What must not change: the calls that another lane depends on.>
+
+## Done
+
+`<the exact command>` ends with 0, through the server's real entry point where there is one; what it expects comes from
+arithmetic, a specification or something observed, never from your own code. If you think the check is wrong, say so with
+an example, and do not work around it. <What else counts: a figure to reach, a page, a commit.>
+
+## Cards and time
+
+<None. / One card at a time through the door, at most <60> s a run.> <The hours it may take.> <What it may not do that the
+common orders allow, or may do that they forbid, with the owner's word and its date.>

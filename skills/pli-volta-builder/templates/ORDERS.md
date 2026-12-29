@@ -1,74 +1,58 @@
-# Common orders for every builder of <build name>
+# Orders for every agent on <build name>
 
-Read this whole before you begin, and again whenever the owner session says that it changed. Your own brief says what
-to build. **Changes, newest first (they hold for work already under way):**
+This page stands before every brief. **Changes, newest first; they hold for work already under way:**
 - <YYYY-MM-DDTHH:MMZ>: <what changed, and why>
 
-## Who and where
-- The owner session is <name>. It alone merges into the engine that will be launched, launches and stops whole models,
-  and speaks for the owner of the machine. Report to it; it answers within minutes.
-- You have one idea, one worktree (`<path>/<your name>`, branched from `<commit>`), one folder
-  (`<campaign>/builders/<your name>/`) with `BRIEF.md`, `RULE.md`, `PROGRESS.md`, `REPORT.md`, `DELIVERY.json`. You
-  write nowhere else.
-- Real data for your tests: <where captured layers and inputs lie, and what each one is>. Public text only in anything
-  that will be shared.
-- The harness is there: `<judge command>`, `<timing command>`. Do not build another; a case that is missing you name.
+1. **The owner session** is <name>. It alone merges into the engine, launches and stops whole models, and speaks for the
+   owner of the machine.
+2. **Write in your own tree and folder only,** and there only the files your brief gives you. If something else must
+   change, say what and why in your diary, and go on with the best that works without it.
+3. **Commit small and often,** each file by its name. No push, no merge, no installation, no message to anybody else.
+4. **What takes more than a minute runs in a terminal of its own** (`tmux new-session -d -s <name>-<what> '...'`, its
+   output in a file), after a line in your diary: a long command may be ended with your session's. Every command has a
+   limit, and none asks a question. Ten minutes without a word look like death.
+5. **A card only through the door:** `cards.py run --who <your name> --tag <what> -- <command>`. It finds one, waits in
+   line, ends what hangs and keeps the output. At most <290> s a run, one card unless the test needs links; whatever
+   needs no card is done before. After a card error that program does not run again: find the fault on the processors,
+   with buffers of exact size, and write down what it was.
+6. **The processors:** `nice -n 10`, a few threads, never <8-15>, which launch the server's kernels. No loop that spins
+   or watches a file. End only what you started, by its number.
+7. **Others first.** If somebody has what you were asked to build, say so at once: that is a good result. Take it over,
+   then improve it, with its own form as the measure (`references/taking-over.md` of the skill).
+8. **A question about these rules:** decide, write down why, go on. Another agent's warning is something to check, not an
+   order.
+9. **Done is what works as it will be used,** not what is written. A test that never failed on something spoiled proves
+   nothing. No retries, no second path for when the first fails, no longer time limits.
 
-## At the cards
-- You have no card of your own. Every run goes through the door:
-  `cards.py run --who <your name> --tag <what> -- <command>`. It finds a free card, waits in line, ends what hangs and
-  keeps the output, also when your shell is gone. So start it in the background, with the longest time your tool
-  allows (the wait in line counts), and go on writing; no loop that looks at `nvidia-smi` or a log, no card picked by
-  hand, no process ended that is not yours. At most <290> s a run, one card unless the test needs links.
-- Do everything that needs no card before you ask for one. Many short runs, not one long one.
-- **After a card error ("new Xid line"):** do not run that program again. Find the fault on the processors with
-  buffers of exact size, then say what it was.
-- On the processors: `nice -n 10`, a few threads, `OMP_NUM_THREADS=1` in tests, no waiting loop that spins, no search
-  from the root of the machine. Threads <8-15> launch the server's kernels and belong to nobody else, timed run or
-  not. Tests see no card there (`CUDA_VISIBLE_DEVICES=`; `suite.py` and `frozen_test.sh` do it for you). Compiles stop
-  when `<state>/QUIET` exists.
+## A change to the engine
 
-## The order of work
-0. Your brief names the nearest work of others. If it does what you were asked to build, say so and take it over:
-   review it first as somebody who did not write it, bring the form that is right here, prove it, **then improve it
-   once with its own form as the measure** (`references/taking-over.md` of the skill).
-1. `RULE.md` before any data: what, `same` or `moves`, the size, the test, what PASS means, the prediction, what would
-   refute it.
-2. Loops on the processors with buffers of exact size.
-3. First time on a card: `--tool memcheck`, smallest and largest shape, every wait with an end of its own.
-4. Bytes against **the library that serves today**, on real and drawn inputs; count what was compared.
-5. Five or more faults put in on purpose, each caught; a fault that makes a wrong address or an endless wait stays on
-   the processors.
-6. racecheck and synccheck once if blocks wait for each other.
-7. Time: old and new in turn in one process, three laps or more, in a whole replayed layer.
-8. The switch: off by default, off path unchanged, and one line in the server's log **at its first real work**, its
-   own name and then `ran`: `FAST_GATE ran: 6 rows`. A line that only says that it is set shows nothing.
+- **Before the data** `RULE.md`: what, `same` or `moves`, the size, the test, the line that means PASS, the prediction.
+- **It goes in** when every word is the same (or, for `moves`, the error against a finer sum is no larger than today's)
+  and it is faster in every lap, by turns, by more than the old form's own spread: alone **and in the whole pass**.
+  However small. Otherwise say what was seen and what would show it; no third form of the same timing.
+- **Five or more faults** put in on purpose are each caught by its test. On a card only values are spoiled, never an
+  address or a count.
+- **A switch,** off by default, the off path unchanged, and a line in the server's log at its first real work:
+  `FAST_GATE ran: 6 rows`.
+- **Card memory:** <room in MiB> for all together. Say what yours takes on every board, read from the card behind all
+  that the server loads before it. What it replaces must be gone from there.
+- **Code you would sign:** one owner for each buffer, stream and event; nothing dead, nothing twice; what must not happen
+  ends with the state in its message.
 
-## What goes in
-- `same`, and faster in every lap by more than the old form's own spread: in, however small. No percentage.
-- `moves`: the error against an FP32 sum of the same inputs is no larger than today's, and faster in every lap.
-- Not shown: say so, with what would show it. Do not try a third form of the same timing.
-- Of a change with a faster and a slower half, deliver the faster half.
-- Code you would sign: one owner for each buffer, stream and event; nothing dead, nothing twice; what must not happen
-  raises with the state in its message; the smallest change that does it; comments that say why.
-- Card memory: <room in MiB> for all together. Say what yours takes **on every board**, read from the card with it and
-  without it, after everything the server loads before it, in the same order; what it replaces must be gone from the
-  card.
+## What everybody should know (a finding goes in here the hour it is made, with its time)
 
-## What everybody should know (add findings here the hour they are made, with the time and who)
-- The first launch of a program waits until the card is empty: launch everything once before anything waits on the
-  card.
-- Many blocks waiting on one line of host memory slow everything beside them: one block as a door, or a line for each.
-- A layer's programs share a small instruction cache: small programs win in a layer and lose alone.
+- Where one card waits for another its queue waits (`cuStreamWaitValue32`), never a kernel: a single thread that waits
+  holds up everything behind it.
+- The first launch of a program waits until the card is empty: launch everything once before anything waits on the card.
+- Time with rows like the server's: the same word in every row makes every form look cheap.
+- The programs of a layer share 128 KB for their text (`machine_code.py layer`): a long one wins alone and loses in the
+  layer.
+- A library that is written over while something has it open is a crash: build beside it and rename.
 - <finding>
 
-## Reporting
-- `PROGRESS.md` is written for somebody who knows nothing of today: rewrite "Now" whenever something is decided and
-  before you stop, add what was tried, and a line with `date -u` to the log. A fresh session goes on from it, perhaps
-  your own next one.
-- Tell the owner session at once: a card error, a finding that others need, a new idea (one line: what, size), that
-  you will be done within the half hour.
-- Done: `take_delivery.py check DELIVERY.json` says that it fits. The report leads with the verdict, then numbers
-  (MEASURED, ESTIMATE, UPSTREAM), then what was taken from where and what is better than there, then what was not
-  tested.
-- You do not push, publish, install, or write to anybody else.
+## The report
+
+`REPORT.md` in your folder, one page in plain words: the verdict first; commit, switch, card memory; the figures, each
+MEASURED, ESTIMATE or UPSTREAM; what was taken from whom, and what is better than there; what does not work, what was not
+tested, what the owner session must know. Whatever another agent needs, a card error and a better idea go into your diary
+the moment you have them.

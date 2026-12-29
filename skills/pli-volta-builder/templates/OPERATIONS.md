@@ -3,64 +3,53 @@
 Every command that starts, stops, moves, tests or installs anything, and who may run it.
 
 ## 1. Who may do what
+
 | Action | Who | How |
 |---|---|---|
-| Boot, stop, signal a server; send a request to either port; run anything on a card | the owner only | the chains below |
-| Install into the build's tree | the owner, while nothing serves from it | `tools/update_tree_kit.sh` (verifies every file) |
-| Read logs, plan, CPU tests, analysis | anyone | on copies, off the serving host while a window measures |
+| Start, stop or signal a server, send it a request | the owner session only | section 3 |
+| Run anything on a card | anyone with an order | through the door: `cards.py run` with <campaign.json> |
+| Install into the build's folder | the owner session, while nothing serves from it | <the build's install script> |
+| Read logs, plan, tests on the processors | anyone | on copies; not on the serving machine during a bench |
 
-## 2. The state at a glance
-`BUILD-STATE.md`; on the host: `logs/window/<TAG>/phases.log` (what each window did, one line a phase),
-`run/state/SERVE-CHECKED.json` (the serving record).
+## 2. Ports
 
-## 3. Ports
-`<serve port>` serves users; `<test port>` is for arms. A server on the public port is never one still being checked.
+`<serve port>` serves users. `<test port>` is for everything that is still being judged; no test ever goes to the first.
 
-## 4. Start, stop, a window
-From the build's folder. TAG is a new name for each stop, start or window; its lines lie under `logs/window/TAG/`:
+## 3. Start, stop, health
 
-    bash window/window_driver.sh window.conf TAG stop              # stop what serves
-    bash window/window_driver.sh window.conf TAG servedefault      # start from nothing by the pair rule
-    bash window/chain.sh TAG                                       # a window: stop what serves, the arms, the way back
+    <start command with a settings file and a port>       # <minutes> to ready, <minutes> the first time
+    <stop command>                                        # as an operator stops it; afterwards every card is empty, no process left
+    <health command>                                      # a round that was completed a moment ago, not a process that lives
 
-## 5. The full check and when it is owed
-What the full check runs; the record it writes; what makes the record stale (any change of kit, profile, switches,
-slots, memory limit).
+What serves is started from <the frozen folder>; its settings are <file>; since <date -u>.
 
-## 6. The fallback
-The previous build: how it is booted (only on the owner's command), how its trees are checked untouched first.
+## 4. The full check, and when it is owed
 
-## 7. Test arms and their chains
-| Arm (phase) | What it judges | Rule (amendment) | Chain | Result so far |
-|---|---|---|---|---|
+<What it runs, with commands: `server_checks.py`, the fixed questions, the memory of every card.> Owed after any change of
+the engine's files, the settings, the number of chats or the memory limit, before users come to it.
 
-Exit codes of the driver: 0 done; 9 usage or precondition; 14 Xid count changed (crash rule); 20 a stop failed; 30 a
-boot or boot check failed; 33 a line FAIL; 34 a line INCONCLUSIVE; 36 the serving record is stale.
+## 5. The way back
 
-### The door, during a campaign
-`cards.py status`, `run`, `quiet on|off`, `give`, `back`, `open` with `<campaign.json>`; who may use which. Whole
-launches: `launch_queue.py <launches.txt>`.
+The build before this one: <folder, settings>, how it is started, how it is seen that nobody changed it.
 
-## 8. The crash rule and its exceptions
-"On a new Xid line or an unplanned host reset: stop nothing, start nothing, send nothing, report, wait for the owner's
-word." Exceptions only as the owner wrote them, quoted, with the exact tool.
+## 6. The door
 
-## 9. Power and clocks
-The owner's settings, where they are set, when they changed (dated).
+`cards.py status`, `run`, `quiet on|off`, `give`, `back`, `open`: who may use which. The agents: `lanes.py list`.
 
-## 10. The watch on what serves
-What is sampled while the build serves (memory creep, errors), where, and what triggers a report.
+## 7. Card errors
 
-## 11. Installing scripts and kits
-Never edit a script a running job executes: `install` a new file, keep `<file>.before-<commit>`.
+"On a new Xid line or a reset of the machine that nobody planned: stop nothing, start nothing, send nothing, report, wait
+for the owner's word." Exceptions only as the owner wrote them, quoted, with their date.
 
-## 12. Tools
-## 13. Tests
-`make test` (or `tests/run_all.sh`): every judge with hand-worked cases; every pattern certified on real logs.
+## 8. Power and clocks
 
-## 14. Logs: where each window writes
-`logs/window/<TAG>/phases.log` (one line per phase), each arm's boot log, receipts. They stay on the host.
+The owner's settings, where they are set, when they changed.
 
-## 15. Lessons that are rules
-Patterns meet a real log first; a new kit's log lines meet every pattern; rule before data; read the clock; never edit
-a running script; never print a GPU identifier; nothing booted twice; public text only in test prompts.
+## 9. The watch on what serves
+
+What is sampled while users are on it (memory that grows, errors), where, and what is reported at once.
+
+## 10. Files
+
+Where logs, captures and accepted answers lie. Never edit a script while it runs or a library that is open: put the new
+one beside it and rename; keep the old one as `<file>.before-<commit>`.
