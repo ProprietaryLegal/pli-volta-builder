@@ -1,115 +1,244 @@
 #!/usr/bin/env python3
-"""kernel_judge.py CASES.json (--bitwise | --rtol R --atol-rms A) [--dtype f16|f32|f64]
+"""kernel_judge.py CASES.json (--bitwise | --rtol R --atol-rms A) [--dtype f16|f32|f64|i32|u32|i64] [--final]
+   kernel_judge.py freeze CASES.json (--bitwise | --rtol R --atol-rms A) [--dtype ...]
 
 Judges the raw output of a new kernel, and first judges the test itself: a case that a broken kernel also passes
-shows nothing. Run it on CPU over dumped buffers, before any server window.
+shows nothing. Run it on the processors over dumped buffers, before any server window.
 
 CASES.json is a list, paths relative to it, each file the output buffer as raw little-endian numbers:
   {"case":      "6 rows, layer 21, real routes",
    "reference": "c1.ref.bin",            computed in a separate process, from the same packed weights
    "candidate": "c1.new.bin",
    "repeats":   ["c1.r2.bin", ...],      the same input again (aim for 20, some under load)
-   "mutants":   {"last row dropped": "c1.m1.bin", ...}}   the kernel broken on purpose, one way each
+   "mutants":   {"last row dropped": "c1.m1.bin", ...},   the kernel broken on purpose, one way each
+and where it applies:
+   "inputs":    "real",                  captured from the running model; "drawn": random; "special": NaN or infinity among them
+   "after":     "6 rows, layer 20",      ran in that case's buffers: its inputs overwritten, the same recorded graph again
+   "unseen":    true,                    inputs that the writer of the kernel never had: a new seed, a capture held back
+   "width":     4096,                    values in a row: a fault is then named by its row and column
+   "dtype":     "i32"}                   where this output is of another type; whole numbers are always compared exactly
 
-An element is wrong when |new - ref| > A * rms(reference) + R * |ref|, or when it is NaN or infinite. The absolute part
-is scaled by the case's own output, because a fixed one passes all zeros when the output is small.
+An element is wrong when |new - ref| > A * rms(reference) + R * |ref|, or when one of the two is NaN or infinite and the
+other is not the same. The absolute part is scaled by the case's own output, because a fixed one passes all zeros when
+the output is small.
 
-  FAIL          a candidate has a wrong element or the wrong size, or a repeat is not bit-identical to it
+  FAIL          a candidate has a wrong element or the wrong size, or a repeat is not bit-identical to it. A wrong answer
+                that is right for another case is called so: the inputs were not read again
   INCONCLUSIVE  no mutants were given; a mutant passed every case it was run on (this test cannot see that fault);
-                no repeats; a reference is empty, all zero or not finite; no case, or a file that cannot be read. Never a pass.
+                no repeats; a reference is empty, all zero, or not finite in a case that is not "special"; an "after" whose
+                two answers are the same (a kept answer would pass); no case, or a file that cannot be read. Never a pass.
   PASS          every candidate holds, every repeat is identical, every mutant was caught at least once
 
+--final, before a delivery: INCONCLUSIVE too without a case of real inputs, one that ran after another, and one unseen.
+freeze writes CASES.frozen.json beside the list: the rule and the fingerprint of every reference and mutant, before the
+kernel is written. From then on the rule stands there, and a changed reference or a missing case is INCONCLUSIVE; cases
+may be added. It is against slips and quiet edits, not against somebody who wants to cheat.
+
 It prints, per case, the largest absolute and relative error, the norm ratio (a wrong scale moves it and leaves cosine at
-1.0) and the first wrong element. The rule comes from KernelBench (Elliot Arledge), where 11 of 40 passing kernels
-failed once a case could see their attention; see references/kernel-building.md.
+1.0) and the first wrong element. How to choose the cases: references/kernel-tests.md. The rule comes from KernelBench
+(Elliot Arledge), where 11 of 40 passing kernels failed once a case could see their attention.
 
 Exit: 0 PASS, 1 FAIL, 3 INCONCLUSIVE, 2 usage. `--self-test` runs hand-worked cases.
 """
+from __future__ import annotations
+
 import argparse
+import hashlib
 import json
 import math
 import os
 import struct
 import sys
 import tempfile
+import time
+from array import array
+from collections import Counter
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
-CODE = {"f16": "e", "f32": "f", "f64": "d"}
+CODE = {"f16": "e", "f32": "f", "f64": "d", "i32": "i", "u32": "I", "i64": "q"}
+WHOLE = {"i32", "u32", "i64"}
+FIELDS = {"case", "reference", "candidate", "repeats", "mutants", "inputs", "after", "unseen", "width", "dtype"}
+Rule = tuple[float, float] | None              # None: bitwise; else (rtol, atol in parts of the reference's rms)
+Buffer = tuple[bytes, Sequence[float]]
 
 
-def numbers(raw, dtype):
+@dataclass(frozen=True)
+class Case:
+    name: str
+    reference: str
+    candidate: str
+    repeats: tuple[str, ...]
+    mutants: dict[str, str]
+    inputs: str      # real, drawn, special; "" where the list does not say
+    after: str       # the case in whose buffers this one ran; "" for buffers of its own
+    unseen: bool
+    width: int       # 0: not known
+    dtype: str
+
+
+def parse(c: Any, number: int, dtype: str) -> Case:
+    """A row of the list, or ValueError / KeyError with what is wrong in it."""
+    if not isinstance(c, dict):
+        raise ValueError("not an object with fields")
+    if extra := sorted(set(c) - FIELDS):
+        raise ValueError(f"'{extra[0]}' is not a field (known: {', '.join(sorted(FIELDS))})")
+    x = Case(c.get("case", f"case {number}"), c["reference"], c["candidate"], tuple(c.get("repeats", [])), dict(c.get("mutants", {})),
+             c.get("inputs", ""), c.get("after", ""), c.get("unseen", False), c.get("width", 0), c.get("dtype", dtype))
+    if x.inputs not in ("", "real", "drawn", "special"):
+        raise ValueError(f"inputs is {x.inputs!r}: real, drawn or special")
+    if x.dtype not in CODE or type(x.unseen) is not bool or type(x.width) is not int or x.width < 0:
+        raise ValueError(f"dtype, unseen or width is out of reason: {x.dtype!r}, {x.unseen!r}, {x.width!r}")
+    return x
+
+
+def numbers(raw: bytes, dtype: str) -> Sequence[float]:
     n, rest = divmod(len(raw), struct.calcsize(CODE[dtype]))
     if rest:
         raise ValueError(f"{len(raw)} bytes is not a whole number of {dtype} values")
-    return struct.unpack(f"<{n}{CODE[dtype]}", raw)
+    return struct.unpack(f"<{n}e", raw) if dtype == "f16" else array(CODE[dtype], raw)   # array knows no half; it keeps a prompt's millions small
 
 
-def errors(ref, new, tol):
-    """(wrong count, text) of one output against its reference. tol is None for bitwise, else (rtol, atol_rms)."""
-    if len(new[0]) != len(ref[0]):
-        return max(1, len(ref[1])), f"size {len(new[1])} values, reference {len(ref[1])}"
+def kind(x: float) -> str:
+    return "number" if math.isfinite(x) else "NaN" if x != x else "+Inf" if x > 0 else "-Inf"
+
+
+def errors(ref: Buffer, new: Buffer, tol: Rule, width: int = 0) -> tuple[int, str]:
+    """(wrong count, text) of one output against its reference."""
     r, c = ref[1], new[1]
-    rms = math.sqrt(math.fsum(x * x for x in r) / len(r))
-    if tol is None:
-        size = len(ref[0]) // len(r)
-        wrong = [i for i in range(len(r)) if ref[0][i * size:(i + 1) * size] != new[0][i * size:(i + 1) * size]]
-    else:
-        wrong = [i for i in range(len(r)) if not abs(c[i] - r[i]) <= tol[1] * rms + tol[0] * abs(r[i])]
-    if not all(map(math.isfinite, c)):
-        return max(1, len(wrong)), f"{sum(not math.isfinite(x) for x in c)} values not finite"
-    abs_err = max(abs(a - b) for a, b in zip(c, r))
-    rel_err = max((abs(a - b) / abs(b) for a, b in zip(c, r) if b), default=0.0)
-    ratio = math.sqrt(math.fsum(x * x for x in c) / len(c)) / rms
-    first = f", first at {wrong[0]}: {c[wrong[0]]:.6g} for {r[wrong[0]]:.6g}" if wrong else ""
-    return len(wrong), (f"{len(wrong)} of {len(r)} wrong{first}; max abs {abs_err:.3g} ({abs_err / rms:.2g} of rms), "
+    if len(new[0]) != len(ref[0]):
+        return max(1, len(r)), f"size {len(c)} values, reference {len(r)}"
+    if new[0] == ref[0]:
+        return 0, f"0 of {len(r)} wrong, every bit the same"
+    finite = [x for x in r if math.isfinite(x)]
+    rms = math.sqrt(math.fsum(x * x for x in finite) / max(1, len(finite)))
+    size = len(ref[0]) // len(r)
+
+    def wrong_at(i: int) -> bool:
+        if kind(r[i]) != kind(c[i]):
+            return True
+        if not math.isfinite(r[i]):
+            return False             # NaN is NaN, whatever its bits
+        return ref[0][i * size:(i + 1) * size] != new[0][i * size:(i + 1) * size] if tol is None else not abs(c[i] - r[i]) <= tol[1] * rms + tol[0] * abs(r[i])
+
+    def place(i: int) -> str:
+        return f"first at row {i // width}, column {i % width}" if width else f"first at {i}"
+
+    wrong = [i for i in range(len(r)) if wrong_at(i)]
+    if odd := [i for i in wrong if kind(r[i]) != kind(c[i])]:
+        pairs = Counter((kind(c[i]), "a number" if math.isfinite(r[i]) else kind(r[i])) for i in odd)
+        return len(wrong), f"{len(wrong)} of {len(r)} wrong: {', '.join(f'{n} {got} where the reference has {want}' for (got, want), n in pairs.items())}; {place(odd[0])}"
+    both = [(a, b) for a, b in zip(c, r) if math.isfinite(b)]
+    abs_err = max((abs(a - b) for a, b in both), default=0.0)
+    rel_err = max((abs(a - b) / abs(b) for a, b in both if b), default=0.0)
+    ratio = math.sqrt(math.fsum(a * a for a, _ in both) / max(1, len(both))) / rms if rms else 1.0
+    first = f", {place(wrong[0])}: {c[wrong[0]]:.6g} for {r[wrong[0]]:.6g}" if wrong else ""
+    return len(wrong), (f"{len(wrong)} of {len(r)} wrong{first}; max abs {abs_err:.3g} ({abs_err / rms if rms else 0:.2g} of rms), "
                         f"max rel {rel_err:.3g}, norm ratio {ratio:.6f}")
 
 
-def judge(cases, tol, dtype, read):
-    """(verdict, lines). read(path) gives the bytes of one buffer."""
-    lines, fails, unsure, caught, tried = [], [], [], {}, set()
-    if not isinstance(cases, list) or not cases:
+def judge(rows: Any, tol: Rule, dtype: str, read: Callable[[str], bytes], final: bool = False, doubts: tuple[str, ...] = ()) -> tuple[str, list[str]]:
+    """(verdict, lines). read(path) gives the bytes of one buffer; doubts are what the frozen list says already."""
+    lines: list[str] = []
+    fails: list[str] = []
+    unsure = list(doubts)
+    caught: dict[str, list[str]] = {}
+    tried: set[str] = set()
+    if not isinstance(rows, list) or not rows:
         return "INCONCLUSIVE", ["no cases"]
-
-    def load(path):
-        raw = read(path)
-        return raw, numbers(raw, dtype)
-
-    def one(name, c):
-        ref = load(c["reference"])
-        if not ref[1] or not all(map(math.isfinite, ref[1])) or not any(ref[1]):
-            unsure.append(f"{name}: the reference is empty, all zero or not finite")
-            return
-        new = load(c["candidate"])
-        wrong, text = errors(ref, new, tol)
-        lines.append(f"{'FAIL' if wrong else 'ok  '} {name}: {text}")
-        if wrong:
-            fails.append(name)
-        differ = sum(read(p) != new[0] for p in c.get("repeats", []))
-        if differ:
-            fails.append(name)
-            lines.append(f"FAIL {name}: {differ} of {len(c['repeats'])} repeats of the same input gave other bits")
-        if not c.get("repeats"):
-            unsure.append(f"{name}: no repeats, so nothing shows it gives the same answer twice")
-        for m, path in c.get("mutants", {}).items():
-            tried.add(m)
-            if errors(ref, load(path), tol)[0]:
-                caught.setdefault(m, []).append(name)
-
-    for i, c in enumerate(cases, 1):
+    cases: dict[str, Case] = {}
+    for i, c in enumerate(rows, 1):
         name = c.get("case", f"case {i}") if isinstance(c, dict) else f"case {i}"
         try:
-            one(name, c)
-        except (OSError, ValueError, KeyError, TypeError) as e:
+            if name in cases:
+                raise ValueError("two cases have this name")
+            cases[name] = parse(c, i, dtype)
+        except (ValueError, KeyError, TypeError) as e:
             unsure.append(f"{name}: cannot be read: {type(e).__name__} {e}")
+
+    def load(path: str, c: Case) -> Buffer:
+        raw = read(path)
+        return raw, numbers(raw, c.dtype)
+
+    def rule(c: Case) -> Rule:
+        return None if c.dtype in WHOLE else tol
+
+    def kept(c: Case, new: Buffer) -> str:
+        """A wrong answer that is right for another case."""
+        for o in cases.values():
+            try:
+                if o.name != c.name and o.dtype == c.dtype and not errors(load(o.reference, o), new, rule(o))[0]:
+                    return f". It is the answer of '{o.name}': the inputs were not read again, or an old result was given back"
+            except (OSError, ValueError, ZeroDivisionError):
+                continue    # that case says so itself
+        return ""
+
+    def one(c: Case) -> None:
+        ref = load(c.reference, c)
+        if not ref[1] or not any(ref[1]) or (c.inputs != "special" and not all(map(math.isfinite, ref[1]))):
+            unsure.append(f"{c.name}: the reference is empty, all zero or not finite")
+            return
+        new = load(c.candidate, c)
+        wrong, text = errors(ref, new, rule(c), c.width)
+        if wrong:
+            fails.append(c.name)
+        lines.append(f"{'FAIL' if wrong else 'ok  '} {c.name}: {text}" + (kept(c, new) if wrong else ""))
+        if c.after:
+            if c.after not in cases:
+                raise ValueError(f"no case is called '{c.after}'")
+            before = cases[c.after]
+            if not errors(ref, load(before.reference, before), rule(c))[0]:
+                unsure.append(f"{c.name}: an answer kept from '{c.after}' would pass here: the two are the same within the rule. Take inputs that lie apart")
+        differ = sum(read(p) != new[0] for p in c.repeats)
+        if differ:
+            fails.append(c.name)
+            lines.append(f"FAIL {c.name}: {differ} of {len(c.repeats)} repeats of the same input gave other bits")
+        if not c.repeats:
+            unsure.append(f"{c.name}: no repeats, so nothing shows it gives the same answer twice")
+        for m, path in c.mutants.items():
+            tried.add(m)
+            if errors(ref, load(path, c), rule(c))[0]:
+                caught.setdefault(m, []).append(c.name)
+
+    for c in cases.values():
+        try:
+            one(c)
+        except (OSError, ValueError, TypeError) as e:
+            unsure.append(f"{c.name}: cannot be read: {type(e).__name__} {e}")
     for m in sorted(tried):
         lines.append(f"mutant '{m}': " + (f"caught by {len(caught[m])} case(s)" if m in caught else "PASSED EVERY CASE"))
         if m not in caught:
             unsure.append(f"mutant '{m}' passes: this test cannot see that fault")
     if not tried:
         unsure.append("no mutants: nothing shows this test can fail")
+    seen = {"no case has real inputs": sum(c.inputs == "real" for c in cases.values()),
+            "no case ran after another in the same buffers": sum(bool(c.after) for c in cases.values()),
+            "no case is unseen": sum(c.unseen for c in cases.values())}
+    real, after, unseen = seen.values()
+    lines.append(f"{len(cases)} cases: {real} with real inputs, {after} after another in the same buffers, {unseen} unseen")
+    if missing := [words for words, n in seen.items() if not n]:
+        if final:
+            unsure += [f"{words}, and a delivery needs one" for words in missing]
+        else:
+            lines.append(f"not looked at: {'; '.join(missing)} (--final asks for them)")
     lines += [f"unsure: {u}" for u in unsure]
     verdict = "FAIL" if fails else ("INCONCLUSIVE" if unsure else "PASS")
     return verdict, lines + [f"KERNEL {verdict}"]
+
+
+def fingerprint(rows: Any, dtype: str, read: Callable[[str], bytes]) -> dict[str, dict[str, str]]:
+    """For each case the files that must not change: what is compared with. What the new kernel wrote is not among them."""
+    cases = [parse(c, i, dtype) for i, c in enumerate(rows, 1)]
+    return {c.name: {p: hashlib.sha256(read(p)).hexdigest() for p in (c.reference, *c.mutants.values())} for c in cases}
+
+
+def changed(frozen: dict[str, dict[str, str]], now: dict[str, dict[str, str]]) -> list[str]:
+    out = [f"'{name}' is gone" for name in frozen if name not in now]
+    for name, files in frozen.items():
+        out += [f"'{name}': {p} has changed or is not in the list any more" for p, sha in files.items() if name in now and now[name].get(p) != sha]
+    return out
 
 
 def self_test():
@@ -139,7 +268,7 @@ def self_test():
     check("zeros caught when scaled", "PASS", ok, "caught by 1", reference=small, candidate=small, repeats=[small], mutants={"zeros": zeros})
     check("no mutants", "INCONCLUSIVE", ok, "no mutants", reference=ref, candidate=ref, repeats=[ref])
     check("no repeats", "INCONCLUSIVE", ok, "no repeats", reference=ref, candidate=ref, mutants=m)
-    check("NaN", "FAIL", ok, "1 values not finite", reference=ref, candidate=f32(3, 4, 0, math.nan), repeats=[], mutants=m)
+    check("NaN", "FAIL", ok, "1 NaN where the reference has a number; first at 3", reference=ref, candidate=f32(3, 4, 0, math.nan), repeats=[], mutants=m)
     check("short output", "FAIL", ok, "size 3 values", reference=ref, candidate=f32(3, 4, 0), repeats=[], mutants=m)
     check("dead reference", "INCONCLUSIVE", ok, "all zero", reference=zeros, candidate=zeros, repeats=[zeros], mutants={"x": ref})
     check("no cases", "INCONCLUSIVE", ok, "no cases")
@@ -156,34 +285,60 @@ def self_test():
     return 1 if bad else 0
 
 
-def main(argv):
+def in_words(rule: Rule, dtype: str) -> str:
+    return f"{'bitwise' if rule is None else f'rtol {rule[0]}, atol {rule[1]} of rms'}, {dtype}"
+
+
+def main(argv: list[str]) -> int:
     if argv == ["--self-test"]:
         return self_test()
     if not argv:
         print(__doc__)
         return 2
+    freeze = argv[0] == "freeze"
     p = argparse.ArgumentParser()
-    p.add_argument("cases")
+    p.add_argument("cases", type=Path)
     p.add_argument("--bitwise", action="store_true")
     p.add_argument("--rtol", type=float)
     p.add_argument("--atol-rms", type=float)
-    p.add_argument("--dtype", choices=sorted(CODE), default="f32")
-    a = p.parse_args(argv)
-    if a.bitwise == (a.rtol is not None and a.atol_rms is not None) or (a.rtol is None) != (a.atol_rms is None):
+    p.add_argument("--dtype", choices=sorted(CODE))
+    p.add_argument("--final", action="store_true")
+    a = p.parse_args(argv[freeze:])
+    frozen_file: Path = a.cases.with_suffix(".frozen.json")
+    given = a.bitwise or a.rtol is not None or a.atol_rms is not None
+    if (a.rtol is None) != (a.atol_rms is None) or (a.bitwise and a.rtol is not None) or not (given or (frozen_file.exists() and not freeze)):
         p.error("say --bitwise, or both --rtol and --atol-rms (written in the plan before the data)")
-    here = os.path.dirname(os.path.abspath(a.cases))
 
-    def read(path):
-        with open(os.path.join(here, path), "rb") as f:
-            return f.read()
+    def read(path: str) -> bytes:
+        return (a.cases.parent / path).read_bytes()
+
+    rule: Rule = None if a.bitwise or not given else (a.rtol, a.atol_rms)
+    dtype: str = a.dtype or "f32"
+    doubts: list[str] = []
+    since = ""
     try:
-        with open(a.cases) as f:
-            cases = json.load(f)
-    except (OSError, ValueError) as e:
-        print(f"KERNEL INCONCLUSIVE: the cases cannot be read: {e}")
+        cases = json.loads(a.cases.read_text())
+        if freeze:
+            if frozen_file.exists():
+                print(f"NOT FROZEN: {a.cases.name} is frozen already ({frozen_file}). Another rule is another test: take that file away by hand, and say why where the rule stands")
+                return 3
+            marks = fingerprint(cases, dtype, read)
+            frozen_file.write_text(json.dumps({"frozen": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rule": rule, "dtype": dtype, "cases": marks}, indent=1) + "\n")
+            print(f"FROZEN: {len(marks)} cases, {in_words(rule, dtype)}, in {frozen_file.name}")
+            return 0
+        if frozen_file.exists():
+            f = json.loads(frozen_file.read_text())
+            theirs: Rule = None if f["rule"] is None else (f["rule"][0], f["rule"][1])
+            if (given and rule != theirs) or (a.dtype and a.dtype != f["dtype"]):
+                print(f"KERNEL INCONCLUSIVE: another rule ({in_words(rule, a.dtype or f['dtype'])}) than the one that was frozen on {f['frozen']} ({in_words(theirs, f['dtype'])})")
+                return 3
+            rule, dtype, since = theirs, f["dtype"], f", frozen on {f['frozen']}"
+            doubts = changed(f["cases"], fingerprint(cases, dtype, read))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        print(f"KERNEL INCONCLUSIVE: the cases cannot be read: {type(e).__name__} {e}")
         return 3
-    print(f"applied: {'bitwise' if a.bitwise else f'rtol {a.rtol}, atol {a.atol_rms} of rms'}, {a.dtype}")
-    verdict, lines = judge(cases, None if a.bitwise else (a.rtol, a.atol_rms), a.dtype, read)
+    print(f"applied: {in_words(rule, dtype)}{since}")
+    verdict, lines = judge(cases, rule, dtype, read, a.final, tuple(doubts))
     print("\n".join(lines))
     return {"PASS": 0, "FAIL": 1, "INCONCLUSIVE": 3}[verdict]
 

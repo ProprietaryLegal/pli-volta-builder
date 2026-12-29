@@ -20,7 +20,9 @@ where: "card" or "cpu". A fault that can form an address outside its buffers, or
 card it ends in a card error that stops everybody's work. Test those with a CPU form of the loops, in buffers of exact size.
 Faults worth writing for almost every kernel: the last row, tile, group or expert left out; two neighbours swapped; the scale of
 another expert; the sums added in another order; one rounding more or one less; a wait left out; what an earlier launch left behind
-used again; the other half of a double buffer; one card's own part missing.
+used again; the other half of a double buffer; one card's own part missing. And what kernels of others got past their tests with
+(references/kernel-tests.md): the inputs read once and never again; right at one size only; long inputs cut to their end; the sums kept
+in half precision; a NaN stored as a number.
 """
 from __future__ import annotations
 
