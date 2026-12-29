@@ -1,208 +1,232 @@
 # Building kernels for sm_70
 
-When the ideas list or phase 5's time budget names a kernel as the place the time goes, and no upstream kernel already
-covers the shape (phase 1's table), write one. In a campaign with many builders each kernel goes through stage 3 of
-`staged-campaign.md`; this page is how. These rules come from the kernel campaigns of the PLI Volta builds; the facts
-they rest on are in `volta-facts.md`. KB marks evidence from
-[KernelBench](https://github.com/Infatoshi/kernelbench.com) (Elliot Arledge): UPSTREAM, on newer cards, so its
-failures and ideas count here and its speeds do not. Hand a kernel to a helper with `templates/KERNEL-BRIEF.md`.
+For whoever writes a kernel or orders one: when the list of ideas or the time budget names a kernel as the place where
+the time goes. The facts behind this page are in `volta-facts.md`; the judge that a kernel must pass is made once,
+before its first line, by `kernel-tests.md`; the order to a builder is `templates/KERNEL-BRIEF.md`.
 
-## Contents
-Before writing a line · What a layer does to a kernel · The numerics contract · Writing it · Testing it: the test
-first · Timing it · Ideas to size next · Recording it
+KB marks evidence from [KernelBench](https://github.com/Infatoshi/kernelbench.com) (Elliot Arledge), KDA from NVIDIA's
+[Kernel Design Agents](https://github.com/NVlabs/kda) (December 2026): UPSTREAM, on newer cards. Their methods and
+their failures count here, their speeds do not.
 
-## Before writing a line
+**Contents:** Before a line is written · What the card allows · What holds it up · A long job · What a layer does to a
+kernel · The numerics contract · Writing it · Testing it · Timing it · Handing it in
 
-1. **Upstream first** (`phases/01-upstream.md`). What others have at your shapes is taken in, timed and improved here
-   before you write a line: 1CatRT's sm70 kernels with their open pull requests, v100-skinny's QPN kernels. If yours is still
-   needed, start from their code and their measured number.
-2. **Size it.** Speed of light = bytes moved / ~720 GB/s per card for decode-shaped work, FLOPs / ~125 TFLOPS for
-   prompt-shaped work. Convert to milliseconds per decode round (or per prompt chunk) against the MEASURED round of
-   your build, and to seconds per task with the workload's units (`scripts/timebudget_parse.py rank`). The size orders
-   the work; it is no floor. Two launches of a server cannot show less than about 1 %, a whole replayed layer on one
-   card shows a few tenths of a percent (`Timing it`), and thirty small exact gains add up.
-3. **Find which stage the time is in.** Build the present kernel with one stage removed at a time (weight loads,
-   decoding, activation loads) and time each: that separates "short of bandwidth" from "short of instructions" without
-   a profiler. Print blocks launched and resident per SM too; too few blocks looks like launch overhead.
-4. **Order of attack.** Remove work that grows with capacity or context first (on the PLI builds, reducing the
-   long-context index over only its live prefix was the largest single kernel win); then cut kernels and the gaps
-   between them (a decode round ran about two thousand kernels; bubbles cost milliseconds per stage); then cut bytes.
-   Never add chains of small torch operations per layer: one such design added about 50 operations per layer and cost
-   +6.9 ms per round.
-5. **Size a fusion by the kernels it removes,** not by launch gaps: under CUDA-graph replay kernels start about 0.3
-   microseconds apart, and profiled small kernels read about 1.8 times their real length. Subtract the work that moves
-   into the fused kernel. One launch is not a gain by itself (KB: 28 plain launches a token beat a single launch with
-   five barriers a layer); keeping memory busy across the step boundary is. Launches whose blocks wait for other
-   blocks of the same launch lost to plain launches three times out of three in our builds (EXPERIENCE).
+## Before a line is written
+
+1. **What others have comes first** (`phases/01-upstream.md`): taken in, timed here, improved. If yours is still
+   needed, start from their code and their number. A contest winner's agents reached 1.37 times by searching alone,
+   3.71 with a reviewer, 6.14 with production kernels to learn from ([HAN
+   Lab](https://github.com/mit-han-lab/mlsys2026-flashinfer-contest), one kernel).
+2. **One inventory a build:** which kernel runs each part of a decode step and of a prompt piece, at which rows,
+   widths and formats, and where a shape falls between two ranges.
+3. **Size it** in milliseconds a round (or a prompt piece) and in seconds a task (`scripts/timebudget_parse.py rank`).
+   The size orders the work and is no floor: thirty small exact gains add up.
+4. **Order of attack.** First work that grows with capacity or context (cutting the long-context index down to its
+   live prefix was the largest single win of the PLI builds); then the number of kernels and the gaps between them;
+   then bytes. Never add chains of small torch operations to a layer: about 50 of them cost 6.9 ms a round.
+5. **A fusion is worth the kernels it removes,** not the gaps: in a recorded graph kernels start about 0.3 us apart,
+   and a profiler shows small ones 1.8 times too long. Subtract the work that moves into the fused kernel. One launch
+   is no gain by itself (KB: 28 plain launches beat one with five barriers a layer), and launches whose blocks wait
+   for each other lost to plain ones three times out of three.
+6. Then write one page for the brief, by the next two sections: what the card allows, what holds the present kernel
+   up, and the clock budget of the new one.
+
+## What the card allows
+
+**The bound** is the longest of three times: the bytes that must be moved at the measured rate (868 GB/s read, 819
+copied); the multiply-adds at 125 TFLOPS times the clock that is really held; one launch. Example: a 4096 x 2048
+matrix in NVFP4 is 4.72 MB with its scales, 5.4 us to read; six rows are 101 MFLOP, 0.8 us to multiply. A kernel of
+7.6 us stands at 71 %.
+
+**Three times belong in every report:** what the card allows (5.4 us); what is reachable, the best that a stripped
+version of yours measured, for example one that reads everything and multiplies nothing (5.9); and the kernel today
+(7.6). Each step between them has a cause that was measured.
+
+**No kernel is a limit, neither ours nor a library's.** NVIDIA's agents called a kernel finished at 81 to 88 % because
+they held it against their own earlier code; held against measured rates it went on to 4.05 times the start (KDA). A
+time more than a tenth *below* the bound is a fault in the test or in the bound: `speed_band.py laps --floor` says so.
+
+**When to stop:** at 95 % of what the card allows; or when the rest is explained piece by piece, each piece measured,
+and two other structures were tried and lost. Otherwise write "stopped at 84 %, the hours were over": an honest
+result, and the next one knows where to go on. A study of 59 problems saved a third of the work and lost 4 % of the
+gain by stopping within 25 % of the bound or after 16 tries without a gain
+([2603.29010](https://arxiv.org/abs/2603.29010)).
+
+## What holds it up
+
+Ask the card by changing the kernel, one question a build. Lists of raw profiler counters mislead: agents that were
+handed some fifty of them reached 1.77 times, without any 3.35, with a reading in words 4.00 (42 kernels,
+[2606.26453](https://arxiv.org/abs/2606.26453)).
+
+1. **Leave a part out** (reading weights, decoding, reading activations, multiplying; the answer may be wrong) and
+   time the rest.
+2. **Alone and together.** Only the reads, only the arithmetic, both. Both as long as the longer one: they run side by
+   side. As long as the sum: one waits for the other, and the order of the work is what to change.
+3. **Hold one part up.** Let it wait 100, 200, 400 clocks more in every pass. The pass grows by as much: the kernel
+   waits for this part. It does not grow: the part has time to spare, and a faster one gains nothing. If no part
+   answers, a whole unit is full: compare with the ceilings.
+
+   ```cpp
+   __device__ __forceinline__ void hold_up(unsigned clocks) { const auto from = clock64(); while (clock64() - from < clocks) {} }
+   ```
+
+   The number is an argument of the launch, so that one program serves every setting.
+4. **Give the result for nothing** before you build a better way to it: what the kernel then gains is the most that
+   any better way can bring. Less than its own spread between two runs? Do not build it.
+
+`probes/volta_probe.cu pipeline` does 2 and 3 on a small kernel whose limit is known: copy it from there. A probe can
+lie: compilers delete what nobody uses (read the machine code), a launch that failed looks fast (check a sum), zeros
+cost less power than numbers, and memory that was emptied by *writing* 16 MB makes the next kernel pay for it (empty
+it by reading).
+
+**The clock budget** comes before the first line. For every 128 bytes of weights an SM has 18 clocks. In them it
+starts at most 72 warp instructions, at most 36 of them integer ones, and at most 9 `mma.sync`, each of which counts
+as four of the 72. List what one pass of the inner loop does: loads, decoding, multiplies, stores, barriers. A list
+that does not fit cannot read at full speed, whoever writes it.
+
+**At the power limit** (reading a prompt) only work that is gone pays in full: two works side by side took as long as
+one after the other (471.5 and 471.2 us on an H200, KDA). While writing a V100 is not at its limit, and side by side
+pays (189.3 -> 185.0 us a layer).
+
+## A long job
+
+First passing versions are far from final ones: KB's best kernel scored 26.7 after half an hour and 64.2 after twenty
+hours. So give it hours, and give the hours a form.
+
+- **In rounds.** After hours a session carries everything it ever read and turns in circles. `rounds.py builders/NAME
+  --hours 8 -- <your agent's command>` starts a fresh one for every round; each reads `BRIEF.md` and `PROGRESS.md`,
+  takes the most promising step, and writes down where the work stands. Over five kernels and 24 hours each: one
+  session that goes on by itself 3.10 times, one long session 3.38, fresh rounds 3.53 (KDA). In one session of your
+  own, do the same: write `PROGRESS.md` as if you had to forget everything now.
+- **No builder makes a harness.** The cases, the judge and the timing are one folder, made and frozen before
+  (`kernel-tests.md`), and two commands. Else each builder spends a day on its own and measures against itself.
+- **No builder has a card.** It writes code; every run goes through the door (`cards.py run`), which finds a card,
+  waits in line and keeps the output. Start a run in the background and go on with the next version; never watch a
+  card.
+- **One shape first, then all.** Begin with the shape the server makes most (six rows, say) and bring it near the
+  bound; then carry its structure to the others. On one operator that gave 1.85 times in 14 hours, all six shapes at
+  once 1.01, because each test took twice as long ([KDA's
+  blog](https://nvlabs.github.io/kda/blog/2026-09-27-kda-for-kda/), one pair of runs). It is done only when all shapes
+  are.
+- **Two builders on one kernel at most,** each seeing the other's wins and traps: twice the speedup of one alone; four
+  were no better ([2608.17071](https://arxiv.org/abs/2608.17071), one task).
+- **Three steps without a gain?** The structure is used up. Write down two others, hold their bounds side by side,
+  build the one least like the present.
 
 ## What a layer does to a kernel
 
-A kernel that is alone and warm on the card is another kernel than the same code in the middle of a layer. The figures
-are in `volta-facts.md`, "What a launch, a load and a wait cost".
+A kernel that is alone and warm on the card is another kernel than the same code in the middle of a layer, and a layer
+another one than the server: over 384 tasks replacements 1.6 to 6.6 times faster gave at most 1.25 times end to end
+([FastKernels](https://arxiv.org/abs/2605.23215)). The figures behind these lines: `volta-facts.md`, "What a launch, a
+load and a wait cost".
 
-- **Program size counts.** A layer's programs compete for 128 KB of instruction cache in each SM and for the shared
-  L2, which the layer's own weights keep emptying. Programs a quarter of the size, with the same sums, lost by a few
-  microseconds alone and won by twenty in a whole layer. Do not unroll what does not pay in a layer; one program for
-  several row counts beats one each; look at the size in `cuobjdump`.
-- **Read weights so that they do not push others out** (evict-first loads: `__ldcs`, PTX `ld.cs`), but only what
-  **one** block reads **once** a round. The drafter's own weights gained 23 us a round that way; index keys that
-  several blocks read got 6.6 us an index layer slower (both MEASURED). UPSTREAM it was a large gain on another build;
-  for the big matrices of ours almost nothing, because most of what it brought there came here from giving one library
-  multiply its own small kernel. So test it in *your* layer, and when a change has two halves, keep the faster one.
-- **Launch every kernel once before anything stands on the card,** in the server and in a test: its first launch in a
-  process loads the program, and that waits until the card is empty. The word a standing launch waits for must never
-  depend on a later launch of the same card; a timer or another process gives it.
-- **Kernels that are compiled when they are first asked for** (Triton and other just-in-time kernels) do the same
-  inside a user's request, and longer: up to seconds for each new form of the arguments, that is for each new row
-  count. Let the workers write down every form they are asked for, compile and launch that list at every start, and
-  fill it once with a sweep over all sizes. No size is timed before the server has seen it.
-- **A log line never waits for the card.** A counter that is read with `.item()` every half minute stops the host
-  until all launched work is done. Copy the number in the stream and read it a step later.
-- **Blocks that wait for a word in host memory:** one block does no harm. Many blocks that look at one 128-byte line
-  slow everything beside them many times. Put one block as a door in front of the others, or give each block a line of
-  its own. Pausing between looks does not help.
-- **A wait loop reads through a volatile pointer.** The compiler moved a plain `__ldcv` in front of the loop: it
-  looked once and never again. Check in the machine code (`cuobjdump -sass`) that the jump goes back to before the
-  load. No test on processors can show this.
-- **Fewer launches; side by side only for something big.** Even an empty launch between two others made a layer about
-  5 us longer, and a graph that parts into two chains and joins again costs the main chain about 6. Two chains must
-  win more than that.
-- **No real function call in a kernel of every layer:** the same body behind a call that keeps a stack made the layer
-  12 us longer. `__forceinline__`; the build log must say `0 bytes stack frame` (`nvcc -Xptxas -v`).
-- **What is waited for goes first.** Two chains of launches side by side: the one whose result the next step needs, on
-  a stream of higher priority.
-- **An object sets its own card first** before every CUDA call that belongs to a card: the permission for more than 48
-  KB of shared memory, for example, is given for the card that is current at that moment.
+- **Program size counts.** A layer's programs share 128 KB of instruction cache in each SM. Programs a quarter of the
+  size, with the same sums, lost 4 us alone and won 20 in a layer. Do not unroll what does not pay in a layer; one
+  program for several row counts beats one each; look at the size in `cuobjdump`.
+- **Evict-first loads** (`__ldcs`) only for what **one** block reads **once** a round: the drafter's weights gained 23
+  us a round, index keys that several blocks read lost 6.6 us a layer. When a change has two halves, keep the faster
+  one.
+- **Launch every kernel once before anything stands on the card,** in the server and in a test: the first launch loads
+  the program, and that waits until the card is empty. The word a standing launch waits for never depends on a later
+  launch of the same card.
+- **Nothing is compiled or loaded after the server says ready.** Just-in-time kernels (Triton) otherwise stop a user's
+  request for up to seconds at each new row count. Let the workers write down every form they are asked for; compile
+  *and launch* that list at every start. No size is timed before the server has seen it.
+- **A log line never waits for the card:** `.item()` stops the host until all launched work is done. Copy the number
+  in the stream and read it a step later.
+- **Waiting for a word:** one block does no harm; many blocks on one 128-byte line of host memory slow everything
+  beside them. One block as a door in front of the others, or a line for each. Never a waiting program where something
+  else must run (`volta-facts.md`). The loop reads through a volatile pointer: the compiler moved a plain `__ldcv` in
+  front of the loop, and it looked once. Only the machine code shows that.
+- **Fewer launches; side by side only for something big.** An empty launch between two others costs a layer about 5
+  us, a graph that parts and joins about 6. What is waited for goes on the stream of higher priority.
+- **No real function call in a kernel of every layer** (12 us a layer). `__forceinline__`; the build log must say `0
+  bytes stack frame` (`nvcc -Xptxas -v`).
+- **An object sets its own card first** before every CUDA call that belongs to a card, also the one that allows more
+  than 48 KB of shared memory.
 
-## The numerics contract (write it before the code)
+## The numerics contract
+
+Write it before the code.
 
 - **Bitwise** needs three things unchanged: the order of the sums, where each value is rounded to FP16, and where each
   scale is multiplied in. The bar is `kernel_judge.py --bitwise`, then the identity judge.
-- **Anything else is a tolerance:** state it as a share of the case's own output, and pass the end-to-end closeness
-  lines (greedy identical, or flips only at traced near-ties). Autotuned configurations are numerics changes; dynamic
-  tuning has caused output differences upstream.
-- **No floating-point atomics to merge partial sums** in a kernel that must repeat: blocks arrive in another order
-  each run, so the last bits and any near-tied route change. Give each output one owner that adds the parts in a fixed
-  order, or add in integers (fixed point, with the overflow bound checked).
+- **Anything else is a tolerance,** stated as a share of the case's own output, and then the end-to-end closeness
+  lines (greedy identical, or flips only at traced near-ties). Autotuned configurations are numerics changes.
+- **No floating-point atomics to merge partial sums:** blocks arrive in another order each run. One owner adds the
+  parts in a fixed order, or the sum is an integer one with its overflow bound checked.
 - **To keep a library's order of sums, find it out.** Feed numbers that cancel (a large value, its negative, small
-  ones between) and see which order gives the library's word. cuBLAS chooses its kernel by shape and by the number of
-  cores the card reports; NCCL adds a piece that is no multiple of 16 bytes in another order than the rest; a
-  tensor-core step with zero products rounds otherwise than a fused FP32 one.
+  ones between). cuBLAS chooses its kernel by shape and by the number of cores the card reports; NCCL adds a piece
+  that is no multiple of 16 bytes otherwise; a tensor-core step with zero products rounds otherwise than a fused FP32
+  one.
 - **A change of the last bit is allowed when it is no worse:** the error against an FP32 (or finer) sum of real inputs
-  is no larger than that of the kernel that serves. It goes into the group `moves` and is judged with the others on
-  the whole model.
-- **List what the kernel assumes about its data** (finite scales, code range, whole-number zero points, group size)
-  and have the loader check it on the real checkpoint.
+  is no larger than that of the kernel that serves. It goes into the group `moves`.
+- **List what the kernel assumes about its data** (finite scales, code range, group size) and let the loader check it
+  on the real checkpoint.
 
 ## Writing it
 
-- `volta-facts.md` lists what sm_70 has and lacks. Port ideas, not code. For any instruction not listed, read the
-  "Target ISA Notes" in the PTX ISA before designing on it.
-- Budget: at most 96 KB shared memory per SM (opt-in above 48 KB), at most 255 registers per thread, zero spills
-  (check `-Xptxas -v`), hot loops under about 12 KiB of instructions, grids sized for 80 SMs. Sweep blocks per SM (the
-  second `__launch_bounds__` argument) instead of guessing: more blocks hide memory latency until registers run out.
-- For low-bit weights at decode row counts: decode the weights in registers into FP16 fragments, prepack the weights
-  once into fragment order (the v100-skinny design), keep no persistent FP16 copy, and dispatch by row count (a kernel
-  that wins at 1 to 8 rows can lose at 32). Decode by arithmetic, not by table: on DeepSeek Megaspeed Honeypot V-8 a lookup took
-  1,722 microseconds a layer against 240.
-- Without `cp.async`, load the next tile into registers during the current multiply and store it after the barrier.
-- A variable set only under a condition stays alive round the whole loop; give it a value on both paths. Avoid 64-bit
-  division (a function call, and spills).
-- Repacked weights are a cache: build them after the last in-place write (loader, expert promotion) and rebuild on it.
-- Pin the toolchain: CUDA 12.x, one exact `nvcc` for both arms; the PyTorch build your engine uses (its C++ ABI);
-  build the extension with the serving environment's Python while nothing serves from that environment; keep the
-  replaced library as `<lib>.pre-<change>` for rollback.
-- Every new kernel goes behind a default-off switch, and the switch-off path is proven unchanged (identity against the
-  accepted capture with the switch off). If the new library fails to load, the boot fails: a silent fallback would
-  pass every test on the old code.
+- Port ideas, not code. For an instruction that `volta-facts.md` does not list read its "Target ISA Notes" in the PTX
+  ISA, that entry and no more: with whole manuals in hand KDA's agents did 9 % worse than with short pages, and 32
+  jobs failed instead of 12.
+- At most 96 KB of shared memory in an SM (above 48 KB by request), 255 registers a thread, no spills (`-Xptxas -v`),
+  hot loops under 12 KB, grids for 80 SMs. Sweep blocks per SM (the second `__launch_bounds__` argument): more of them
+  hide the wait for memory until registers run out.
+- Low-bit weights at the rows of writing: decode in registers into FP16 fragments, pack the weights once in fragment
+  order (the v100-skinny design), keep no FP16 copy, choose the kernel by row count. Decode by arithmetic, not by
+  table: on DeepSeek Megaspeed Honeypot V-8 a lookup took 1,722 us a layer against 240.
+- Without `cp.async`: some warps load the next tile while the others multiply the present one, and they meet at a
+  barrier; or load the next tile into registers during the multiply and store it after the barrier.
+- A variable set only under a condition stays alive round the whole loop: give it a value on both paths. No 64-bit
+  division.
+- Repacked weights are a cache: build them after the last in-place write (loader, expert promotion), and rebuild on
+  it.
+- Pin the toolchain: CUDA 12, one `nvcc` for both arms, the engine's PyTorch; build while nothing serves from that
+  environment; keep the replaced library as `<lib>.pre-<change>`.
+- Behind a switch that is off by default, the off path unchanged. If the new library fails to load, the boot fails: a
+  silent fallback passes every test on the old code.
 
-## Testing it: the test first
+## Testing it
 
-A test that a broken kernel passes is worse than none. KB: 11 of 40 published kernels failed once cases were added in
-which attention carried the output; an all-zeros kernel passed two cases whose tolerance was larger than the output.
+Your own spot check is not the test. In this order, each step before the next:
 
-1. **Show each case can see the part you changed.** Zero that part in the *reference*: the output must move well past
-   the tolerance. Random inputs often hide attention, routing and long-range terms; scale or plant the values so they
-   matter.
-2. **Break the kernel at least five ways** and require every one to fail: all zeros, last row dropped, one group's
-   scale skipped, balanced routing assumed, last call's weights. `scripts/make_broken.py` makes them (and refuses one
-   whose machine code is that of the good kernel); `scripts/kernel_judge.py` says INCONCLUSIVE until each has failed.
-   **A fault that forms a wrong address, or a wait that never ends, is for the processors only:** on a card it is an
-   Xid line and stops everybody.
-3. **Compute the reference in a separate process** from the same packed weights, in higher precision, and save it.
-   First run a kernel you trust through the test.
-4. **Show that the test saw something.** Tests of ours have passed because every answer was an error page, because
-   `all()` of an empty list is true, because five forms that were equally wrong were compared with each other instead
-   of with the library that serves, and because the captured rows were zeros. Print how many words were compared and
-   how many were not zero. One failed for nothing: it compared scratch rows that nobody reads.
-
-**First contact, in this order:** the loops on the processors with buffers of exact size (every new address
-calculation); then the card under memcheck, smallest and largest shape, waits with an end of their own and no trap;
-then bytes; then time. racecheck and synccheck once, if blocks wait for each other or share memory. Where card code
-runs on the processors, a wait takes both ends of its time from **one** clock: a stand-in of ours held a thread's own
-processor time against the machine's clock, a wait of 0.3 seconds would have lasted 38 hours, and the test stood for
-two hours in its first case before anybody looked.
-
-Then the kernel, by this list:
-
-- **Shapes:** every row count from 1 to (draft depth + 1) and the prompt-chunk sizes; every pipeline stage and layer
-  role; ragged K; sizes 0, 1 and maximum; both sides of every dispatch threshold. Derive the list from the shapes you
-  time, in code, so that nothing timed goes unchecked. Add one shape the upstream kernel you started from must get
-  wrong.
-- **Routing:** real histograms; one expert with every row; empty experts; counts one past each tile (8/9, 16/17,
-  32/33).
-- **Stale answers:** NaN-fill the output, overwrite each input in the same buffer, replay the captured graph, compare.
-  This catches a cached result, stale repacked weights and a graph that captured nothing (KB: that last one scored a
-  false 15 times).
-- **Repeats:** 20 runs of one input, bit-identical; then under other load on the card and with random delays in the
-  blocks. A race can pass 110 quiet runs and fail the first loaded one (KB).
-- **Errors:** element by element, with the norm ratio. Never cosine alone: scales off by two read 1.000000 (KB).
-- **Tools:** `compute-sanitizer` memcheck with padding, racecheck, synccheck. Racecheck sees shared memory only, so
-  races between blocks through global memory show up only in the repeats.
-- **Fragment order alone** (one-hot inputs against a plain loop) before the whole kernel.
-- **Several cards:** first run a peer-to-peer kernel on cards nothing else uses (one bad address can fault the whole
-  board); give every rank different inputs; chain 32 calls with no host sync and one rank delayed; a hang is its own
-  outcome.
-
-Then someone who did not write the kernel reads the whole source with the tests beside it and lists every branch on
-shape or data: written kernels have returned early, read the reference's buffer, or run an exact path at test sizes
-and a cheap one at timed sizes. A comment that blames the hardware, or a threshold that dodges a hang, is an open bug
-until it has a reproducer.
+1. The loops on the processors with buffers of exact size (every new address). A fault that makes a wrong address or
+   an endless wait stays here: on a card it is an Xid line and stops everybody. Where card code runs on processors, a
+   wait takes both ends of its time from **one** clock; with two, a wait of 0.3 s would have lasted 38 hours.
+2. The card under memcheck, smallest and largest shape, every wait with an end of its own. racecheck and synccheck
+   once if blocks wait for each other or share memory.
+3. The judge: `kernel_judge.py CASES.json`. INCONCLUSIVE is no pass. If you believe the test is wrong, say so with a
+   witness; do not edit it.
+4. Time.
 
 ## Timing it
 
-- **Old and new in laps.** One process, data loaded once, old and new in turn (old new, new old, ...), many replays a
-  lap, three laps or more, the clock printed. A gain is shown when the new form is shorter in **every** lap by more
-  than the old form's own spread (`speed_band.py laps`). A single time, or two runs at different times, shows nothing
-  on a busy machine.
-- **In a whole layer.** Record a real layer (or a whole step of a prompt) as the server runs it, with its own weights
-  and inputs, and replay it with the old and with the new kernel in it. Alone in a loop is only for choosing between
-  versions of one kernel; it has been wrong in both directions.
+- **What decides: laps in a whole layer.** Record a real layer (or a whole step of a prompt) as the server runs it,
+  with its own weights and inputs; replay it with the old and with the new kernel in turn, in one process, many
+  replays a lap, three laps or more, clocks printed. Shown is a gain that is there in **every** lap and larger than
+  the old form's own spread (`speed_band.py laps`). Two runs at different times show nothing on a busy machine.
+- **Alone in a loop** only chooses between versions of one kernel; it has been wrong in both directions. Alternate
+  them in one warm process, read 16 MB before each call, change the inputs, check the answers that were timed, time an
+  empty kernel beside them.
+- **Against the kernel that serves today,** at the shapes and with the inputs the server really has. Beside a
+  library's default, or your own first version, everything is fast.
+- **Is the new one really in it?** A comparison by a flag that a recorded graph never reads compares the old with the
+  old (KDA).
 - **Not shown?** Make the lap longer or the piece larger, not the number of tries. Then leave it out and say what
   would show it.
-- **For choosing between versions:** alternate them in one warmed process; write 16 MB (past the 6 MB L2) before each
-  call; time an empty kernel beside them; change the inputs and check the timed outputs; print bandwidth beside 879
-  GB/s and distrust anything above it; log the clock and the processes on the card. Compare with the kernel that
-  serves today, not with a library's default.
-- **At the power limit** (long reads) compare joules a layer as well as microseconds: a kernel of the same time with
-  less energy gives everything after it a higher clock.
-- **The whole server comes last and once,** with everything that was proven switched on together. If the sum is far
-  less than the parts promised, look for the part that is not reached.
-- **Give it hours.** KB's best kernel scored 26.7 after half an hour and 64.2 after twenty hours. While measured gains
-  continue, continue; at each stop write how far the kernel is from its ceiling and what stands between.
+- **At the power limit** compare joules a layer too: the same time with less energy gives everything behind it a
+  higher clock.
+- **The whole server last and once,** with everything that was proven switched on together.
 
-## Ideas to size next (untested on sm_70)
+## Handing it in
 
-Each has a written test in the hub's
-[kernel guide](https://github.com/ProprietaryLegal/volta-v100-research/blob/main/method/kernel-building.md#one-kernel-for-a-whole-step-what-kernelbench-adds):
-streamer warps that only load; one launch that takes weight tiles for all of a layer's experts from an atomic queue;
-`dp2a` integer dot products. Tried since, and lost: SMs handing results over by polling inside one launch. Already
-serving on the PLI builds: the four-card sum fused with the start of the next step, partial sums sent to the card that
-owns the output, and shared memory laid out against bank conflicts.
+One row in the build's table of kernels (`templates/KERNEL-ENTRY.md`): switch, source, contract, cases and rule of the
+judge, the three times, the gain in a layer and later in the server, its state (in, out with the numbers, candidate).
+It goes in when its answers are right, every broken version was caught, the checkers are clean and it is faster in
+every lap: stage 3 of `staged-campaign.md`. When the test gains a case, run it over every kernel that is already in
+(KB: 17 of 97 published results fell). What works goes back upstream with its numbers.
 
-## Recording it
-
-Each kernel's row in the build's lever table: switch name, upstream source or "own", the numerics contract, the test's
-digest (cases, tolerance, judge), the gain shown in a layer and later in the whole server, and its state (adopted,
-rejected with numbers, candidate). When a test gains a case, replay it over every kernel already adopted (KB: 17 of 97
-published results fell). Send what works back upstream as a pull request with its measured numbers and conditions.
+Not tried on sm_70 yet, with written tests in the hub's [kernel
+guide](https://github.com/ProprietaryLegal/volta-v100-research/blob/main/method/kernel-building.md#one-kernel-for-a-whole-step-what-kernelbench-adds):
+warps that only load; one launch that takes the weight tiles of all of a layer's experts from an atomic queue; `dp2a`.
+Tried and lost: SMs that hand results over by polling inside one launch.

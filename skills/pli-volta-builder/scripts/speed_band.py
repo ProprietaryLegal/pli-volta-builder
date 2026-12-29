@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """speed_band.py : is a speed difference shown, or is it noise? Four ways to measure, one judge for each.
 
-  speed_band.py laps   --old 353.1,352.8,353.4,353.0 --new 349.2,349.5,349.1,349.3
+  speed_band.py laps   --old 353.1,352.8,353.4,353.0 --new 349.2,349.5,349.1,349.3 [--floor 214]
       One card, one process: old and new form in turn, lap after lap (old new | new old | old new ...), times of the same work.
         SHOWN FASTER   in every lap the new form is shorter by more than the spread (longest minus shortest) of the old form
         SHOWN SLOWER   the same the other way round
         NOT SHOWN      anything else. It is no gain until it is shown; it is no loss either
       This is the judge for a kernel or a layer. It has no percentage: 0.3 % that shows itself in every lap goes in.
+      --floor is the least time this card allows for the work (references/kernel-building.md, "What the card allows"). The answer then says how
+      near the new form is, and a time more than 10 % below it is INCONCLUSIVE: work was left out, the data was warm, or the launch had failed.
 
   speed_band.py blocks --order off,on,on,off,off,on,on,off --metric round_ms=19.6,19.3,... --metric turn_ms=...
       One running server: a setting switched off and on in blocks, the same requests in each. Neighbouring blocks are pairs.
@@ -38,17 +40,19 @@ import sys
 Verdict = tuple[str, str]
 
 
-def laps(old: list[float], new: list[float]) -> Verdict:
+def laps(old: list[float], new: list[float], floor: float | None = None) -> Verdict:
     if len(old) != len(new) or len(old) < 3:
         return "INCONCLUSIVE", f"give three or more laps, each with an old and a new time (got {len(old)} and {len(new)})"
     spread = max(old) - min(old)
     if spread == 0:
         return "INCONCLUSIVE", "every old lap has the very same time: the figures are rounded too far to show anything"
+    if floor and statistics.median(new) < 0.9 * floor:
+        return "INCONCLUSIVE", f"{statistics.median(new):g} is faster than the card can be ({floor:g}): look for work that was left out, data that was warm, a launch that failed"
     saved = [o - n for o, n in zip(old, new)]
     word = "SHOWN FASTER" if min(saved) > spread else "SHOWN SLOWER" if max(saved) < -spread else "NOT SHOWN"
     middle = statistics.median(saved)
     text = (f"{word}: median {statistics.median(old):g} -> {statistics.median(new):g}, saves {middle:.4g} "
-            f"({100 * middle / statistics.median(old):.2f} %) a lap; least {min(saved):.4g}, most {max(saved):.4g}; spread of the old form {spread:.4g}")
+            f"({100 * middle / statistics.median(old):.2f} %) a lap; least {min(saved):.4g}, most {max(saved):.4g}; spread of the old form {spread:.4g}" + (f"; the new form is at {100 * floor / statistics.median(new):.0f} % of what the card allows ({floor:g})" if floor else ""))
     if word == "NOT SHOWN" and middle > 0:
         text += (f"; shorter in {sum(x > 0 for x in saved)} of {len(saved)} laps. More replays inside a lap make the spread smaller; so does a whole layer "
                  "in place of one kernel. Do not repeat the same laps until they pass")
@@ -109,6 +113,9 @@ def self_test() -> int:
         (laps([100.0, 100.4, 100.2], [100.6, 101.0, 100.7]), "SHOWN SLOWER", "least -0.6"),
         (laps([100.0, 100.4], [99.0, 99.0]), "INCONCLUSIVE", "three or more laps"),
         (laps([100, 100, 100], [99, 99, 99]), "INCONCLUSIVE", "rounded too far"),
+        # 4.69 MB read at 868 GB/s take 5.4 us. A kernel of 5.61 is at 5.4 / 5.61 = 96 % of that; one of 4.0 cannot have read it all.
+        (laps([6.0, 6.1, 6.05], [5.6, 5.62, 5.61], 5.4), "SHOWN FASTER", "96 % of what the card allows (5.4)"),
+        (laps([6.0, 6.1, 6.05], [4.0, 4.01, 4.02], 5.4), "INCONCLUSIVE", "faster than the card can be"),
         # Pairs (off on)(on off)(off on)(on off). Round: 20.0-19.7, 20.1-19.8, 20.0-19.9, 20.2-19.9: shorter in 4 of 4, median 0.3.
         # Turn: 500-501, 502-500, 500-499, 501-503: longer in 2 of 4, which is not more than half.
         (blocks(eight, {"round": [20.0, 19.7, 19.8, 20.1, 20.0, 19.9, 19.9, 20.2], "turn": [500, 501, 500, 502, 500, 499, 503, 501]}), "ON", "round: shorter with it in 4 of 4 pairs, median saving 0.3"),
@@ -164,6 +171,7 @@ def main(argv: list[str]) -> int:
     q = sub.add_parser("laps")
     q.add_argument("--old", required=True)
     q.add_argument("--new", required=True)
+    q.add_argument("--floor", type=float, help="the least time the card allows, in the same unit")
     q = sub.add_parser("blocks")
     q.add_argument("--order", required=True)
     q.add_argument("--metric", action="append", required=True, metavar="NAME=V,V,...")
@@ -177,7 +185,7 @@ def main(argv: list[str]) -> int:
     a = p.parse_args(argv)
     try:
         if a.mode == "laps":
-            word, text = laps(floats(a.old), floats(a.new))
+            word, text = laps(floats(a.old), floats(a.new), None if a.floor is None else floats(str(a.floor))[0])
         elif a.mode == "blocks":
             word, text = blocks(a.order.split(","), {m.split("=", 1)[0]: floats(m.split("=", 1)[1]) for m in a.metric})
         elif a.mode == "band":

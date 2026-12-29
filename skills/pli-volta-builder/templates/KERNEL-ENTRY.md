@@ -13,8 +13,8 @@ Give the byte layout, units, padding, scale placement, rounding points, order of
 **Why** State what cost time in the old path and why.
 Explain the change in two or three short sentences.
 
-**Record** Name the record of the original attempt, what failed and what fixed it.
-Give old and new measurements with units, card, build, workload and conditions.
+**Record** Give three times at each shape that matters: what the card allows, what a stripped version reached, what this kernel takes; then the old kernel's.
+Units, card, power limit, clocks, build and workload stand beside them. Say what failed on the way and what fixed it.
 Write “not measured alone” for a combined result and “not recorded” for missing history.
 
 **Port** Identify the hardware assumptions. State what to preserve and what to change for the target.

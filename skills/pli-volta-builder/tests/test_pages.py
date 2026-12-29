@@ -10,6 +10,7 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
 PAGES = [SKILL / "SKILL.md", *sorted((SKILL / "references").rglob("*.md")), *sorted((SKILL / "templates").glob("*.md"))]
+TOOLS = [f for folder in ("scripts", "probes") for f in sorted((SKILL / folder).glob("*.*")) if f.is_file()]
 # What a page names that lies in a campaign, a build or a release and not in the skill
 THEIRS = re.compile(r"^(~|/|\.\.?/|state/|STATE/|arms/|bench/|builders/|bundle/|captures?/|docs/|engine/|kit/|research/|reports/|run/|window/|logs/|lib/|tests/test_|documents/|results/|patches/|evals/|examples/|launches/)")
 
@@ -44,18 +45,22 @@ class Pages(unittest.TestCase):
                         missing.append(f"{p.relative_to(SKILL)}: {w}")
                 elif "/" not in w and w not in here and w not in THEIR_FILES:
                     missing.append(f"{p.relative_to(SKILL)}: {w}")
+        for f in TOOLS:
+            for w in sorted(set(re.findall(r"(?<![\w/.-])(?:references|scripts|templates|tests|probes)/[\w/-]+(?:\.template)?\.(?:md|py|sh|json|conf|cu)", f.read_text()))):
+                if not (SKILL / w).exists():
+                    missing.append(f"{f.relative_to(SKILL)}: {w}")
         self.assertEqual(missing, [], "\n".join(missing))
 
     def test_every_section_it_quotes_is_there(self) -> None:
         plain = lambda text: re.sub(r"[*`]", "", re.sub(r"\s+", " ", text))
         pages = {p.name: plain(p.read_text()) for p in PAGES}
         seen = 0
-        for p in PAGES:
+        for p in PAGES + TOOLS:
             text = re.sub(r"\s+", " ", p.read_text())
             quoted = re.findall(r'`?([\w./-]+\.md)`?[),:]* ?\(?"([A-Z][^"]{3,70})"', text) + [(f, t) for t, f in re.findall(r'"([A-Z][^"]{3,70})" in `?([\w./-]+\.md)`?', text)]
             for file, title in quoted:
                 seen += 1
-                self.assertIn(title.rstrip(".,"), pages.get(Path(file).name, ""), f"{p.name} sends the reader to {file}, {title!r}")
+                self.assertTrue(title.rstrip(".,") in pages.get(Path(file).name, ""), f"{p.name} sends the reader to {file}, {title!r}, and it is not there")
         self.assertGreater(seen, 8)
 
     def test_every_tool_prints_its_page_without_arguments(self) -> None:

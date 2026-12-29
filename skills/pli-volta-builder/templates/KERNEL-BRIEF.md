@@ -1,11 +1,13 @@
 # Kernel brief: <name>, <one line: what it replaces and where>
 
-Use this instead of LANE-BRIEF.md when the task is a kernel. Fill every field; UNKNOWN with the command that settles
-it is an answer, a blank is not. Tell the writer everything we know: we want the kernel, not a test of the writer.
+Use this instead of LANE-BRIEF.md when the task is a kernel, and put it into `builders/<name>/BRIEF.md`. Fill every field;
+UNKNOWN with the command that settles it is an answer, a blank is not. Tell the writer everything we know: we want the
+kernel, not a test of the writer.
 
-You are writing one CUDA kernel for Tesla V100 (sm_70). Read `references/kernel-building.md` and
-`references/volta-facts.md` whole, then this brief. The server is not yours: no boot, no request; cards only through
-the door (`cards.py run --who <NAME> ...`).
+You are writing one CUDA kernel for Tesla V100 (sm_70). Read `references/kernel-building.md` whole,
+`references/volta-facts.md` up to "Many cards", the common orders, then this brief; no manuals. The server is not yours:
+no boot, no request. You have no card: every run goes through the door (`cards.py run --who <NAME> ...`), in the
+background.
 
 ## Why it is built at all (the owner session fills this in; with a blank here there is no kernel to write)
 - Nearest work of others: <repository#number at commit, or the kernel in the engine; "none" only after the sweep>
@@ -20,38 +22,50 @@ If you find that somebody has it already, say so at once: that is a good result.
 - Formula: <output = ..., with every scale, zero point and rounding to FP16 written where it happens>
 - Inputs and outputs: <name, dtype, shape, layout, alignment; which buffers are fixed because a CUDA graph holds them>
 - Weight format: <codes, group size, scales, how packed; what may be assumed, and what the loader checks>
+- Contract: <bitwise with the kernel it replaces, or: rtol R and atol A x rms(reference), and the end-to-end line it must
+  then pass>
 
 ## The shapes, and why each is here
 | Rows | Matrix | Where it occurs | Why it is in the list |
 |---|---|---|---|
-| <6> | <K x N> | <every decode step: 1 token + 5 drafts> | <this is the one that pays> |
-| <1 to 8, each side of every dispatch threshold, 0, maximum, ragged K> | | | <this is where kernels break> |
+| <6> | <K x N> | <every decode step: 1 token + 5 drafts> | **first: near the bound before you touch another** |
+| <1 to 8, each side of every dispatch threshold, 0, maximum, ragged K> | | | <then all: this is where kernels break> |
 
-## The numerics contract
-<Bitwise with the kernel it replaces, or: rtol R and atol A x rms(reference), and the end-to-end line it must then pass.>
+## The gap (measured; how to close it is yours)
+- The card allows: <bytes> / 868 GB/s = <us>, <MFLOP> / <125 TFLOPS x clock held> = <us>; the longer one counts.
+- Reachable: <us, and the stripped version that showed it; or UNKNOWN>
+- Today: <kernel, source, us at each shape, MEASURED how>, that is <..> % of what the card allows.
+- What holds it up: <e.g. the decoder waits for its loads>, shown by <a part left out or held up: the figures>.
+- Worth: <ms> of a decode round, <s> of a typical task. A small gain goes in when it is shown.
+- Tried and lost: <idea, number>.
 
-## What it must beat
-- Today: <kernel, source, microseconds at each shape, MEASURED how>
-- The floor: <bytes> / 720 GB/s = <us>; share of a decode round: <ms>; in seconds of a typical task: <s>. A small gain
-  goes in when it is shown.
-- Where today's time goes, by stage removed: <weight loads / decoding / activation loads / multiply>
-- Start from: <the code of the nearest work above, its licence>, reviewed first: <what is wrong in it or does not fit here>.
-  Brought over unchanged it takes <us, MEASURED>: that is the second figure to beat. Tried and lost: <idea, number>.
+A structure that somebody thinks would help is an idea with an estimate, not an order: name it as one. (Seven sessions
+that were told to build a named structure delivered nothing; UPSTREAM, NVIDIA's KDA.)
 
-## Done means
-First the loops on the processors with buffers of exact size; then the card for the first time under memcheck,
-smallest and largest shape, every wait with an end of its own. Run `<exact test command>` and read its output. It runs
-every shape above, every mutant and 20 repeats, and compares with the library that serves today; your own spot check
-does not. Until it prints `KERNEL PASS` you are not done. If you believe the test itself is wrong, stop and say so
-with a witness; do not work around it, and do not edit it.
+Start from: <the code of the nearest work above, its licence>, reviewed first: <what is wrong in it or does not fit here>.
+Brought over unchanged it takes <us, MEASURED>: that is the second figure to beat.
 
-Then loop: `<exact timing command>`, change one thing, test, keep it only if it is faster. Keep every version that
-passed. Alone in a loop only chooses between versions. **What decides:** old and new in turn in one process, <3> laps
-or more, in the whole recorded layer `<file>`, shorter in every lap by more than the old form's own spread
-(`speed_band.py laps`). Budget: <hours>. Do not stop at the first pass; stop when <n> ideas in a row gave nothing, and
-say how far the kernel is from the floor and why. No fallback path, no library call in place of the kernel, no branch
-on the values of the inputs.
+## The judge and the clock are made already
+- Right? `<exact judge command>`: every shape above, real, extreme and overwritten inputs, every broken kernel, 20
+  repeats. Until it prints `KERNEL PASS` you are not done; your own spot check does not count.
+- Faster? `<exact timing command>`: old and new in turn, <3> laps or more, in the whole recorded layer `<file>`; faster in
+  every lap by more than the old form's own spread (`speed_band.py laps`). Alone in a loop only chooses between versions.
+- Both lie in `<folder>`, frozen <date -u>: read them, write nothing there, build no others. If you think one is wrong,
+  stop and say so with a witness.
+
+Before the judge: the loops on the processors with buffers of exact size, then the card under memcheck, smallest and
+largest shape, every wait with an end of its own.
+
+## The job
+- <8> hours, in rounds: `rounds.py builders/<name> --hours <8> --in worktrees/<name> -- <command of one session>`. Every round
+  begins from this page and `PROGRESS.md`. One change, its test, its time; keep every version that passed.
+- **Stop** at 95 % of what the card allows; or when the rest is explained piece by piece, each piece measured, and two other
+  structures have lost; or when the hours are over. Not at the first pass. Say at how many percent you stopped and why.
+- **Not a faster kernel:** a fallback path; a library call in place of the kernel; a branch on the values of the inputs; numbers
+  taken from the test's data; an answer kept from the run before; part of the input left out; a shape recognized by its
+  size; a table or a sum coarser than the contract.
 
 ## Deliver
-The source; the build command, exact `nvcc` version and `-Xptxas -v` output (registers, spills); the test and timing
-output; the table of versions tried with their times; every shape or value the kernel would get wrong.
+The source; the build command, exact `nvcc` version and `-Xptxas -v` output (registers, spills); the test and timing output;
+the three times (allowed, reachable, reached) at each shape; the table of versions tried with their times; every shape or
+value the kernel would get wrong.

@@ -7,7 +7,8 @@ whole>, the build's AGENTS.md (section 0 in full, and section 6), CLAUDE.md, BUI
 this brief and the common orders differ, the common orders hold unless this brief says so.
 
 ## The task
-<What to produce, in one paragraph. The size it is expected to win, from the time budget.>
+<What to produce, in one paragraph. The gap that was measured, its cause and the size it is worth, from the time budget; a way
+to close it only as an idea.>
 
 **Nearest work of others** (a blank here, and there is no task): <repository#number at commit, or "none">; swept <date -u>
 up to <commit> of <engine>, `upstream.py check` passed; what theirs gave here: <MEASURED ..., or why it cannot run here>;
@@ -31,7 +32,8 @@ ours is still needed because <...>. <Or: the task *is* to take it over: bring it
 - Fail fast; no retries, fallbacks or raised timeouts. A check that cannot decide says INCONCLUSIVE.
 - Done means `<exact check command>` printed PASS and you read its output; your own spot check does not count. If you
   think the check is wrong, say so with a witness; do not work around it.
-- Keep `<NAME>.progress.md` (resumable; times from `date -u`).
+- `PROGRESS.md` in your folder: "Now" rewritten at every stop, so that a session that knows nothing can go on; what was tried; a
+  log with times from `date -u`. Runs of minutes go into the background; you never watch one.
 
 ## Deliver
 `DELIVERY.json` that `take_delivery.py check` accepts (or a patch with sha256 of every file, if that is agreed), the

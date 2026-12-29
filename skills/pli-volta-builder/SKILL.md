@@ -102,7 +102,7 @@ it stays out, with that reason.
 
 | Around it | When | Read |
 |---|---|---|
-| Kernels for sm_70 | an idea is a kernel | `references/kernel-building.md`, `references/phases/07-kernels.md`, `templates/KERNEL-BRIEF.md` |
+| Kernels for sm_70 | an idea is a kernel | `references/kernel-building.md`, `references/kernel-tests.md`, `templates/KERNEL-BRIEF.md` |
 | The tools, commands, card errors, a full machine | before the first test on a card | `references/at-the-cards.md` |
 | Independent review | after the budget; before everything is launched together; before a release | `references/phases/08-review.md` |
 | Research | the list runs dry | `references/phases/09-research.md` |

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs every tool's own test and the longer tests beside this file. No card, no server, nothing outside a temporary folder. Needs bash and
-# Python 3.10 or later. Five of the tests need git, suite.py's needs pytest too, and the window's needs curl: without them they are
-# skipped, loudly. About three minutes; `quick` leaves out the longer ones (about 40 seconds).
+# Python 3.10 or later. Five of the tests need git, suite.py's needs pytest too, the window's needs curl, the probe's a g++ of version 11 or later
+# and the nvcc of CUDA 12: without them they are skipped, loudly. About four minutes; `quick` leaves out the longer ones (about 40 seconds).
 #   run_all.sh [quick]
 set -u
 unset CDPATH ${!GIT_*}   # a git hook that starts this hands on where its repository lies
@@ -34,6 +34,7 @@ if [ $git = 1 ]; then
   run template_files python3 "$HERE/test_templates.py" Files
   run "nothing was written into the repository they were started from" test "$(git for-each-ref 2>&1; echo "exit $?")" = "exit 0"
 fi
+run kernel_judge_cases python3 "$HERE/test_kernel_judge.py"
 run upstream python3 "$HERE/test_upstream.py"
 run pages python3 "$HERE/test_pages.py"
 run template_settings python3 "$S/campaign.py" check "$HERE/../templates/campaign.json"
@@ -44,6 +45,9 @@ if [ "${1:-}" != quick ]; then
   run window_driver bash "$HERE/test_window_driver.sh"
   if command -v curl >/dev/null; then run template_window python3 "$HERE/test_templates.py" Window; else skip curl template_window; fi
   run cards_door python3 "$HERE/test_cards.py"
+  run rounds python3 "$HERE/test_rounds.py"
+  if [ "$(g++ -dumpversion 2>/dev/null | cut -d. -f1)" -ge 11 ] 2>/dev/null; then run probe_on_a_processor python3 "$HERE/test_probe.py" Processor; else skip "g++ 11" probe_on_a_processor; fi
+  if nvcc --version 2>/dev/null | grep -q "release 12\."; then run probe_for_sm_70 python3 "$HERE/test_probe.py" MachineCode; else skip "nvcc 12" probe_for_sm_70; fi
 fi
 [ $fails = 0 ] && echo "ALL PASS$([ $skipped = 0 ] || echo ", $skipped skipped")" || echo "$fails FAILED"
 exit $((fails > 0))

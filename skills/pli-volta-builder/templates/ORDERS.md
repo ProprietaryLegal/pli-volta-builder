@@ -8,15 +8,17 @@ to build. **Changes, newest first (they hold for work already under way):**
 - The owner session is <name>. It alone merges into the engine that will be launched, launches and stops whole models,
   and speaks for the owner of the machine. Report to it; it answers within minutes.
 - You have one idea, one worktree (`<path>/<your name>`, branched from `<commit>`), one folder
-  (`<campaign>/builders/<your name>/`) with `RULE.md`, `PROGRESS.md`, `REPORT.md`, `DELIVERY.json`. You write nowhere
-  else.
+  (`<campaign>/builders/<your name>/`) with `BRIEF.md`, `RULE.md`, `PROGRESS.md`, `REPORT.md`, `DELIVERY.json`. You write
+  nowhere else.
 - Real data for your tests: <where captured layers and inputs lie, and what each one is>. Public text only in anything
   that will be shared.
+- The harness is there: `<judge command>`, `<timing command>`. Do not build another; a case that is missing you name.
 
 ## At the cards
-- Only through the door: `cards.py run --who <your name> --tag <what> -- <command>`. Never call `nvidia-smi` in a
-  loop, never pick a card yourself, never end a process that is not yours. Runs of at most <290> s, one card unless
-  the test needs links.
+- You have no card of your own. Every run goes through the door: `cards.py run --who <your name> --tag <what> --
+  <command>`. It finds a free card, waits in line, ends what hangs and keeps the output, also when your shell is gone.
+  So start it in the background and go on writing; no loop that looks at `nvidia-smi` or a log, no card picked by hand,
+  no process ended that is not yours. At most <290> s a run, one card unless the test needs links.
 - Do everything that needs no card before you ask for one. Many short runs, not one long one.
 - **After a card error ("new Xid line"):** do not run that program again. Find the fault on the processors with
   buffers of exact size, then say what it was.
@@ -26,10 +28,9 @@ to build. **Changes, newest first (they hold for work already under way):**
   when `<state>/QUIET` exists.
 
 ## The order of work
-0. Your brief names the nearest work of others. Read it before you begin. If it does what you were asked to build, say so
-   and take it over: review it first as somebody who did not write it (faults, cases we do not have, cases it never met,
-   later repairs on its branch), bring the form that is right here, prove it, **then improve it once with its own form as
-   the measure**. How: `references/taking-over.md` of the skill.
+0. Your brief names the nearest work of others. If it does what you were asked to build, say so and take it over: review it
+   first as somebody who did not write it, bring the form that is right here, prove it, **then improve it once with its
+   own form as the measure** (`references/taking-over.md` of the skill).
 1. `RULE.md` before any data: what, `same` or `moves`, the size, the test, what PASS means, the prediction, what would
    refute it.
 2. Loops on the processors with buffers of exact size.
@@ -57,12 +58,12 @@ to build. **Changes, newest first (they hold for work already under way):**
 - The first launch of a program waits until the card is empty: launch everything once before anything waits on the
   card.
 - Many blocks waiting on one line of host memory slow everything beside them: one block as a door, or a line for each.
-- A wait loop reads through a volatile pointer; look at the machine code.
 - A layer's programs share a small instruction cache: small programs win in a layer and lose alone.
 - <finding>
 
 ## Reporting
-- `PROGRESS.md`: a line with `date -u` whenever something is decided, so that another builder can go on from it.
+- `PROGRESS.md` is written for somebody who knows nothing of today: rewrite "Now" whenever something is decided and before you
+  stop, add what was tried, and a line with `date -u` to the log. A fresh session goes on from it, perhaps your own next one.
 - Tell the owner session at once: a card error, a finding that others need, a new idea (one line: what, size), that
   you will be done within the half hour.
 - Done: `take_delivery.py check DELIVERY.json` says that it fits. The report leads with the verdict, then numbers
