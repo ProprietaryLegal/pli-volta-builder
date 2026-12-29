@@ -54,9 +54,10 @@ Made before the kernel, by <who>, and never by its writer (`references/kernel-te
 - Right? `<exact judge command>`: every shape above, real, extreme and overwritten inputs, every broken kernel, 20
   repeats with the same bits. **Done means that this command prints `KERNEL PASS`;** your own spot check does not
   count.
-- Faster? `<exact timing command>`: old and new in turn, <3> laps or more, in the whole recorded layer `<file>`;
-  faster in every lap by more than the old form's own spread (`speed_band.py laps`). Alone in a loop only chooses
-  between versions. The server, with everything that is proven switched on, has the last word.
+- Faster? `<exact timing command>`: old and new in turn, <3> laps or more, in the whole recorded layer `<file>`,
+  behind another program and 16 MB of plain loads; faster in every lap by more than the old form's own spread
+  (`speed_band.py laps`). Alone in a loop, beside an empty kernel, only chooses between versions. The server, with
+  everything that is proven switched on, has the last word.
 - Both lie in `<folder>`, frozen <date -u, or who will freeze them and when>: read them, write nothing there, build no
   others. If you think one is wrong, stop and say so with a witness.
 

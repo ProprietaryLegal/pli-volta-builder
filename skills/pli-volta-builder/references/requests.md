@@ -39,7 +39,7 @@ engineer, read it once and decide something?
 
 | Something like | Do | The answer has |
 |---|---|---|
-| "What is done, what is left, what did we get so far?" | read list, ledger, progress files, deliveries | three short lists: **done** (in the build; or measured and closed, with why), **being worked on** (who, when it should end), **waiting**; then in one line what it adds up to, in seconds of a typical task, promised by part tests or measured in the whole server; then the next event and its hour |
+| "What is done, what is left, what did we get so far?" | read list, ledger, progress files, deliveries | three short lists: **done** (in the build; or measured and closed, with why), **being worked on** (who, when it should end), **waiting**; then in one line what it adds up to, in seconds of a typical task, promised by part tests or measured in the whole server; then whether a server runs at this moment, and the next event with its hour |
 | "Which ideas are promising? What is in work, what waits? Describe them." | from `IDEAS.md`, sorted by size | one sentence each on what it does for the user, in words without code names, with its size and how sure that size is |
 | "What did you build for this one? And how did the search for the best weights end?" | the list of switches; the comparison of weight formats | what is in the build, grouped by what it speeds up; what was tried and lost, with the number; for the weights: which candidates, how they were scored against the original, the winner, by how much, and what it costs in memory |
 | "Did you try everything the other build has?" | go through the sibling's list **row by row** (stage 1 of `staged-campaign.md`) | a table: the idea in a few plain words (what it does; its name alone says nothing), there, here (in, failed and why, never tried, does not apply and why), its size here. Then which to start first and why, on **one scale**: milliseconds a round, a chunk and a turn become comparable only in one typical turn or task, so say what you take that to be (so many words read, so many written). Not a summary: a general answer brings the same question back |
@@ -85,10 +85,12 @@ Each question has four parts: what happened or is decided already, with its date
 its price** (money, minutes without a server, somebody woken at night, a risk to a card); and your advice with a
 *because*:
 
-> **2. Eight places for chats, or four longer ones?** On 3 May a file of 210,000 tokens had to be cut. > > - (a) eight
-of 128,000: nobody waits when several people write at once, long files are cut; > - (b) four of 256,000: a long file
-fits in whole, a fifth person waits about a minute. > > *I would take (b), because the log never shows more than three
-people at once.*
+> **2. Eight places for chats, or four longer ones?** On 3 May a file of 210,000 tokens had to be cut.
+>
+> - (a) eight of 128,000: nobody waits when several people write at once, long files are cut;
+> - (b) four of 256,000: a long file fits in whole, a fifth person waits about a minute.
+>
+> *I would take (b), because the log never shows more than three people at once.*
 
 - 400 words for the whole message, 60 for a question. Too long? Leave out what you would advise against anyway ("I
   would not buy anything for this"), and fold two questions that hang together into one.

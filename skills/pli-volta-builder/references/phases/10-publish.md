@@ -43,8 +43,9 @@
    upload lies outside the clone of the code: a step that is written down for later and starts inside the clone puts
    sixty gigabytes into its next commit.
 6. **The privacy page** (`templates/PRIVACY.md`): the machine's check, then a reader who did not write any of it.
-7. The push, in one go, on the owner's word; then read the public page as a stranger would and see that clone,
-   download and pictures work.
+7. The push, in one go, on the owner's word. Its commands have run once before against an empty repository on your own
+   disk (`git init --bare`): a forgotten `git add` puts the new tag on the old version, and there it shows. Then read
+   the public page as a stranger would and see that clone, download and pictures work.
 8. **A post** only if the owner wants one, drafted from `templates/POST.template.md`, sent by the owner. One post may
    cover two builds; it then waits until both are benched, and each stands on its own figures.
 
