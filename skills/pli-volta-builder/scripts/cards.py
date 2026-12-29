@@ -30,7 +30,8 @@ HOW A RUN ENDS. By itself; or when its time is over, a card reaches heat_stop_c,
 of it is frozen, the cards finish what they hold, and only then it is ended. (Ending one rank while the others still read its
 memory is itself a card fault, Xid 31.) What it leaves on the cards is ended by exact number, and only what the run itself began, also
 what it had sent into the background. Anything else on a card is left alone, and the card is out of the line until somebody has looked.
-The run is watched by a process of its own: if your shell or your agent's tool is cut off, the test goes on to its end or its limit.
+The run is watched by a process of its own: if your terminal is closed or your shell is gone, the test goes on to its end or its limit.
+`kill` (SIGTERM) and Ctrl-C are the word to stop. An agent's tool sends the same SIGTERM when its own time is over: give it more than --seconds.
 
 FAULTS. The kernel's log is compared before and after. A new Xid line on its cards shuts this PROGRAM out until its fault is found.
 Without the owner's standing word in the settings it also closes the whole door: nothing new starts, what runs may end (the crash
@@ -586,9 +587,18 @@ def run(c: Campaign, r: Run, no_wait: bool, tail: int) -> int:
         mine = True
     print(f"cards {','.join(map(str, cards)) or 'none'}, {utc()}", flush=True)
     result = c.state / "out" / f"{run_id}.json"
-    pid = os.fork()
-    if pid == 0:
+    hears, says = os.pipe()        # the watcher's number, and at the end the exit code
+
+    def say(n: int) -> None:
+        with contextlib.suppress(BrokenPipeError):   # nobody listens any more
+            os.write(says, f"{n}\n".encode())
+    # The watcher is the child of a child that ends at once, so it does not descend from this process. An agent's tool whose time is over sends SIGTERM to
+    # its command and to all that descends from it; the program on the cards must not be ended that way.
+    if (between := os.fork()) == 0:
         os.setsid()
+        if os.fork():
+            os._exit(0)
+        say(os.getpid())
         code = 70
         try:
             got = follow(c, r, cards, run_id)
@@ -605,12 +615,17 @@ def run(c: Campaign, r: Run, no_wait: bool, tail: int) -> int:
             if mine:
                 (c.state / "QUIET").unlink(missing_ok=True)
             (c.state / "locks" / f"run-{run_id}").unlink(missing_ok=True)
+            say(code)
             os._exit(code)
-    for fd in locks:
-        os.close(fd)   # the follower holds them now
-    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-        signal.signal(sig, lambda *_: os.kill(pid, signal.SIGTERM))
-    code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+    os.waitpid(between, 0)
+    for fd in (says, *locks):
+        os.close(fd)   # the watcher holds them now
+    with os.fdopen(hears) as words:
+        watcher = int(words.readline())
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)   # the terminal is closed: that is no word to stop
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, lambda *_: os.kill(watcher, signal.SIGTERM))
+        code = int(words.readline() or 70)             # nothing: the watcher itself was ended by force
     log = c.state / "out" / f"{run_id}.log"
     if log.exists():
         for line in log.read_text(errors="replace").splitlines()[-tail:]:

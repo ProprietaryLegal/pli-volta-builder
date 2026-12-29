@@ -17,8 +17,9 @@ to build. **Changes, newest first (they hold for work already under way):**
 ## At the cards
 - You have no card of your own. Every run goes through the door: `cards.py run --who <your name> --tag <what> --
   <command>`. It finds a free card, waits in line, ends what hangs and keeps the output, also when your shell is gone.
-  So start it in the background and go on writing; no loop that looks at `nvidia-smi` or a log, no card picked by hand,
-  no process ended that is not yours. At most <290> s a run, one card unless the test needs links.
+  So start it in the background, with the longest time your tool allows (the wait in line counts), and go on writing; no
+  loop that looks at `nvidia-smi` or a log, no card picked by hand, no process ended that is not yours. At most <290> s a
+  run, one card unless the test needs links.
 - Do everything that needs no card before you ask for one. Many short runs, not one long one.
 - **After a card error ("new Xid line"):** do not run that program again. Find the fault on the processors with
   buffers of exact size, then say what it was.

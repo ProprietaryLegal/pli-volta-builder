@@ -9,7 +9,7 @@ them, and leave out what was only considered.
 You are writing one CUDA kernel for Tesla V100 (sm_70). Read `references/kernel-building.md` whole,
 `references/volta-facts.md` up to "Many cards", the common orders, then this brief; no manuals. The server is not
 yours: no boot, no request. You have no card: every run goes through the door (`cards.py run --who <NAME> ...`), in
-the background.
+the background, with the longest time your tool allows: the wait in line counts.
 
 ## Why it is built at all (the owner session fills this in; with a blank here there is no kernel to write)
 - Nearest work of others: <repository#number at commit, or the kernel in the engine; "none" only after the sweep>

@@ -383,6 +383,35 @@ class Door(unittest.TestCase):
         self.assertIsNotNone(s["alone"][1])
         self.assertLessEqual(s["alone"][1], s["then"][0])
 
+    def test_an_agents_tool_that_ends_all_below_it_does_not_reach_the_program(self):
+        """So Claude Code ends a command whose time is over: SIGTERM to it and to everything that descends from it. A program on a card must not be
+        ended so, but frozen first, and only by the door."""
+        p = self.start("long", "go", cards="2")
+        self.wait_for("long")
+        tree = [p.pid]
+        for pid in tree:
+            tree += [int(x) for task in Path(f"/proc/{pid}/task").glob("*/children") for x in task.read_text().split()]
+        self.assertNotIn(int((self.f / "pids-2").read_text()), tree)
+        for pid in tree:
+            os.kill(pid, signal.SIGTERM)
+        said = p.communicate(timeout=400)[0]
+        self.assertEqual((p.returncode, "told to stop" in said), (137, True), said)
+        self.assertEqual(self.do(*self.words("next", 0.1, cards="2", extra=("--no-wait",))).returncode, 0)
+
+    def test_a_closed_terminal_ends_no_test_and_a_word_does(self):
+        for number, exit_code in ((signal.SIGHUP, 0), (signal.SIGTERM, 137), (signal.SIGINT, 137)):     # 137: ended by force
+            with self.subTest(number.name):
+                (self.f / "go").unlink(missing_ok=True)
+                p = self.start(number.name, "go", cards="2")
+                self.wait_for(number.name)
+                p.send_signal(number)
+                if exit_code == 0:
+                    time.sleep(1)
+                    self.assertIsNone(self.story()[number.name][1])
+                    self.go()
+                said = p.communicate(timeout=400)[0]
+                self.assertEqual((p.returncode, "told to stop" in said), (exit_code, exit_code != 0), said)
+
     def test_a_kernel_log_that_cannot_be_read_is_an_error(self):
         for log in (["true"], ["echo", "-- No entries --"]):   # the second is journalctl's word for the same, without -q
             with self.subTest(log):

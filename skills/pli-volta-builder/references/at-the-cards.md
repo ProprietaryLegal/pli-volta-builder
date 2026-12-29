@@ -35,9 +35,13 @@ cards.py run --who gate --timed --cards fast -- python3 laps.py          # a tim
 ```
 
 It waits in line, runs the command with only its cards visible, watches time and heat, and frees them. The whole
-output is in `STATE/out/`, its end on the screen. The run does not die with your shell: if your tool cuts you off,
-look in `cards.py status` and `STATE/out/`, and do not start it a second time. Start no `tmux` inside a run: when its
-time is over the door ends everything the run has begun, and the first `tmux` of a machine holds everybody's sessions.
+output is in `STATE/out/`, its end on the screen. When your terminal or your shell is gone the run goes on: look in
+`cards.py status` and `STATE/out/` before you start it a second time. `kill`, Ctrl-C and an agent's tool whose time is
+over stop it, by way of the door, which first lets the cards finish what they hold. So an agent starts it in the
+background with the longest time its tool allows, for the wait in line counts too. (Claude Code stops a background
+command of a `claude -p` session after ten minutes, or after the `timeout` it was given, two hours at most; its
+documentation, December 2026.) Start no `tmux` inside a run: when its time is over the door ends everything the run
+has begun, and the first `tmux` of a machine holds everybody's sessions.
 
 Many builders: each its own `--who`; many short tests and not one long one; one card unless the test needs links; and
 everything that needs no card before.
