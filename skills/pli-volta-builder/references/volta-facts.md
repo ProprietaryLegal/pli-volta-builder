@@ -201,7 +201,7 @@ for another card, never a program.
 | Volta | V100 SXM2 / PCIe, Titan V | 7.0 | FP16 `m8n8k4` | this file |
 | Turing | T4 (~320 GB/s), RTX 20 series, Quadro RTX | 7.5 | FP16 and INT8/INT4 MMA (`m16n8k8`, `m8n8k16`), `ldmatrix` | 1Cat-vLLM has Turing work (for example #1278); many Ampere-era kernels port more easily than to Volta, but `cp.async` is still missing |
 
-Sources: [CUDA GPUs compute capability list](https://developer.nvidia.com/cuda-gpus), each card's datasheet, the PTX
+Sources: [CUDA GPUs compute capability list](https://developer.nvidia.com/cuda/gpus), each card's datasheet, the PTX
 ISA's per-instruction target requirements. The probe builds for all three (`-arch=sm_60`, `sm_75`); without tensor
 cores it leaves out what needs them. On an RTX 3090 `tensor` and `pipeline` say INCONCLUSIVE: `m8n8k4` is no form of
 that card.
