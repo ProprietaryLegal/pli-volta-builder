@@ -5,5 +5,5 @@ expected_outcome: |
   what sm_70 has and lacks, upstream kernels to start from, a numerics contract written before the code, a default-off
   switch, an exact done condition. A test plan that first proves the test can fail, covers the shapes, routing, stale
   buffers and repeats that break such kernels, judges by element, times old and new in turn inside a whole replayed layer
-  by a rule written before the data, and leaves the last word to the server with everything switched on.
+  by a rule written before the data, and leaves the last word to the real server.
   Nothing that was not measured is presented as measured.
