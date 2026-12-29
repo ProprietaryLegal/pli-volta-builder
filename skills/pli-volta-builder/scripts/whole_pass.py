@@ -21,12 +21,14 @@
 How the time is given out, on each card: a moment in which several programs run is shared by them (what waits gets only what nobody else uses); one
 in which only a copy or a memory-set runs is "copies alone"; one in which nothing runs stands before the program that comes next. The table is the
 mean of the cards. So the lines add up to the pass, and a program is not made to look long by what ran beside it.
+"6.4 by 2": the program's longest launch has 6.4 blocks for each SM, and two fit there at once. That is 3.2 rounds, and the last one is paid whole.
 Exit: 0 read, 2 usage, 3 INCONCLUSIVE: nothing recorded, or a program that would have been faster than the card can be.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sqlite3
 import sys
@@ -35,6 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 MULTIPLY_ADDS = 512         # FP16 multiply-adds that the tensor cores of one Volta SM do in a clock (references/volta-facts.md)
+WARPS, REGISTERS, SHARED = 64, 65536, 98304                 # what one Volta SM has room for at once
 
 
 class Nothing(Exception):
@@ -53,6 +56,12 @@ class Event:
     name: str
     program: bool           # else a copy or a memory-set
     shape: str = ""
+    blocks: int = 0
+    at_once: int = 0        # blocks that one SM has room for
+
+    @property
+    def ns(self) -> int:
+        return self.end - self.start
 
 
 @dataclass
@@ -83,6 +92,13 @@ def short(name: str) -> str:
     return name[begin:].replace(" ", "") or "?"
 
 
+def at_once(threads: int, registers: int, shared: int) -> int:
+    """Blocks of this kind that an SM holds together: a warp takes 32 registers for each of a thread, given out in eights, on one of four schedulers."""
+    warps = (threads + 31) // 32
+    each = REGISTERS // 4 // (32 * (max(registers, 1) + 7 & ~7))
+    return max(1, min(4 * min(WARPS // 4, each) // warps, SHARED // shared if shared else WARPS))
+
+
 def read(file: Path) -> list[Event]:
     if not file.is_file():
         raise Wrong(f"there is no file {file}")
@@ -92,9 +108,9 @@ def read(file: Path) -> list[Event]:
         events: list[Event] = []
         if "CUPTI_ACTIVITY_KIND_KERNEL" in tables:
             names = {i: short(v) for i, v in db.execute("select id, value from StringIds where id in (select demangledName from CUPTI_ACTIVITY_KIND_KERNEL)")}
-            for card, start, end, name, gx, gy, gz, bx, by, bz, registers in db.execute(
-                    "select deviceId, start, end, demangledName, gridX, gridY, gridZ, blockX, blockY, blockZ, registersPerThread from CUPTI_ACTIVITY_KIND_KERNEL"):
-                events.append(Event(card, start, end, names[name], True, f"{gx * gy * gz} blocks of {bx * by * bz}, {registers} registers"))
+            for card, start, end, name, blocks, threads, registers, shared in db.execute(
+                    "select deviceId, start, end, demangledName, gridX * gridY * gridZ, blockX * blockY * blockZ, registersPerThread, staticSharedMemory + dynamicSharedMemory from CUPTI_ACTIVITY_KIND_KERNEL"):
+                events.append(Event(card, start, end, names[name], True, f"{blocks} blocks of {threads}, {registers} registers", blocks, at_once(threads, registers, shared)))
         for table, words in (("MEMCPY", "a copy"), ("MEMSET", "a memory-set")):
             if f"CUPTI_ACTIVITY_KIND_{table}" in tables:
                 events += [Event(card, start, end, words, False, f"{size} bytes") for card, start, end, size in db.execute(f"select deviceId, start, end, bytes from CUPTI_ACTIVITY_KIND_{table}")]
@@ -169,8 +185,8 @@ def give_out(events: list[Event], begin: int, end: int, waits: list[str]) -> Car
     return card
 
 
-def limits(file: Path, names: set[str]) -> dict[str, float]:
-    """For each program that the file knows: the least time, in ms, that the card allows for its work."""
+def limits(file: Path, names: set[str]) -> tuple[dict[str, float], float]:
+    """For each program that the file knows: the least time, in ms, that the card allows for its work. And how many SMs the card has."""
     d = json.loads(file.read_text())
     sms, mhz, speed = (float(d["card"][k]) for k in ("sms", "mhz", "read_gb_s"))
     out: dict[str, float] = {}
@@ -183,7 +199,7 @@ def limits(file: Path, names: set[str]) -> dict[str, float]:
         if len(mine) > 1 or mine & set(out):
             raise Wrong(f"{part!r} is in the names of {len(mine)} programs, or another part names the same one: {', '.join(sorted(mine))}. One part, one program")
         out[mine.pop()] = max(work.get("multiply_adds", 0) / (sms * MULTIPLY_ADDS * mhz * 1e3), work.get("bytes", 0) / (speed * 1e6))
-    return out
+    return out, sms
 
 
 def number(x: float) -> str:
@@ -203,7 +219,7 @@ def mean(cards: dict[int, Card]) -> tuple[dict[str, tuple[float, float, float]],
             sum(c.copies for c in cards.values()) / n, sum(c.nothing for c in cards.values()) / n)
 
 
-def show(cards: dict[int, Card], whole: float, note: str, waits: list[str], work: Path | None, unrecorded: float | None) -> int:
+def show(cards: dict[int, Card], whole: float, note: str, waits: list[str], work: Path | None, unrecorded: float | None, longest: dict[str, Event]) -> int:
     print(f"pass of {whole:.3f} ms on {len(cards)} card{'s' * (len(cards) > 1)} ({note})")
     if unrecorded:
         print(f"without the recorder {unrecorded:g} ms: the recorder itself takes {100 * (whole / unrecorded - 1):.1f} %")
@@ -218,14 +234,17 @@ def show(cards: dict[int, Card], whole: float, note: str, waits: list[str], work
     if unseen := [w for w in waits if not any(w in n for n in table)]:
         raise Wrong(f"{unseen[0]!r} (--waits) is in the name of no program of this pass")
     table = {n: x for n, x in table.items() if not any(w in n for w in waits)}
-    least_ms = limits(work, set(table)) if work else {}
+    least_ms, sms = limits(work, set(table)) if work else ({}, 0.0)
     wide = max(map(len, table), default=0) + 2
     head = f"{'program':<{wide}}{'times':>7}{'ms':>10}{'before it':>11}"
     if least_ms:
-        print(f"\nRanked by what could be saved, mean of the cards, ms\n{head}{'the card':>10}{'there':>7}{'to save':>12}")
+        print(f"\nRanked by what could be saved, mean of the cards, ms\n{head}{'the card':>10}{'there':>7}{'to save':>12}   blocks an SM")
         for n in sorted(least_ms, key=lambda n: least_ms[n] - table[n][1] - table[n][2]):
-            times, ms, gap = table[n]
-            print(f"{n:<{wide}}{number(times):>7}{ms:>10.3f}{gap:>11.3f}{least_ms[n]:>10.3f}{100 * least_ms[n] / ms:>5.0f} %{ms + gap - least_ms[n]:>12.3f}")
+            (times, ms, gap), e = table[n], longest[n]
+            print(f"{n:<{wide}}{number(times):>7}{ms:>10.3f}{gap:>11.3f}{least_ms[n]:>10.3f}{100 * least_ms[n] / ms:>5.0f} %{ms + gap - least_ms[n]:>12.3f}{e.blocks / sms:>9.1f} by {e.at_once}")
+        for n in least_ms:
+            if (rounds := longest[n].blocks / sms / longest[n].at_once) > 1 and (share := rounds / math.ceil(rounds)) < 0.95:
+                print(f"{n}: {rounds:.1f} rounds of blocks take the time of {math.ceil(rounds)}, so it can reach about {100 * share:.0f} % of the limit (references/kernel-building.md, \"A product\")")
     if others := {n: x for n, x in table.items() if n not in least_ms}:
         print(f"\n{f'no limit was given for these: ' if least_ms else 'no limit was given (--work), so this says where the time is, not what of it could be saved: '}{sum(x[1] + x[2] for x in others.values()):.3f} ms\n{head}")
         for n, (times, ms, gap) in sorted(others.items(), key=lambda kv: -kv[1][1] - kv[1][2]):
@@ -285,10 +304,13 @@ def main(argv: list[str]) -> int:
         if a.listed is not None:
             return every_launch(events, a.listed)
         cards, whole = cards_of(events, waits)
+        longest: dict[str, Event] = {}
+        for e in (e for e in events if e.program):
+            longest[e.name] = max(e, longest.get(e.name, e), key=lambda e: e.ns)
         if a.against:
             before, _ = the_pass(read(a.against), a.pause, a.begins, a.which)
             return compare(cards_of(before, waits), (cards, whole))
-        return show(cards, whole, note, waits, a.work, a.unrecorded)
+        return show(cards, whole, note, waits, a.work, a.unrecorded, longest)
     except Nothing as e:
         print(f"INCONCLUSIVE: {e}")
         return 3

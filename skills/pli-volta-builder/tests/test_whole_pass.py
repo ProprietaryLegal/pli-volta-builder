@@ -22,8 +22,8 @@ class WholePass(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.home = Path(t.name)
 
-    def recording(self, name: str, launches: list[Launch]) -> str:
-        """A recording in the form that nsys writes; its tables are taken from the real one."""
+    def recording(self, name: str, launches: list[Launch], shapes: dict[str, tuple[int, int, int, int]] | None = None) -> str:
+        """A recording in the form that nsys writes; its tables are taken from the real one. Shape: blocks, threads a block, registers a thread, shared memory."""
         db = sqlite3.connect(self.home / name)
         db.executescript("\n".join(line for line in (HERE / "recorded_pass.sql").read_text().splitlines() if line.startswith("CREATE")))
         names = sorted({n for *_, n in launches})
@@ -34,7 +34,8 @@ class WholePass(unittest.TestCase):
                 db.execute("insert into CUPTI_ACTIVITY_KIND_MEMCPY(start,end,deviceId,contextId,streamId,bytes,copyKind) values(?,?,?,1,7,4096,1)", at)
             else:
                 into = "start,end,deviceId,contextId,streamId,demangledName,shortName,registersPerThread,gridX,gridY,gridZ,blockX,blockY,blockZ,staticSharedMemory,dynamicSharedMemory,localMemoryPerThread,localMemoryTotal,gridId"
-                db.execute(f"insert into CUPTI_ACTIVITY_KIND_KERNEL({into}) values(?,?,?,1,7,?,?,64,160,1,1,256,1,1,0,0,0,0,0)", (*at, names.index(n), names.index(n)))
+                blocks, threads, registers, shared = (shapes or {}).get(n, (160, 256, 64, 0))
+                db.execute(f"insert into CUPTI_ACTIVITY_KIND_KERNEL({into}) values(?,?,?,1,7,?,?,?,?,1,1,?,1,1,?,0,0,0,0)", (*at, names.index(n), names.index(n), registers, blocks, threads, shared))
         db.commit()
         db.close()
         return name
@@ -73,12 +74,24 @@ class WholePass(unittest.TestCase):
         rec = self.recording("a.sqlite", self.PASS)
         (self.home / "work.json").write_text(json.dumps({"card": {"sms": 80, "mhz": 1400, "read_gb_s": 868}, "programs": {"product": {"multiply_adds": 8.96e9, "bytes": 1e6}, "norm": {"bytes": 8.68e6}}}))
         text = self.says(0, rec, "--work", "work.json", "--waits", "meet")
-        self.assertEqual(self.row(text, "product<8>")[1:], ["2", "0.220", "0.008", "0.156", "71", "%", "0.072"])
+        self.assertEqual(self.row(text, "product<8>")[1:], ["2", "0.220", "0.008", "0.156", "71", "%", "0.072", "2.0", "by", "4"])
         # norm: 20 and 24 us; 8.68 MB at 868 GB/s take 10 us; the copy that overlaps it is no program and takes nothing from it: 22 - 10 = 12
-        self.assertEqual(self.row(text, "norm<8>")[1:], ["1", "0.022", "0.000", "0.010", "45", "%", "0.012"])
+        self.assertEqual(self.row(text, "norm<8>")[1:], ["1", "0.022", "0.000", "0.010", "45", "%", "0.012", "2.0", "by", "4"])
         self.assertLess(text.index("\nproduct"), text.index("\nnorm"))
         self.assertNotIn("\nmeet", text.split("no limit was given")[0])             # what waits has no limit of its own and is not ranked
         self.assertIn("meet", self.says(0, rec, "--work", "work.json").split("no limit was given")[1])     # without --waits it is a program like any other
+
+    def test_a_launch_that_does_not_come_out_even(self) -> None:
+        """Measured on a V100 with volta_probe's product, two blocks an SM at once: 480 blocks reach 66.7 % of the limit, 512 reach 54.2, 560 reach 58.4. 512 are
+        3.2 rounds of 160 and take four: 3.2 / 4 = 80 % of the 66.7 are 53.4; 560 are 3.5 of four, 88 %, 58.4."""
+        for blocks, an_sm, share in ((480, "6.0", None), (512, "6.4", "3.2 rounds"), (560, "7.0", "3.5 rounds")):
+            with self.subTest(blocks):
+                rec = self.recording(f"{blocks}.sqlite", [(0, 0, 100, "product"), (0, 100, 110, "norm")], {"product": (blocks, 128, 240, 33792)})
+                (self.home / "work.json").write_text(json.dumps({"card": {"sms": 80, "mhz": 1400, "read_gb_s": 868}, "programs": {"product": {"bytes": 1e6}}}))
+                text = self.says(0, rec, "--work", "work.json")
+                self.assertEqual(self.row(text, "product<8>")[-3:], [an_sm, "by", "2"])
+                self.assertEqual("rounds" in text, share is not None)
+                self.assertIn(share or "", text)
 
     def test_two_programs_at_once_share_the_time(self) -> None:
         """a from 0 to 100, b from 50 to 150: 150 us of work in all, 75 each, not 200."""
@@ -114,8 +127,8 @@ class WholePass(unittest.TestCase):
         text = self.says(0, "real.sqlite", "--work", "work.json", "--unrecorded", "4.0")
         self.assertIn("pass of 4.108 ms on 1 card", text)
         self.assertEqual(self.row(text, "0")[1:], ["4.031", "0.010", "0.066", "0.000", "9"])
-        self.assertEqual(self.row(text, "copy_rows")[1:], ["1", "2.787", "0.000", "2.473", "89", "%", "0.314"])
-        self.assertEqual(self.row(text, "read_rows<0>")[1:], ["1", "1.243", "0.004", "1.236", "99", "%", "0.010"])
+        self.assertEqual(self.row(text, "copy_rows")[1:], ["1", "2.787", "0.000", "2.473", "89", "%", "0.314", "2.0", "by", "2"])
+        self.assertEqual(self.row(text, "read_rows<0>")[1:], ["1", "1.243", "0.004", "1.236", "99", "%", "0.010", "2.0", "by", "2"])
         self.assertIn("the recorder itself takes 2.7 %", text)                      # 4.1075 / 4.0
 
     def test_names_as_a_reader_wants_them(self) -> None:
