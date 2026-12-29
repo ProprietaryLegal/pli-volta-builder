@@ -262,8 +262,8 @@ def changed(frozen: dict[str, dict[str, Any]], now: dict[str, dict[str, Any]]) -
     return out
 
 
-def self_test():
-    def f32(*v):
+def self_test() -> int:
+    def f32(*v: float) -> bytes:
         return struct.pack(f"<{len(v)}f", *v)
     # Reference 3, 4, 0, 0: rms = sqrt(25 / 4) = 2.5. With rtol 0 and atol 0.01 of rms the limit is 0.025.
     ref, near, far = f32(3, 4, 0, 0), f32(3, 4.0155, 0, 0), f32(3, 4.03125, 0, 0)
@@ -272,11 +272,11 @@ def self_test():
     loose = (0.0, 4.0)     # 4 * 0.0125 = 0.05, the fixed limit that let an all-zeros kernel pass on KernelBench
     ok, bad = (0.0, 0.01), 0
 
-    def check(name, want, tol, has, **case):
+    def check(name: str, want: str, tol: Rule, has: str, **case: Any) -> None:
         nonlocal bad
-        disk = {}
+        disk: dict[str, bytes] = {}
 
-        def put(path, raw):
+        def put(path: str, raw: bytes) -> str:
             disk[path] = raw
             return path
         row = {part: put(part, x) if part in ("reference", "candidate") else [put(f"repeat {i}", raw) for i, raw in enumerate(x)] if part == "repeats"
@@ -333,13 +333,14 @@ def main(argv: list[str]) -> int:
     p.add_argument("--dtype", choices=sorted(CODE))
     p.add_argument("--final", action="store_true")
     a = p.parse_args(argv[freeze:])
+    folder: Path = a.cases.parent
     frozen_file: Path = a.cases.with_suffix(".frozen.json")
     given = a.bitwise or a.rtol is not None or a.atol_rms is not None
     if (a.rtol is None) != (a.atol_rms is None) or (a.bitwise and a.rtol is not None) or not (given or (frozen_file.exists() and not freeze)):
         p.error("say --bitwise, or both --rtol and --atol-rms (written in the plan before the data)")
 
     def read(path: str) -> bytes:
-        return (a.cases.parent / path).read_bytes()
+        return (folder / path).read_bytes()
 
     rule: Rule = None if a.bitwise or not given else (a.rtol, a.atol_rms)
     dtype: str = a.dtype or "f32"
