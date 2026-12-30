@@ -220,8 +220,10 @@ it, with its number and its conditions.
 ## The builds it comes from
 
 Each build has its own measurements for Tesla V100 cards. The
-[V100 Megaspeed Honeypot engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine#run-it), version 3, is written in Rust and CUDA.
-It serves DeepSeek V4.1 Flash 1214 on twelve cards and Muse Glimmer 1.5 on one, two or four.
+[V100 Megaspeed Honeypot engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine#run-it), version 4, is written in Rust and CUDA.
+It serves Muse Glimmer 1.5 on one, two or four cards.
+DeepSeek accepts text only. We tested it on four, eight and twelve cards. We are still working on the four- and eight-card versions that keep the routed experts in host memory.
+The [measurements](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine#how-fast) for twelve-card DeepSeek and Muse are from December 29, before version 4.
 Qwen4 and Mistral 5 Nano answer on it while work on their speed continues.
 
 DeepSeek V4.1 Flash 1214 runs on
