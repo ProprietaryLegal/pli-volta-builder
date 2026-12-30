@@ -109,14 +109,15 @@ class Files(unittest.TestCase):
         pages = sorted(T.glob("*.template.md"))
         marks = {m for p in pages for m in re.findall(r"\{\{([^{}:]+)", p.read_text())}
         facts = {"date": "2030-01-02", "commit": "1a2b3c4", "first_start_min": 25, "second_start_min": 11, "experts_gib": 180.2, "rest_gib": 40, "score_a_original": 81.2, "score_a_here": 81.0, "score_a_spread": 0.6}
-        measured = {m: 1234.5 for m in marks if re.match("(read|turn|write|together)_", m)}
+        measured = {m: 1234.5 for m in marks if re.match("(read|turn|write|together)_", m)} | {m: "2030-01-01" for m in marks if m.startswith("bench_")} | {m: 8000 for m in marks if m == "chat_context"}
         self.assertEqual(marks - set(measured), set(facts), "a mark that nobody can fill, or a fact that no page asks for")
         (self.home / "results.json").write_text(json.dumps(measured))
         (self.home / "facts.json").write_text(json.dumps(facts))
         for p in pages:
             out = self.home / "out" / p.name.replace(".template", "")
-            self.assertIn("NOT WRITTEN", self.do("fill_page.py", "fill", str(p), "results.json", "--out", str(out), want=1))
-            self.assertFalse(out.exists())
+            if set(facts) & set(re.findall(r"\{\{([^{}:]+)", p.read_text())):
+                self.assertIn("NOT WRITTEN", self.do("fill_page.py", "fill", str(p), "results.json", "--out", str(out), want=1))
+                self.assertFalse(out.exists())
             self.do("fill_page.py", "fill", str(p), "results.json", "facts.json", "--out", str(out))
             self.assertIn("1,234", out.read_text())
         self.assertIn(f"no open mark in {len(pages)} files", self.do("fill_page.py", "check", "out"))

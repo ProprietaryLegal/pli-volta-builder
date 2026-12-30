@@ -15,7 +15,7 @@ tags:
 **[<build name>](<URL of the code>)**. These weights do nothing without an engine that knows the format.
 
 On <8 x Tesla V100-SXM2-32GB, 200 W a card> that build reads a cold text of 128,000 tokens at **{{read_128000_read_per_s:,.0f}} tokens a second** and
-writes **{{write_prose_1000_0_write_per_s:,.0f}} tokens a second** in one chat (measured {{date}}, commit `{{commit}}`; conditions and all other figures on the build's page).
+writes **{{write_prose_1000_0_write_per_s:,.0f}} tokens a second** in one chat (measured {{bench_date}}, commit `{{commit}}`; conditions and all other figures on the build's page).
 
 ## Run it
 

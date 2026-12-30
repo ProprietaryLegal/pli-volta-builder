@@ -23,8 +23,8 @@ fails: <RUNNING.md>. On {{date}} we took these steps on our own cards: a fresh c
 
 ## Speed
 
-<8 x Tesla V100-SXM2-32GB, watts a card on each board, memory clock>, commit `{{commit}}`, {{date}}, nothing else at work on the machine. Each figure is
-the mean of its runs; two runs differ by <1 to 3> %. The script: <path>.
+{{bench_words}}, commit `{{commit}}`, {{bench_date}}, nothing else at work on the machine. Each figure is the mean of its runs; two runs differ by
+<1 to 3> %. The script: <path>.
 
 | New text, tokens | First word after | Tokens a second |
 |---:|---:|---:|
@@ -34,14 +34,14 @@ the mean of its runs; two runs differ by <1 to 3> %. The script: <path>.
 | 128,000 | {{read_128000_first_s:.1f}} s | {{read_128000_read_per_s:,.0f}} |
 
 <What makes the same read slower here, with its figure: other long chats that are kept, for example.>
-In a chat of 128,000 tokens a question of 900 more has its first word after {{turn_900_first_s:.2f}} s, one of 4,200 after {{turn_4200_first_s:.2f}} s.
+In a chat of {{turn_context:,}} tokens a question of 900 more has its first word after {{turn_900_first_s:.2f}} s, one of 4,200 after {{turn_4200_first_s:.2f}} s.
 
 | Writing, one chat, tokens a second | Prose | Law | Code | Reasoning |
 |---|---:|---:|---:|---:|
 | after 1,000 tokens | {{write_prose_1000_0_write_per_s:,.0f}} | {{write_law_1000_0_write_per_s:,.0f}} | {{write_code_1000_0_write_per_s:,.0f}} | {{write_reasoning_1000_0_write_per_s:,.0f}} |
 | after 128,000 tokens | {{write_prose_128000_0_write_per_s:,.0f}} | {{write_law_128000_0_write_per_s:,.0f}} | {{write_code_128000_0_write_per_s:,.0f}} | {{write_reasoning_128000_0_write_per_s:,.0f}} |
 
-| Chats writing at once | 1 | 2 | 3 | 4 |
+| Chats of {{chat_context:,}} tokens writing at once | 1 | 2 | 3 | 4 |
 |---|---:|---:|---:|---:|
 | tokens a second in sum | {{together_1_write_per_s:,.0f}} | {{together_2_write_per_s:,.0f}} | {{together_3_write_per_s:,.0f}} | {{together_4_write_per_s:,.0f}} |
 

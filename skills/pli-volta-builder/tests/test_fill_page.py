@@ -45,6 +45,18 @@ class Places(unittest.TestCase):
         self.assertEqual(r.returncode, want, r.stdout + r.stderr)
         return r.stdout
 
+    def test_a_mark_left_open_on_purpose_goes_through_and_is_found_before_the_push(self) -> None:
+        def tool(*words: str) -> tuple[int, str]:
+            r = subprocess.run([sys.executable, TOOL, *words], cwd=self.home, capture_output=True, text=True, timeout=60)
+            return r.returncode, r.stdout + r.stderr
+
+        (self.home / "card.template.md").write_text("Reads {{read_128000_read_per_s:,.0f}}.\nScience: {{TONIGHT: the score, it still runs}}.\n")
+        code, said = tool("fill", "card.template.md", "results.json", "--out", "out/card.md")
+        self.assertEqual(code, 0, said)
+        self.assertIn("line 2", said)
+        self.assertEqual((self.home / "out/card.md").read_text(), "Reads 9,189.\nScience: {{TONIGHT: the score, it still runs}}.\n")
+        self.assertEqual(tool("check", "out")[0], 1)
+
     def test_every_place_shows_what_was_measured(self) -> None:
         """Neither where a line ends nor how a word is set counts."""
         with self.server() as at:

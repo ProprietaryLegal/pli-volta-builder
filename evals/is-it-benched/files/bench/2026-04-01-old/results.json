@@ -1,6 +1,6 @@
 {
- "date": "2026-04-01",
- "words": "OLD build, 8 x V100-SXM2-32GB, 200 W, nothing else running",
+ "bench_date": "2026-04-01",
+ "bench_words": "OLD build, 8 x V100-SXM2-32GB, 200 W, nothing else running",
  "read_1000_read_per_s": 2100,
  "read_40000_read_per_s": 3333,
  "read_128000_read_per_s": 3105,

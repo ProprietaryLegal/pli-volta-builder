@@ -23,6 +23,8 @@ What the numbers mean
 A bench is made once, on the finished build, with nothing else on the machine: `cards.py quiet on` pauses all other work and makes
 the file that --quiet-file names. If the file goes away the bench stops. Without it the summary says that nobody kept the machine quiet.
 Only numbers and short digests of the answers are kept, no text. All prompts are public text (the sources of Python's library).
+results.json has the figures by name (read_128000_read_per_s) and what a page must say beside them: bench_date, bench_words, turn_context,
+chat_context, answer_tokens, passes.
 Exit: 0 measured, 1 some figures failed and are missing, 2 usage, 3 there is not one figure, 75 the machine is not quiet.
 """
 from __future__ import annotations
@@ -213,7 +215,7 @@ def summary(out: Path) -> int:
     by: dict[str, list[dict]] = collections.defaultdict(list)
     for r in rows:
         by[r["name"]].append(r)
-    flat: dict[str, float] = {}
+    flat: dict[str, float | str] = {"bench_date": about["begun"][:10], "bench_words": about["words"], "turn_context": about["turn_context"], "chat_context": about["chat_context"], "answer_tokens": about["answer"], "passes": about["passes"]}
 
     def cell(name: str, key: str) -> str:
         got = [r["values"][key] for r in by[name] if key in r["values"]]

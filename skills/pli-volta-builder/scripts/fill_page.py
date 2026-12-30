@@ -4,7 +4,8 @@
   fill_page.py fill  PAGE.template.md RESULTS.json [MORE.json ...] --out PAGE.md
       Replaces the marks {{name}} or {{name:FORMAT}} by the figures of the JSON files (bench.py writes results.json; one of your own
       holds what no bench knows: date, commit, sizes, licence). FORMAT is Python's: {{read_128000_read_per_s:,.0f}} gives 9,189.
-      If a name is unknown nothing is written and every such mark is told with its line.
+      If a name is unknown nothing is written and every such mark is told with its line. {{TONIGHT: what is missing}} is a mark left
+      open on purpose: it stays as it is, and is told.
   fill_page.py places LIST RESULTS.json [MORE.json ...]
       After a release: does every place show the new figure, and none the old one? LIST has a line for each, committed with the pages:
         README.md | must hold | reads {{read_128000_read_per_s:,.0f}} tokens a second
@@ -12,8 +13,7 @@
         * | must not hold | 8,731                     (* is every place of the list)
       Ends of lines, bold type and the tags of a web page do not count. A figure in a picture nobody can check here: list it in a line that begins with #.
   fill_page.py check FILE_OR_FOLDER ...
-      Is a mark still open anywhere? Run it before every push. {{TONIGHT: what is missing}} is an open mark on purpose.
-      Templates may have them and are left out. Where there is no page to look at, it says so and ends with 3.
+      Is a mark still open anywhere, on purpose or not? Run it before every push. Templates may have them and are left out. Where there is no page to look at, it says so and ends with 3.
   fill_page.py --self-test
 
 A figure that changes means: measure, run `fill` for every page again, commit the pages together. Nobody corrects a figure by hand.
@@ -30,6 +30,7 @@ import urllib.request
 from pathlib import Path
 
 MARK = re.compile(r"\{\{([^{}\n]+)\}\}")
+LATER = "TONIGHT"   # a mark of this name is left open on purpose
 TEXT = {".md", ".txt", ".html", ".json", ".yaml", ".yml", ".sh", ".py", ".toml", ".cfg", ""}
 
 
@@ -39,6 +40,8 @@ def fill(text: str, known: dict[str, object]) -> tuple[str, list[str]]:
     def one(m: re.Match[str]) -> str:
         name, _, how = m[1].partition(":")
         line = text.count("\n", 0, m.start()) + 1
+        if name.strip() == LATER:
+            return m[0]
         if name.strip() not in known:
             wrong.append(f"line {line}: no file gives a figure named {name.strip()}")
             return m[0]
@@ -174,6 +177,9 @@ def main(argv: list[str]) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text)
         print(argv[-1])
+        for i, line in enumerate(text.splitlines(), 1):
+            for m in MARK.finditer(line):
+                print(f"still open, line {i}: {m[0]}")
         return 0
     if len(argv) >= 2 and argv[0] == "check":
         code, words = check(argv[1:])

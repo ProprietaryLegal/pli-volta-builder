@@ -15,7 +15,7 @@ Title: <what it is, on which cards, at what speed: "<model> on eight V100s: <n> 
 | Writing, one chat, prose / code | {{write_prose_1000_0_write_per_s:,.0f}} / {{write_code_1000_0_write_per_s:,.0f}} |
 | Writing, two / four chats at once, in sum | {{together_2_write_per_s:,.0f}} / {{together_4_write_per_s:,.0f}} |
 
-First word on a chat of 128,000 tokens after a new question: {{turn_900_first_s:.2f}} s. Measured {{date}}, <watts a card>, nothing else running, the script is in the repository.
+First word on a chat of {{turn_context:,}} tokens after a new question: {{turn_900_first_s:.2f}} s. Measured {{bench_date}}, <watts a card>, nothing else running, the script is in the repository.
 
 **What made the difference:** <three to five things in plain words, with what each gave; one that failed>.
 **What it cannot do:** <honest limits; what you need that others may not have>.

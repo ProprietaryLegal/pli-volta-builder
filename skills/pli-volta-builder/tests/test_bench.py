@@ -110,6 +110,9 @@ class Bench(unittest.TestCase):
         low, high = by_the_server("writing", 0, 2_000)
         for chats in (1, 2):
             self.assertTrue(chats * 59 / (high + blur) <= got[f"together_{chats}_write_per_s"] <= chats * 59 / max(low - blur, 0.001), (chats, low, high, blur, got))
+        # What a page has to say beside the figures: when, on what, how long the chats were.
+        self.assertEqual({k: got.get(k) for k in ("turn_context", "chat_context", "answer_tokens", "passes", "bench_words")}, {"turn_context": 20_000, "chat_context": 2_000, "answer_tokens": 60, "passes": 2, "bench_words": ""})
+        self.assertRegex(str(got.get("bench_date")), r"^20\d\d-\d\d-\d\d$")
         text = (self.out / "b/SUMMARY.md").read_text()
         self.assertIn("NOBODY KEPT THE MACHINE QUIET", text)
         self.assertIn("| prose | 1,0", text)
