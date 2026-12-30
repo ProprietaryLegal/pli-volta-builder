@@ -263,7 +263,8 @@ Your own spot check is not the test. In this order, each step before the next:
   When the lab is mended, try once more what it had refused.
 - **Against the kernel that serves today,** at the shapes and with the inputs the server really has: not the same word in
   every row. Beside a library's default, or your own first version, everything is fast.
-- **Is the new one really in it?** `machine_code.py compare --want other`; and a comparison by a flag that a recorded
+- **Is the new one really in it?** `machine_code.py compare --want other`, and `by_turns.py run --built OLD NEW` runs nothing
+  when the two are the same; and a comparison by a flag that a recorded
   graph never reads compares the old with the old (KDA).
 - **A list of shapes is timed in turns through the whole list,** not three times over each: one slow moment of 22 ms
   spoiled all three laps of one shape, and the server chose by that figure for its whole life.

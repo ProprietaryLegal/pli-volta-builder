@@ -11,8 +11,8 @@ words. The test of an answer: could the owner, who may not be an engineer, read 
    answers in the first sentences, in their order.
 3. **Every part gets its part.** Our owner asked what was done, what was left and how the speeds compared, got a
    sentence, a chart in percent and a question back, and had to ask again within the hour.
-4. **Read before you answer:** `lanes.py list`, `cards.py status`, the list of switches, the ideas, the results; not
-   your memory of an hour ago.
+4. **Read before you answer:** `lanes.py list`, `cards.py status`, the ledger, the list of switches, the ideas, the results;
+   not your memory of an hour ago. If only copies are at hand, say of what hour they are.
 5. **As short as the question: aim at 200 words, tables included; 300 is the end.** Drafts come out half as long again,
    so cut once. Longer only for a list that was asked for row by row, or a set of questions. What was not asked for
    goes into the state page. A table has four rows at most, those that decide.
@@ -20,8 +20,8 @@ words. The test of an answer: could the owner, who may not be an engineer, read 
    thing does before what it is called; no names of switches. Say once what a token is (about three quarters of a
    word).
 7. **Every figure with its kind:** measured (on what, when, how often), promised by a part test, estimated, somebody
-   else's. Old beside new, never a percentage alone. A figure or a cause that turned out wrong stands first in the next
-   message.
+   else's. Old beside new, never a percentage alone. A figure or a cause that turned out wrong stands right behind the
+   answer in the next message.
 8. **An order is the go.** "Shouldn't it be X?" is an order to make it X if it is not. A real question changes nothing
    on the machine. A bare yes belongs to your latest open offer: say what you now do.
 9. **Two readings? Answer both in a line each** instead of asking which. A cutoff can be a time or a percentage.
@@ -43,6 +43,9 @@ A status answer has this form (the figures are made up):
 >
 > Same four cards at 185 W, by turns, twice, at 14:20. Nothing serves at the moment; the next launch is at five.
 
+As long as nothing has run whole, the sum of what the parts promise stands in the table's place, in seconds of a usual task
+("expect less"). What was closed is named too, with its number.
+
 ## Where things stand
 
 | Something like | Do | The answer has |
@@ -54,6 +57,7 @@ A status answer has this form (the figures are made up):
 | "Why does everything stand still? Is a card broken?" | the last lines of the ledger, `CLOSED`, `cards.py healthy` ("When a test ends badly" in `at-the-cards.md`) | broken or not, first. What stopped them: a program's fault or a card's. What stays out until its cause is known. The words that open the door, ready to send: for this once, or for every such case |
 | "Everything is on and now the answers are different. One by one?" | `switches.py halve`; without a tool halve by hand, and what a switch needs stays with it | no, first, and how many launches and hours. **The next launch by name:** which are off, and what equal and different answers will mean. The one that is found goes off and back to its builder with what was seen, the others stay in |
 | "He says his kernel is at its limit. Put it in, next one." | hold it against what the card allows (`kernel-building.md`), not against its older versions; is its proof whole? | no or yes first, with its share of what the card allows; what holds it up; what it brings now and what is left, in seconds of a task. It goes in when its proof is whole, whatever is left. Its builder goes on while that is more than the next idea brings; that one gets an idle card |
+| "It brought nothing, he says. Cross it off?" | was it the new program at all (`machine_code.py compare --want other`, the fingerprints in the log), did the test catch its faults, was it timed in the pass? A "nothing" takes the same proof as a gain | crossed off or not, first; what was really compared, in plain words; what it could still bring; which other results came out of the same way of building |
 | "Twice as fast and it passes everything, put it in tonight." | what could the test not see? The same buffers with other numbers, real inputs, rows that differ, card memory, the whole pass (`kernel-tests.md`) | in; or not yet, and in one plain sentence what a user would have seen. What goes in tonight without it |
 | "He has been at it all night, the same thing over and over." | what do the last tries have in common, and which part did none of them touch? Merge what is proven, end the session, write its `PROGRESS.md` (where it stands; what was tried, once each; two other ways with what each can bring; when to stop), let a fresh one go on | is anything left, where, how much in seconds; what goes in now; how it goes on |
 
@@ -61,7 +65,8 @@ A status answer has this form (the figures are made up):
 
 | Something like | The answer has |
 |---|---|
-| "Has it been benched? Then show me." | yes or no first. If no: when, and what is known meanwhile, from which launch, under which conditions; no percentage is worked out from it. If yes: reading by length, first word on a long chat, writing by kind of text, several chats at once, watts |
+| "Has it been benched? Then show me." | yes or no first. If no: when, and what is known meanwhile, from which launch, under which conditions; no percentage is worked out from a single launch (from a pair measured by turns it may be). If yes: reading by length, first word on a long chat, writing by kind of text, several chats at once, watts |
+| "How fast is it beside what I have? Can I switch over?" | both in the first sentence. The table, tokens a second, from the pair that was measured alike. **What the owner uses decides:** slower there means not yet, with what has to happen first and when. What was not measured. What the whole usual task takes with each, if the figures give it |
 | "What have we gained, and how do we compare with the best others have?" | both in the first two sentences. Then ours (before, now, how measured) and theirs, read at the source today (whose, date, cards, conditions, link), and what is not comparable. Never a claim of being first unless looked up. In public never one of the owner's builds against another |
 | "Where is our cutoff?" "If it is a little faster, why leave it out?" | both readings: the hour the campaign ends, if one is set; and the rule: shown in every lap beyond the noise goes in, however small. How small a gain can be shown today. What stays out is not shown (and what would show it), makes answers worse, or costs memory the owner has not given: then the gain beside the megabytes, and the owner chooses |
 | "Which cards read, are those the fast ones? Give them more power." | what the machine says now: board of each stage, memory clock, power limit. An order that names the setting is done, otherwise it is the owner's gate. What was and what is, seen on the machine; whether it survives a restart; that figures from before and after are two conditions |
@@ -77,7 +82,7 @@ A status answer has this form (the figures are made up):
 | "Look at every repository on that list." "What is this person's trick?" | read at the source; what is not on GitHub you open yourself. For each: what it does, what they measured on what, what fits us and would save, licence. Count them: "61 of 65 read, four are gone" |
 | "Give an agent a card and let it do that for the other build." | `cards.py give`, a worktree of the *other* build's engine, its list for the result. Say which card and what counts as success |
 | "At most N agents", "stronger ones", "cheaper ones" | a ceiling, not a target; into the state page. Look at the week's allowance of their accounts before you plan with it (`lanes.py list`) |
-| "I want an engine of our own, not a fork." | `own-engine.md`; the word is the decision |
+| "Build a server of our own, no changed copy of somebody's." | `own-engine.md`; the word is the decision |
 | "Start a session for it." | one the owner can open, in a terminal that stays; the answer says how to open it |
 
 ## Decisions that are the owner's

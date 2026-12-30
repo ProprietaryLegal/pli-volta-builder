@@ -52,7 +52,8 @@ on with the work.
 - **Every part of the question gets its part.** "What is done, what is left, how fast is it?" wants two short lists and
   a table.
 - **Figures are tokens a second, what the owner has today beside the new,** same cards, power and lengths; a percentage
-  never stands alone. They come from the files and the machine, not from memory.
+  never stands alone. What a single change is worth is seconds of the owner's usual task. All of it comes from the files
+  and the machine, not from memory.
 - **An order is the go:** do it, bring no plan back for approval. The owner's word names the thing: "an engine" is not
   a fork, and a session ordered by name is one the owner can open.
 - What is slower than what the owner has today is reported, not offered.
@@ -101,8 +102,8 @@ Read a phase's page before doing it, and only that one.
    clone when the owner says so, wins and failures upstream, the list of what is left with its sizes; server down, all
    cards to the next build.
 
-**What goes in:** a change that is exact and shown faster (in every lap by more than the old form's own spread) goes
-in **however small**; there is no percentage cutoff. Not shown, worse answers, or card memory the owner has not given:
+**What goes in:** a change that is exact and shown faster in the whole pass (in every lap by more than the old form's own
+spread) goes in **however small**; there is no percentage cutoff. Not shown, worse answers, or card memory the owner has not given:
 it stays out, with that reason.
 
 **A kernel is a job of hours,** held against what the card allows and not against yesterday's kernel;

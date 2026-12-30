@@ -120,14 +120,15 @@ In this order; each step is cheap and catches what would spoil the next.
 3. **First contact with a card:** under `memcheck`, smallest and largest shape, every wait with a limit; `racecheck` and
    `synccheck` once, where blocks wait for each other or share memory.
 4. **Is anything different?** `machine_code.py compare OLD NEW --want other`. Three times an agent of ours tested the
-   old program, because a copied object file was newer than its source.
+   old program, because a copied object file was newer than its source. "It brought nothing" needs this proof as well.
 5. **The answers** (`kernel-tests.md`). `same`: every word equal to what **serves** today, on inputs captured from the
    real model and on drawn ones. `moves`: the error against an FP32 (or finer) sum of the same inputs is no larger than
    today's. Five or more faults made on purpose are each caught by the same test (`make_broken.py`), and it says how many
    words it compared.
 6. **Time alone, by turns** (`by_turns.py`): a whole replayed layer or a step of the prompt, not the kernel alone, with
    rows like the server's.
-7. **Time in the pass.** The same by turns with the whole round or the whole read. This is the last word: what is faster
+7. **Time in the pass.** The same by turns with the whole round or the whole read, and everything that is merged switched on
+   in both. This is the last word: what is faster
    alone and slower there stays out (`kernel-building.md`, "Alone faster, in the round slower").
 8. **The off path** is unchanged, and the switch says in the server's log, at its first real work, that it ran
    (`FAST_GATE ran: 6 rows`). A switch that does nothing passes every test for the same answers.
@@ -139,7 +140,7 @@ In this order; each step is cheap and catches what would spoil the next.
 
 | The change | Then |
 |---|---|
-| `same`, shorter in every lap by more than the old form's own spread | in, **however small**. Thirty times 0.3 % is 9 %, and an exact change costs nothing |
+| `same`, the pass shorter with it in every lap by more than the old form's own spread | in, **however small**. Thirty times 0.3 % is 9 %, and an exact change costs nothing |
 | `moves`, error no larger than today's, shorter in every lap | in; quality is judged on the whole, at stage 5 |
 | shorter in most laps, or on average | not shown: out for now, with what would show it (more work in a lap, a whole layer, another length) |
 | exact and not slower, but another needs it | in with that one |

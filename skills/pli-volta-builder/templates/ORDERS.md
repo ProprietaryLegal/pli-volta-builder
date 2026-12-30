@@ -48,6 +48,8 @@ This page stands before every brief. **Changes, newest first; they hold for work
 - The programs of a layer share 128 KB for their text (`machine_code.py layer`): a long one wins alone and loses in the
   layer.
 - A library that is written over while something has it open is a crash: build beside it and rename.
+- Finished objects copied into your tree are newer than your source, so nothing is built and you test the old program:
+  `machine_code.py compare OLD NEW --want other` first, before "faster" and before "it brought nothing".
 - <finding>
 
 ## The report
