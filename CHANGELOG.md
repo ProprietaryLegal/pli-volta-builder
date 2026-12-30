@@ -44,7 +44,9 @@ seventh.
   until now.
 - `switches.py halve` leaves on what has passed. A list of 32 is searched in six launches, also for two switches that fail
   only together, which had taken up to 55; a suspect that a switch outside the suspects needs could cost a hundred.
-- `fill_page.py places` compares every place that shows a figure with the bench's file.
+- `fill_page.py places` compares every place that shows a figure with the bench's file; `fill` leaves a mark
+  `{{TONIGHT: what is missing}}` open; and `bench.py` writes into `results.json` what a page has to say beside a figure: date,
+  machine, length of the chats.
 - The pages for agents (`templates/ORDERS.md`, the briefs, `AGENTS.md`) are short, and hold what an agent must know without
   opening another page.
 
@@ -67,6 +69,8 @@ seventh.
 
 **Repaired**
 
+- `cards.py`: the owner's standing word covers a program's own fault on healthy cards, and nothing more. After any other card
+  error, or with a card that is ill, the door closes now as it does without that word; it had let the other cards go on.
 - The page of `rounds.py` told kernel builders to use Codex's sandbox `workspace-write`. In it an agent sees no card and
   cannot commit.
 - `volta-facts.md`: the 48 KB of shared memory that a program may declare are a limit of the assembler and not of the card.

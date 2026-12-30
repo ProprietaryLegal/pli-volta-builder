@@ -22,7 +22,7 @@ than what the owner has already.
 2. **A separate public tree:** never push a private working repository's history. The whole package goes in, or is fetched by its
    own scripts from a pinned public address with a checksum: the engine's source (never only patches over a tree nobody else
    has), the kernels' source with their build, download and conversion of the weights, settings, install, start, stop, a smoke
-   test. A missing card, driver, file or too little memory gives one plain sentence.
+   test. Of the table above goes what helps a stranger or a stranger's agent; the state page, plans and diaries stay at home. A missing card, driver, file or too little memory gives one plain sentence.
 3. **A fresh clone, started as a stranger starts it, before the bench if you can:** an empty folder, the README word by word by
    somebody or something that knows none of your paths, every program cache empty, cold files, no network once everything is
    there. It answers like your own build, at the second start too.
@@ -41,12 +41,20 @@ than what the owner has already.
    code.
 7. **The privacy page** (`templates/PRIVACY.md`): `scripts/boundary_check.py <tree> --deny <private list>`, then a reader who did
    not write any of it. Out stay host names, private paths, addresses, card identifiers, names of sessions and agents,
-   credentials, e-mail, user or client text, generated text, figures of anyone's real traffic, counts of experts, logs, weights,
+   credentials, e-mail, user or client text, generated text, figures of anyone's real traffic, which experts it used how often, logs, weights,
    captures. What is not for the public lies **outside** the folder that goes out: the list of private words, notes, the push
    steps with your paths.
-8. **The push,** on the owner's word, in one go. Its commands have run once before against an empty repository on your own disk
-   (`git init --bare`): a forgotten `git add` puts the new tag on the old version. **Links are checked in the public tree,** not in
-   yours: a clean-up had taken files away that pages led to.
+8. **The push,** on the owner's word, in one go. In a fresh clone of the public repository:
+
+   ```bash
+   git branch v1-<name> <last commit of the old version>      # and a tag, if it has none
+   git rm -rq -- . && cp -a <release>/. . && git add -- .     # forgotten, the new tag stands on the old version
+   git commit -m "<what this version is; where the old one is kept>" && git tag -a v2.0 -m "<...>"
+   git push --atomic origin v1-<name> main v2.0
+   ```
+
+   They have run once before with an empty repository on your own disk (`git init --bare`) in place of `origin`. **Links are
+   checked in the public tree,** not in yours: a clean-up had taken files away that pages led to.
 9. **Every place with a figure:** the README, the weights' card, the profile, the hub, the page of a sister build. List them once
    (`fill_page.py places LIST results.json`) with what must stand there and what must not: one release of ours changed eight
    places, and two rounds of corrections found the old figure in two of them. Then read the page as a stranger, not logged in.
