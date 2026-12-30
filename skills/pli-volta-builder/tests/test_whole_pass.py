@@ -81,6 +81,31 @@ class WholePass(unittest.TestCase):
         self.assertNotIn("\nmeet", text.split("no limit was given")[0])             # what waits has no limit of its own and is not ranked
         self.assertIn("meet", self.says(0, rec, "--work", "work.json").split("no limit was given")[1])     # without --waits it is a program like any other
 
+    def limited(self, recording: str, want: int, *more: str, **megabytes: float) -> str:
+        """What the tool says when these programs have to read so many MB and the card reads 868 of them in a millisecond."""
+        (self.home / "work.json").write_text(json.dumps({"card": {"sms": 80, "mhz": 1400, "read_gb_s": 868}, "programs": {n: {"bytes": mb * 1e6} for n, mb in megabytes.items()}}))
+        return self.says(want, recording, "--work", "work.json", *more)
+
+    def test_a_program_on_one_of_the_cards(self) -> None:
+        """Four cards, the stages of a pipeline. `layer` runs on each for 20 ms and could take 10. `head` runs on the last alone for 10 ms and could take 2.5: a
+        quarter of what the card allows, and 7.5 ms to save there. In the mean of four cards: 2.5 ms, of them 0.625 needed, 1.875 to save."""
+        rec = self.recording("a.sqlite", [(c, 0, 20000, "layer") for c in range(4)] + [(3, 20000, 30000, "head")])
+        text = self.limited(rec, 0, layer=8680, head=2170)
+        self.assertEqual(self.row(text, "head<8>")[1:8], ["0.2", "2.500", "0.000", "0.625", "25", "%", "1.875"])
+        self.assertEqual(self.row(text, "layer<8>")[1:8], ["1", "20.000", "0.000", "10.000", "50", "%", "10.000"])
+        self.assertRegex(text, r"(?m)^head<8>: on 1 of the 4 cards only\. There it takes 10\.000 ms, and 7\.500 could be saved")
+        self.assertNotIn("layer<8>: on", text)
+        # 10.416 GB take one card 12 ms; that it says 10 must be seen also when three cards have nothing to do with it
+        self.assertIn("head<8>: faster than the card can be", self.limited(rec, 3, layer=8680, head=10416))
+
+    def test_two_programs_side_by_side_against_their_limits(self) -> None:
+        """Both run from 0 to 10 ms, so each is given 5 of them; but each was on the card for 10. `a` could take 6: that is 60 %, and nothing impossible."""
+        rec = self.recording("a.sqlite", [(0, 0, 10000, "a"), (0, 0, 10000, "b"), (0, 10000, 12000, "c")])
+        text = self.limited(rec, 0, a=5208)
+        self.assertEqual(self.row(text, "a<8>")[1:8], ["1", "5.000", "0.000", "6.000", "60", "%", "-1.000"])
+        self.assertRegex(text, r"(?m)^a<8>: beside others\. It was on the card for 10\.000 ms and was given 5\.000 of them")
+        self.assertIn("a<8>: faster than the card can be", self.limited(rec, 3, a=9982))         # 11.5 ms of reading in 10
+
     def test_a_launch_that_does_not_come_out_even(self) -> None:
         """Measured on a V100 with volta_probe's product, two blocks an SM at once: 480 blocks reach 66.7 % of the limit, 512 reach 54.2, 560 reach 58.4. 512 are
         3.2 rounds of 160 and take four: 3.2 / 4 = 80 % of the 66.7 are 53.4; 560 are 3.5 of four, 88 %, 58.4."""
@@ -106,6 +131,15 @@ class WholePass(unittest.TestCase):
         self.assertIn("the recording holds no pause of 1 ms", self.says(0, rec))
         self.assertIn("pass of 0.100 ms", self.says(0, rec, "--begins", "first"))   # 240 to 340; both launches of `first` belong to it
         self.assertIn("no program whose name holds 'fist'", self.says(2, rec, "--begins", "fist"))
+        for which in ("1", "2", "3"):                                               # each of the three is 100 us long and begins with two launches of `first`
+            text = self.says(0, rec, "--begins", "first", "--pass", which)
+            self.assertIn("pass of 0.100 ms", text, f"--pass {which}")
+            self.assertEqual((self.row(text, "first<8>")[1], self.row(text, "last<8>")[1]), ("2", "1"), f"--pass {which}")
+
+    def test_a_pass_before_the_last_on_cards_that_do_not_begin_together(self) -> None:
+        """Card 1 begins 10 us after card 0, in each of two passes of 100 us; the first of them ends where card 0 begins the second."""
+        rec = self.recording("a.sqlite", [(c, p * 120 + 10 * c + a, p * 120 + 10 * c + b, n) for p in range(2) for c in range(2) for a, b, n in ((0, 30, "first"), (30, 60, "first"), (60, 100, "last"))])
+        self.assertIn("pass of 0.110 ms on 2 cards", self.says(0, rec, "--begins", "first", "--pass", "2"))
 
     def test_old_and_new(self) -> None:
         """The new product saves 30 us, and `norm`, which nobody touched, takes 12 more: the pass gains 18."""

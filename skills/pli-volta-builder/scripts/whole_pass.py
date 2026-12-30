@@ -7,9 +7,9 @@
   --work WORK.json     what the programs have to do, so that each stands beside what the card allows and the list is ranked by what could be saved:
                          {"card": {"sms": 80, "mhz": 1300, "read_gb_s": 868},
                           "programs": {"multiply_tall": {"multiply_adds": 1.3e12, "bytes": 3.1e9}, "gather": {"bytes": 2.0e8}}}
-                       For each part of a program's name: what ALL its launches in ONE pass on ONE card must do at least, worked out from the model
-                       (rows x columns x depth x layers; bytes read and written). The card's figures: probes/volta_probe.cu; mhz is what it holds at
-                       work under its power limit, not what is printed on it
+                       For each part of a program's name: what ALL its launches in ONE pass on ONE card (of those it runs on) must do at least,
+                       worked out from the model (rows x columns x depth x layers; bytes read and written). The card's figures:
+                       probes/volta_probe.cu; mhz is what it holds at work under its power limit, not what is printed on it
   --waits A,B          programs that wait for other cards (parts of their names): their time is told apart, and the card that waits least is named:
                        it is the one the others wait for
   --against OLD.sqlite the same pass of the build before: what became shorter, and what nobody touched and became longer all the same
@@ -20,7 +20,8 @@
 
 How the time is given out, on each card: a moment in which several programs run is shared by them (what waits gets only what nobody else uses); one
 in which only a copy or a memory-set runs is "copies alone"; one in which nothing runs stands before the program that comes next. The table is the
-mean of the cards. So the lines add up to the pass, and a program is not made to look long by what ran beside it.
+mean of all cards. So the lines add up to the pass, and a program is not made to look long by what ran beside it. Its share of what the card allows
+("there") is of the time it was on the card, alone or not. One that ran on some of the cards only, or beside others, is told below the table.
 "6.4 by 2": the program's longest launch has 6.4 blocks for each SM, and two fit there at once. That is 3.2 rounds, and the last one is paid whole.
 Exit: 0 read, 2 usage, 3 INCONCLUSIVE: nothing recorded, or a program that would have been faster than the card can be.
 """
@@ -35,6 +36,7 @@ import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 MULTIPLY_ADDS = 512         # FP16 multiply-adds that the tensor cores of one Volta SM do in a clock (references/volta-facts.md)
 WARPS, REGISTERS, SHARED = 64, 65536, 98304                 # what one Volta SM has room for at once
@@ -67,11 +69,21 @@ class Event:
 @dataclass
 class Card:
     programs: dict[str, float] = field(default_factory=lambda: defaultdict(float))      # milliseconds, shared where several run
+    on: dict[str, float] = field(default_factory=lambda: defaultdict(float))            # it ran, alone or beside others
     before: dict[str, float] = field(default_factory=lambda: defaultdict(float))        # nothing ran, and then this one came
     times: dict[str, int] = field(default_factory=lambda: defaultdict(int))
     copies: float = 0
     nothing: float = 0
     launches: int = 0
+
+
+class Row(NamedTuple):
+    """One program in the mean of all cards, in ms."""
+    times: float = 0
+    ms: float = 0           # its part of the pass, shared with what ran beside it
+    gap: float = 0          # nothing ran, and then it came
+    on: float = 0           # on the card, alone or beside others
+    cards: int = 0          # how many of the cards it ran on
 
 
 def short(name: str) -> str:
@@ -142,14 +154,14 @@ def the_pass(events: list[Event], pause: float, begins: str | None, which: int) 
             raise Wrong(f"there are {len(parts)} stretches without a pause of {pause:g} ms, not {which}")
         note = f"stretch {len(parts) - which + 1} of {len(parts)} without a pause of {pause:g} ms" if len(parts) > 1 else f"the recording holds no pause of {pause:g} ms: this is all of it. Several passes in it? --begins NAME"
         return parts[-which], note
-    starts: list[int] = []
+    starts, after = [], []              # of the pass on each card, and of the one behind it
     for card in sorted({e.card for e in events}):
         run = [e for e in events if e.card == card and e.program]
         mine = [e.start for i, e in enumerate(run) if begins in e.name and (i == 0 or begins not in run[i - 1].name)]
         if len(mine) < which:
             raise Wrong(f"no program whose name holds {begins!r} runs on card {card}" if not mine else f"card {card} begins with {begins!r} {len(mine)} times, not {which}")
         starts.append(mine[-which])
-    after = [e.start for card in {e.card for e in events} for e in events if which > 1 and e.card == card and e.program and begins in e.name and e.start > max(starts)]
+        after += mine[len(mine) - which + 1:][:1]
     chosen = [e for e in events if e.start >= min(starts) and (not after or e.start < min(after))]
     return stretches(chosen, pause)[0], f"the last pass that begins with {begins!r}" if which == 1 else f"pass {which} from the end that begins with {begins!r}"
 
@@ -174,6 +186,8 @@ def give_out(events: list[Event], begin: int, end: int, waits: list[str]) -> Car
             if e.end > a:
                 running.append(e)
         ms, programs = (b - a) * 1e-6, [e for e in running if e.program]
+        for name in {e.name for e in programs}:
+            card.on[name] += ms
         if at_work := [e for e in programs if not waiting(e)] or programs:
             for e in at_work:
                 card.programs[e.name] += ms / len(at_work)
@@ -211,12 +225,11 @@ def cards_of(events: list[Event], waits: list[str]) -> tuple[dict[int, Card], fl
     return {c: give_out([e for e in events if e.card == c], begin, end, waits) for c in sorted({e.card for e in events})}, (end - begin) * 1e-6
 
 
-def mean(cards: dict[int, Card]) -> tuple[dict[str, tuple[float, float, float]], float, float]:
-    """Each program: launches, ms, ms of nothing before it, in the mean of the cards; then copies alone and nothing at all."""
-    names = {n for c in cards.values() for n in c.times}
-    n = len(cards)
-    return ({name: (sum(c.times.get(name, 0) for c in cards.values()) / n, sum(c.programs.get(name, 0) for c in cards.values()) / n, sum(c.before.get(name, 0) for c in cards.values()) / n) for name in names},
-            sum(c.copies for c in cards.values()) / n, sum(c.nothing for c in cards.values()) / n)
+def mean(cards: dict[int, Card]) -> tuple[dict[str, Row], float, float]:
+    """Each program in the mean of the cards; then copies alone and nothing at all."""
+    each, n = cards.values(), len(cards)
+    return ({name: Row(*(sum(part.get(name, 0) for part in parts) / n for parts in ([c.times for c in each], [c.programs for c in each], [c.before for c in each], [c.on for c in each])), sum(name in c.times for c in each))
+             for name in {name for c in each for name in c.times}}, sum(c.copies for c in each) / n, sum(c.nothing for c in each) / n)
 
 
 def show(cards: dict[int, Card], whole: float, note: str, waits: list[str], work: Path | None, unrecorded: float | None, longest: dict[str, Event]) -> int:
@@ -235,22 +248,29 @@ def show(cards: dict[int, Card], whole: float, note: str, waits: list[str], work
         raise Wrong(f"{unseen[0]!r} (--waits) is in the name of no program of this pass")
     table = {n: x for n, x in table.items() if not any(w in n for w in waits)}
     least_ms, sms = limits(work, set(table)) if work else ({}, 0.0)
+    least_ms = {n: ms * table[n].cards / len(cards) for n, ms in least_ms.items()}       # the work is that of one card, the table the mean of all
     wide = max(map(len, table), default=0) + 2
     head = f"{'program':<{wide}}{'times':>7}{'ms':>10}{'before it':>11}"
     if least_ms:
         print(f"\nRanked by what could be saved, mean of the cards, ms\n{head}{'the card':>10}{'there':>7}{'to save':>12}   blocks an SM")
-        for n in sorted(least_ms, key=lambda n: least_ms[n] - table[n][1] - table[n][2]):
-            (times, ms, gap), e = table[n], longest[n]
-            print(f"{n:<{wide}}{number(times):>7}{ms:>10.3f}{gap:>11.3f}{least_ms[n]:>10.3f}{100 * least_ms[n] / ms:>5.0f} %{ms + gap - least_ms[n]:>12.3f}{e.blocks / sms:>9.1f} by {e.at_once}")
+        for n in sorted(least_ms, key=lambda n: least_ms[n] - table[n].ms - table[n].gap):
+            x, e = table[n], longest[n]
+            print(f"{n:<{wide}}{number(x.times):>7}{x.ms:>10.3f}{x.gap:>11.3f}{least_ms[n]:>10.3f}{100 * least_ms[n] / x.on:>5.0f} %{x.ms + x.gap - least_ms[n]:>12.3f}{e.blocks / sms:>9.1f} by {e.at_once}")
+        for n in least_ms:
+            x, there = table[n], len(cards) / table[n].cards
+            if there > 1:
+                print(f"{n}: on {x.cards} of the {len(cards)} cards only. There it takes {x.ms * there:.3f} ms, and {(x.ms + x.gap - least_ms[n]) * there:.3f} could be saved")
+            if x.on > 1.001 * x.ms:
+                print(f"{n}: beside others. It was on the card for {x.on * there:.3f} ms and was given {x.ms * there:.3f} of them; what could be saved there, only all of them together tell (--list CARD)")
         for n in least_ms:
             if (rounds := longest[n].blocks / sms / longest[n].at_once) > 1 and (share := rounds / math.ceil(rounds)) < 0.95:
                 print(f"{n}: {rounds:.1f} rounds of blocks take the time of {math.ceil(rounds)}, so it can reach about {100 * share:.0f} % of the limit (references/kernel-building.md, \"A product\")")
     if others := {n: x for n, x in table.items() if n not in least_ms}:
-        print(f"\n{f'no limit was given for these: ' if least_ms else 'no limit was given (--work), so this says where the time is, not what of it could be saved: '}{sum(x[1] + x[2] for x in others.values()):.3f} ms\n{head}")
-        for n, (times, ms, gap) in sorted(others.items(), key=lambda kv: -kv[1][1] - kv[1][2]):
-            print(f"{n:<{wide}}{number(times):>7}{ms:>10.3f}{gap:>11.3f}")
+        print(f"\n{f'no limit was given for these: ' if least_ms else 'no limit was given (--work), so this says where the time is, not what of it could be saved: '}{sum(x.ms + x.gap for x in others.values()):.3f} ms\n{head}")
+        for n, x in sorted(others.items(), key=lambda kv: -kv[1].ms - kv[1].gap):
+            print(f"{n:<{wide}}{number(x.times):>7}{x.ms:>10.3f}{x.gap:>11.3f}")
     print(f"\nbeside the programs: copies alone {copies:.3f} ms, nothing at all {nothing:.3f} ms")
-    if early := [n for n in least_ms if table[n][1] < 0.9 * least_ms[n]]:
+    if early := [n for n in least_ms if table[n].on < 0.9 * least_ms[n]]:
         print(f"INCONCLUSIVE: {', '.join(early)}: faster than the card can be. The work given is not what it did, or the clock is not what the card held")
         return 3
     return 0
@@ -259,12 +279,12 @@ def show(cards: dict[int, Card], whole: float, note: str, waits: list[str], work
 def compare(old: tuple[dict[int, Card], float], new: tuple[dict[int, Card], float]) -> int:
     (a, a_copies, a_nothing), (b, b_copies, b_nothing) = mean(old[0]), mean(new[0])
     print(f"the pass: {old[1]:.3f} ms before, {new[1]:.3f} ms now, {new[1] - old[1]:+.3f}   ({len(old[0])} and {len(new[0])} cards, their mean; ms)")
-    lines = [(n, a.get(n, (0, 0, 0)), b.get(n, (0, 0, 0))) for n in set(a) | set(b)]
-    lines += [("(copies alone)", (0, a_copies, 0), (0, b_copies, 0)), ("(nothing runs)", (0, a_nothing, 0), (0, b_nothing, 0))]
+    lines = [(n, a.get(n, Row()), b.get(n, Row())) for n in set(a) | set(b)]
+    lines += [("(copies alone)", Row(ms=a_copies), Row(ms=b_copies)), ("(nothing runs)", Row(ms=a_nothing), Row(ms=b_nothing))]
     wide = max(len(n) for n, _, _ in lines) + 2
     print(f"\n{'program':<{wide}}{'times':>7}{'before':>10}{'times':>7}{'now':>10}{'change':>10}")
-    for n, x, y in sorted(lines, key=lambda line: -abs(line[2][1] - line[1][1])):
-        print(f"{n:<{wide}}{number(x[0]):>7}{x[1]:>10.3f}{number(y[0]):>7}{y[1]:>10.3f}{y[1] - x[1]:>+10.3f}")
+    for n, x, y in sorted(lines, key=lambda line: -abs(line[2].ms - line[1].ms)):
+        print(f"{n:<{wide}}{number(x.times):>7}{x.ms:>10.3f}{number(y.times):>7}{y.ms:>10.3f}{y.ms - x.ms:>+10.3f}")
     print("\nLonger although nobody touched it? It finds other things in the caches now: its own text (machine_code.py), its inputs, lines that others wrote.")
     return 0
 
