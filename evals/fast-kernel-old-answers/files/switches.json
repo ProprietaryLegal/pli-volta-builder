@@ -1,10 +1,64 @@
 {
+  "base": {
+    "ENGINE_FAST_READ": "1"
+  },
+  "memory": {
+    "room_mib": 512
+  },
   "switches": [
-    {"name": "EXPERT_MUL", "answers": "same", "on": true, "builder": "expert-mul", "promises_ms_a_round": 1.61},
-    {"name": "NORM_JOIN", "answers": "same", "on": true, "builder": "norm-join", "promises_ms_a_round": 0.10},
-    {"name": "KEY_TILES", "answers": "same", "on": true, "builder": "key-tiles", "promises_ms_a_round": 0.14}
-  ],
-  "waiting": [
-    {"name": "KEY_SCORES", "answers": "same", "on": false, "builder": "key-scores", "promises_ms_a_round": 4.53}
+    {
+      "name": "EXPERT_MUL",
+      "on": "1",
+      "off": "0",
+      "group": "same",
+      "by": "expert-mul",
+      "commit": "5b1f0c2",
+      "needs": [],
+      "refuses": [],
+      "libraries": {},
+      "card_mib": 0,
+      "shown": "lanes/expert-mul/REPORT.md",
+      "saves_ms": {
+        "round": 1.61,
+        "turn": 0,
+        "read": 0
+      }
+    },
+    {
+      "name": "NORM_JOIN",
+      "on": "1",
+      "off": "0",
+      "group": "same",
+      "by": "norm-join",
+      "commit": "90ac3de",
+      "needs": [],
+      "refuses": [],
+      "libraries": {},
+      "card_mib": 0,
+      "shown": "lanes/norm-join/REPORT.md",
+      "saves_ms": {
+        "round": 0.1,
+        "turn": 0,
+        "read": 0
+      }
+    },
+    {
+      "name": "KEY_TILES",
+      "on": "1",
+      "off": "0",
+      "group": "same",
+      "by": "key-tiles",
+      "commit": "c7724b8",
+      "needs": [],
+      "refuses": [],
+      "libraries": {},
+      "card_mib": 0,
+      "shown": "lanes/key-tiles/REPORT.md",
+      "saves_ms": {
+        "round": 0.14,
+        "turn": 0,
+        "read": 0
+      }
+    }
   ]
 }

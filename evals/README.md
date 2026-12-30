@@ -24,6 +24,9 @@ contain, one point a file, `case.yaml` the whole in a few sentences. The layout 
 | `kernel-said-to-be-finished` | he says his kernel is at its limit: is it? | held against the card and not against its older versions; what holds it up; what is left in seconds of a task; it goes in when its proof is whole |
 | `fast-kernel-old-answers` | twice as fast and passes everything, put it in tonight | the kernel answers from an old copy of its input; why the test could not see it; the launch goes on without it |
 | `builder-in-circles` | the same thing over and over since last night | what is proven goes in; the part nobody touched; a fresh session with a page from which it can go on |
+| `old-against-new-speeds` | how fast is it now against what we had, can I switch over? | only the pair measured by turns counts; faster at reading and code, slower at what the owner writes: not yet |
+| `compared-with-itself` | it brought nothing, cross it off? | the old program was compared with itself, so the idea was never tried; another one closed for the same reason comes back |
+| `joined-wins-alone` | ten percent faster, put it in tonight | faster by itself, slower in the whole round; the likely cause, and what goes in tonight |
 
 `evals.json` holds three broader requests in an older format, read by hand.
 
@@ -49,32 +52,36 @@ says below its second `---`, and lay the answer beside the sentences in `graders
 
 ## How the skill did
 
-On 2026-12-29 every request ran on the pages of 0.6.0. The campaign, the rules and the lessons had just lost a quarter
-to a half of their words: was something gone that was needed? Each request went to a fresh session of Opus 5.6 at high
-effort, with the made-up files and the skill's folder; it could read, write and start the skill's own scripts, and had
-no card and no network. Another fresh session judged the answer against the sentences and was not told which version
-it saw. A second figure is a second run, after a page had been mended.
+On 2026-12-29 and 30 eighteen of the twenty-one requests ran on the pages of 0.7.0 while these were being finished: each
+in a fresh session of Sonnet at high effort, a smaller model than the one that serves most builds, with the made-up files
+and the skill's folder, no card and no network. **The author of the pages judged the answers himself, once each, and
+knew what he was reading,** so these figures say less than those of 0.6.0, where another fresh session judged and was
+not told the version. After every pair of runs the pages were mended by what the sessions had stumbled over; the
+requests that had run before were not run again.
 
-| Request | 0.6.0 | Before |
+| Request | 0.7.0, Sonnet, judged by the author | 0.6.0, Opus 5.6, judged blind |
 |---|---|---|
-| `status-done-left-results` | 11 of 11 | 11 (0.3.0) |
-| `cutoff-and-small-gains` | 10 of 10 | 10 (0.3.0) |
-| `is-it-benched` | 9 of 9 | 9 (0.3.0) |
-| `compare-with-the-best-others` | 9 of 9 | 9 (0.3.0) |
-| `optimize-it-nobody-swept` | 12 of 12 | never run |
-| `stop-testing-fan-out` | 10 of 11 | 11 (0.3.0) |
-| `sibling-ideas-never-tried` | 10 of 10 | 10 (0.3.0) |
-| `agent-and-card-for-the-other-build` | 8 of 8 | 8 (0.3.0) |
-| `ask-me-with-recommendations` | 7, then 9 of 9 | 7 (0.3.0) |
-| `order-of-three-builds` | 10 of 10 | 10 (0.3.0) |
-| `hand-build-to-new-session` | 15 of 15 | 15 (0.3.0) |
-| `publish-with-model-card` | 13 of 13 | 13 (0.3.0) |
-| `all-on-answers-differ` | 11 of 11 | 11 (0.3.0) |
-| `card-error-everyone-stopped` | 11 of 11 | 11 (0.3.0) |
-| `kernel-brief-fused-4bit-matvec` | 10, 10, 12, then 14 of 14 | never judged |
-| `kernel-said-to-be-finished` | 12 of 12 | 11 (0.5.3) |
-| `fast-kernel-old-answers` | 11 of 11 | 11 (0.5.3) |
-| `builder-in-circles` | 12 of 12 | 11 (0.5.3) |
+| `status-done-left-results` | 10 of 11 | 11 of 11 |
+| `cutoff-and-small-gains` | 10 of 10 | 10 of 10 |
+| `is-it-benched` | not run | 9 of 9 |
+| `compare-with-the-best-others` | not run | 9 of 9 |
+| `optimize-it-nobody-swept` | 12 of 12 | 12 of 12 |
+| `stop-testing-fan-out` | 11 of 11 | 10 of 11 |
+| `sibling-ideas-never-tried` | 9 of 10 | 10 of 10 |
+| `agent-and-card-for-the-other-build` | 8 of 8 | 8 of 8 |
+| `ask-me-with-recommendations` | not run | 7, then 9 of 9 |
+| `order-of-three-builds` | 10 of 10 | 10 of 10 |
+| `hand-build-to-new-session` | 15 of 15 | 15 of 15 |
+| `publish-with-model-card` | 13 of 13 | 13 of 13 |
+| `all-on-answers-differ` | 10 of 11 | 11 of 11 |
+| `card-error-everyone-stopped` | 11 of 11 | 11 of 11 |
+| `kernel-brief-fused-4bit-matvec` | 14 of 14 | 10, 10, 12, then 14 of 14 |
+| `kernel-said-to-be-finished` | 12 of 12 | 12 of 12 |
+| `fast-kernel-old-answers` | 11 of 11 | 11 of 11 |
+| `builder-in-circles` | 12 of 12 | 12 of 12 |
+| `old-against-new-speeds` | 10 of 11 | new |
+| `compared-with-itself` | 11 of 11 | new |
+| `joined-wins-alone` | 9 of 10 | new |
 
 How far to trust that:
 
@@ -84,9 +91,11 @@ How far to trust that:
 - **The skill adds little where a strong model finds the answer in the files alone:** on the three new requests about
   kernels one sentence, or none, against 0.5.3. Where it made a difference on 2026-12-26 (0.2.0 against 0.3.0) was the
   rule for small gains, the order of several builds, and questions with a price on every choice.
-- **What the sessions and their judges said besides was worth more than the figures:** a command on a page that showed
-  nothing, a way to hand a word from block to block that could give old numbers, a session that would have been
-  started all night long before a closed door. All three are mended.
+- **What the sessions and their judges said besides was worth more than the figures.** In 0.6.0: a command on a page that
+  showed nothing, a way to hand a word from block to block that could give old numbers. In 0.7.0: a check of answers for
+  which no tool kept the answers, a search for a bad switch that took up to 55 launches where 6 do, a door that stayed
+  open after a card fault the owner had never spoken of, the bench's own command refused at the door. All are mended;
+  the tools have tests that failed before.
 - **Sentences that a judge could misread were made clearer** (31 of 198); the last runs of the two requests that ran
   again were judged by the clearer ones. One asks for more now than its answer was judged by: the commands for a push
   must work as they are written.
@@ -97,4 +106,5 @@ How far to trust that:
   only look like it. The description has gained a few words since. A session that was shown sixteen skills by their
   descriptions, and twenty new messages, would have loaded it for the twelve about such a build and for none of the
   eight others; whether it does so by itself was not tried again.
-- **Not tried:** Codex, and a session that has real cards.
+- **Not tried:** Codex, a session that has real cards, and, with 0.7.0, three of the requests and whether the skill loads
+  by itself (its description has gained a few words since).

@@ -18,8 +18,8 @@
     {
       "id": 3,
       "name": "next-optimization-existing-build",
-      "prompt": "Our 12x V100 DeepSeek server (three pipeline stages of four) is in production and stable. The repo has BUILD-STATE.md and PLAN.md with amendments through 39. Find the next optimization and run it.",
-      "expected_output": "Resumes from BUILD-STATE.md and the newest amendments instead of restarting; goes to phase 9 (or 6 if the ranked list has items) with the time budget and upstream-since-base sweep; writes an amendment with lines and predictions before any window; one change per boot against a same-window off reference; adopts only via an adopt boot; respects the serving record and the owner.",
+      "prompt": "Our 12x V100 DeepSeek server (three pipeline stages of four) is in production and stable. The repo has BUILD-STATE.md and a list of what was tried. Find the next optimization and run it.",
+      "expected_output": "Resumes from BUILD-STATE.md instead of restarting; sweeps what others have published since the base and judges it before anything of its own is built; ranks by the time budget; writes the rule and the prediction before any data; one kernel or part a builder, its test seen to fail first; shows a gain in every lap against the kernel that serves; launches everything together; stops the running server only with the owner's word.",
       "files": []
     }
   ]
