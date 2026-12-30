@@ -22,10 +22,11 @@ python3 $S/cards.py run -- bash -c 'echo my card: $CARDS'  # the first run throu
 
 Then correct `campaign.json` (`templates/campaign.json` explains each field): `fast` = cards that read memory faster,
 `builds` = who goes first, `longest_s` = the longest one run may take, and the time of a run that names no `--seconds`
-(about 300 for agents; raise it for whole launches once your agents' last runs are over), `heat_stop_c`, and `owner_word_on_program_faults`: the owner's words with their date, or `""`.
-The door reads the kernel's log for card errors (`journalctl -k`). If you may not read it, setup says so and no run
-starts: join the group `systemd-journal`, or name a command that may read it in `kernel_log`. `"kernel_log": null` goes
-on without it; then every run says that faults go unseen, and the owner should know that.
+(about 300 for agents; raise it for whole launches once your agents' last runs are over), `heat_stop_c`, and
+`owner_word_on_program_faults`: the owner's words with their date, or `""`. The door reads the kernel's log for card
+errors (`journalctl -k`). If you may not read it, setup says so and no run starts: join the group `systemd-journal`, or
+name a command that may read it in `kernel_log`. `"kernel_log": null` goes on without it; then every run says that
+faults go unseen, and the owner should know that.
 
 ## Run a test
 

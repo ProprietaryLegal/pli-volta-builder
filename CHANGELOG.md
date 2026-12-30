@@ -7,8 +7,8 @@ installed.
 
 **What an engine of our own taught.** In December some eighty agents wrote one for V100s, with this skill at hand. We went
 through what they had used of it, what they had built again by hand, and what nobody had ever opened. What was built again
-by hand is a tool now, what nobody used is gone, and what the work taught stands in the pages. The whole is shorter by a
-seventh.
+by hand is a tool now, what nobody used is gone, and what the work taught stands in the pages. The whole is shorter by an
+eighth.
 
 **New**
 

@@ -53,11 +53,11 @@ says below its second `---`, and lay the answer beside the sentences in `graders
 ## How the skill did
 
 On 2026-12-29 and 30 eighteen of the twenty-one requests ran on the pages of 0.7.0 while these were being finished: each
-in a fresh session of Sonnet at high effort, a smaller model than the one that serves most builds, with the made-up files
-and the skill's folder, no card and no network. **The author of the pages judged the answers himself, once each, and
-knew what he was reading,** so these figures say less than those of 0.6.0, where another fresh session judged and was
-not told the version. After every pair of runs the pages were mended by what the sessions had stumbled over; the
-requests that had run before were not run again.
+in a fresh session of Claude Sonnet, a smaller model than the Opus of the runs before, with the made-up files and the
+skill's folder, no card and no network. **Whoever wrote the pages also judged the answers, once each, and knew which
+pages they came from,** so these figures say less than those of 0.6.0, where another fresh session judged and was not
+told the version. After every pair of runs the pages were mended by what the sessions had stumbled over; requests that
+had run already were not run again.
 
 | Request | 0.7.0, Sonnet, judged by the author | 0.6.0, Opus 5.6, judged blind |
 |---|---|---|
