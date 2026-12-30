@@ -63,15 +63,15 @@ documentation, December 2026.) Start no `tmux` inside a run: the door ends every
 |---|---|---|
 | exit 124 | its time was over; the door froze it, let the cards finish, ended it | shorter work, or find the wait that never ends. Never just a longer limit |
 | exit 125 | a card reached `heat_stop_c`, or its health changed | tell the owner; look at the cooling before anything else runs there |
-| exit 9, "new Xid line" | a kernel of this program made a card error. The program is shut out until its fault is found | find it on the processors (exact-size buffers), then `cards.py back program NAME` |
-| "the door is closed" | an error line, and the owner has not said that work may go on after a program's own fault | **stop nothing, start nothing; tell the owner** what ran, the code, the cards, their health now, and what you recommend. After the owner's word: `cards.py open "the owner's words"`, then `cards.py back card N` for each card still out; the program itself stays out. Never delete the file `CLOSED` by hand |
+| exit 9, "new Xid line" | a kernel of this program made a card error. The program is shut out until its fault is found | find it on the processors (exact-size buffers), then `cards.py back program NAME`, as the door printed it |
+| "the door is closed" | an error line that no standing word of the owner covers | **stop nothing, start nothing on the cards** (processor work goes on); **tell the owner** what ran, the code, the cards, their health now, and what you recommend. After the owner's word: `cards.py open "the owner's words"`, then `cards.py back card N` for each card still out; the program itself stays out until its fault is found. Never delete the file `CLOSED` by hand |
 | "left 1 process(es) on the cards, ended now" | something your program had started stayed on a card | nothing: the door ended it. Let your test end its own children |
-| a card is "out" | another code than 13, 31, 43; new memory errors, retired pages, a narrower link; or a process that your run did not start stayed on it | a person looks at the card. `cards.py back card N` after that; if the card has changed for good and the owner accepts it, `cards.py healthy --take` first |
+| a card is "out" | an error line on it that no standing word covers, or a process stayed on it that your run did not start | a person looks at the card. `cards.py back card N` after that; if the card has changed for good and the owner accepts it, `cards.py healthy --take` first |
 
 Codes 13 (illegal address or instruction), 31 (memory page fault) and 43 (a kernel was stopped) come from programs; 48,
 63, 64, 74, 79, 92, 94, 95 and others can be the card, its memory or its link. An owner may give a standing word for the
 first kind, on condition that every card is as healthy as on the first day (`cards.py healthy` compares). Write it into
-the settings as the owner said it.
+the settings as the owner said it. After any other code, or with a card that is ill, the door closes all the same.
 
 **Most card errors of one campaign were made on purpose:** a broken form of a kernel with a wrong address or stride,
 to see whether its test finds it. On a card only values are wrong on purpose; the rest is tried on the processors

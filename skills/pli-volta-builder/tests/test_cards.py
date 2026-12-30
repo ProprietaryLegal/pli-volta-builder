@@ -264,9 +264,25 @@ class Door(unittest.TestCase):
         self.assertEqual(self.do("back", "program", "main-a-program.py").returncode, 0)
         self.assertEqual(self.do(*self.words("mended", 0.1, cards="1")).returncode, 0)
 
+    def test_what_the_owners_word_does_not_cover_closes_the_door(self):
+        """The word is about a program's own fault on healthy cards. Another code, or a card that is ill behind it, is not that."""
+        self.change(owner_word_on_program_faults="2030-01-01: go on after our own tests' faults")
+        for name, how, ill in (("bad", "xid48", ""), ("ours", "xid43", "retired-1")):
+            with self.subTest(name):
+                if ill:
+                    (self.f / ill).write_text("2")
+                r = self.do(*self.words(name, 0.2, how, cards="0", who=name))
+                self.assertEqual(r.returncode, 9)
+                self.assertIn("the door is closed", r.stdout)
+                self.assertEqual(self.do(*self.words(f"behind-{name}", 0.1, cards="4", who="b")).returncode, 9)
+                self.assertNotIn(f"behind-{name}", self.story())
+                self.do("open", "looked at it, go on")
+                self.do("back", "card", "0")
+
     def test_a_card_that_is_ill_leaves_the_line_even_with_the_owners_word(self):
         self.change(owner_word_on_program_faults="2030-01-01: go on")
         self.do(*self.words("bad", 0.2, "xid48", cards="0"))
+        self.do("open", "the others may go on")
         self.assertIn("OUT", self.do("status").stdout.splitlines()[1])
         (self.f / "retired-1").write_text("2")
         self.do(*self.words("where", 0.1, who="b"))

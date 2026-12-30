@@ -37,10 +37,11 @@ what it had sent into the background. Anything else on a card is left alone, and
 The run is watched by a process of its own: if your terminal is closed or your shell is gone, the test goes on to its end or its limit.
 `kill` (SIGTERM) and Ctrl-C are the word to stop. An agent's tool sends the same SIGTERM when its own time is over: give it more than --seconds.
 
-FAULTS. The kernel's log is compared before and after. A new Xid line on its cards shuts this PROGRAM out until its fault is found.
-Without the owner's standing word in the settings it also closes the whole door: nothing new starts, what runs may end (the crash
-rule). With that word, tests go on after codes 13, 31 and 43 (a program's own mistake) while every card is as healthy as at setup;
-any other code, or a card with new memory errors, retired pages or a narrower link, takes the cards out until a person has looked.
+FAULTS. The kernel's log is compared before and after. A new Xid line on its cards shuts this PROGRAM out until its fault is found,
+takes its cards out, and closes the whole door: nothing new starts, what runs may end (the crash rule), until the owner has said go on
+(`open`) and each card was looked at (`back card`). Only with the owner's standing word in the settings do the others go on, and only after
+codes 13, 31 and 43 (a program's own mistake) while every card is as healthy as at setup: no new memory errors, no page retired, no
+narrower link. NAME is the program as the door printed it: BUILD-WHO-PROGRAM.
 
 EXIT: the program's own; 9 refused or a new Xid line; 75 not now (--no-wait); 124 its time was over; 125 heat or health; 2 usage.
 """
@@ -562,13 +563,12 @@ def fault(c: Campaign, r: Run, cards: tuple[int, ...], new: list[Xid]) -> str:
         if set(codes) <= PROGRAM_CODES and not sick and c.cards.owner_word_on_program_faults:
             verdict = f"{words}: the program's own fault, every card healthy; work goes on by the owner's word ({c.cards.owner_word_on_program_faults})"
         else:
+            words += f"; {'; '.join(sick)}" if sick else ""
             for i in cards:
-                take_out(c, i, words + (f"; {'; '.join(sick)}" if sick else ""))
-            if not c.cards.owner_word_on_program_faults or sick or not set(codes) <= PROGRAM_CODES:
-                verdict = f"{words}{'; ' + '; '.join(sick) if sick else ''}: its cards are out"
-                if not c.cards.owner_word_on_program_faults:
-                    write_whole(c.state / "CLOSED", f"{utc()} {verdict}\n")
-                    verdict += " and the door is closed (the crash rule: start nothing, tell the owner, wait for the owner's word)"
+                take_out(c, i, words)
+            verdict = f"{words}: its cards are out"
+            write_whole(c.state / "CLOSED", f"{utc()} {verdict}\n")
+            verdict += " and the door is closed (the crash rule: start nothing, tell the owner, wait for the owner's word)"
         ledger(c, "FAULT", ",".join(map(str, cards)), r.me, verdict)
         return f"{verdict}\nThis program ({r.program}) is out until its fault is found; then `cards.py back program {name}`. Your other programs may go on where the door is open."
     finally:
