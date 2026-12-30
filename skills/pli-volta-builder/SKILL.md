@@ -102,9 +102,9 @@ Read a phase's page before doing it, and only that one.
    clone when the owner says so, wins and failures upstream, the list of what is left with its sizes; server down, all
    cards to the next build.
 
-**What goes in:** a change that is exact and shown faster in the whole pass (in every lap by more than the old form's own
-spread) goes in **however small**; there is no percentage cutoff. Not shown, worse answers, or card memory the owner has not given:
-it stays out, with that reason.
+**What goes in:** a change that is exact and shown faster in the whole pass (in every lap by more than the old form's
+own spread) goes in **however small**; there is no percentage cutoff. Not shown, worse answers, or card memory the owner
+has not given: it stays out, with that reason.
 
 **A kernel is a job of hours,** held against what the card allows and not against yesterday's kernel;
 `lanes.py start --hours` gives it a fresh session every round.

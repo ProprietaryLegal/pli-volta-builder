@@ -5,7 +5,7 @@ command that settles it is an answer, a blank is not. **The other lines stay as 
 400 words, for it is read again in every round. This paragraph goes.>
 
 You write one CUDA kernel for Tesla V100 (sm_70). Read `references/kernel-building.md` of the skill whole and
-`references/volta-facts.md` up to "Many cards", then this page; no manuals.
+`references/volta-facts.md` up to "Many cards" (that part too if the work crosses cards), then this page; no manuals.
 
 ## What others have (a blank here, and there is no kernel to write)
 
@@ -34,8 +34,8 @@ You write one CUDA kernel for Tesla V100 (sm_70). Read `references/kernel-buildi
 
 ## The gap (measured; how to close it is yours)
 
-- The card allows <us>, the longer of <bytes> / <868 GB/s, or what your card's probe measured> and <multiply-adds> /
-  (512 x 80 x <clock held>).
+- The card allows <us>, the longest of <bytes> / <868 GB/s, or what your card's probe measured>, <multiply-adds> /
+  (512 x 80 x <clock held>), and where cards exchange, <bytes> / <GB/s of the link, measured>.
 - Reachable: <us, and the stripped version that showed it; or UNKNOWN>. Today: <us at each shape, MEASURED how>, that is
   <..> % of what the card allows.
 - What holds it up: <e.g. the decoder waits for its loads>, shown by <a part left out or held up: the figures>.

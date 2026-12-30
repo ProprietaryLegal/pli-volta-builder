@@ -98,9 +98,9 @@ A launch that does not go through `cards.py run` (its driver starts the server i
 `cards.py quiet on --nobody --why "launch 2"` lets nothing in and comes back when every card is free; `quiet off` behind
 it, however the launch ends.
 
-Then `server_checks.py --url ... --keep answers/moves.json`: does it behave, and what does it answer. `identity_judge.py` lays
-the answers of two launches side by side; `closeness_judge.py` wants log-probabilities with them, by a script for your
-engine.
+Then `server_checks.py --url ... --keep answers/moves.json`: does it behave, and what does it answer.
+`identity_judge.py` lays the answers of two launches side by side; `closeness_judge.py` wants log-probabilities with
+them, by a script for your engine.
 
 Card memory while you fill every chat, the largest value a card being the one that counts:
 `nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits -lms 500 > memory.csv`.

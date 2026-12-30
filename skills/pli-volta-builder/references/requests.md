@@ -11,8 +11,8 @@ words. The test of an answer: could the owner, who may not be an engineer, read 
    answers in the first sentences, in their order.
 3. **Every part gets its part.** Our owner asked what was done, what was left and how the speeds compared, got a
    sentence, a chart in percent and a question back, and had to ask again within the hour.
-4. **Read before you answer:** `lanes.py list`, `cards.py status`, the ledger, the list of switches, the ideas, the results;
-   not your memory of an hour ago. If only copies are at hand, say of what hour they are.
+4. **Read before you answer:** `lanes.py list`, `cards.py status`, the ledger, the list of switches, the ideas, the
+   results; not your memory of an hour ago. If only copies are at hand, say of what hour they are.
 5. **As short as the question: aim at 200 words, tables included; 300 is the end.** Drafts come out half as long again,
    so cut once. Longer only for a list that was asked for row by row, or a set of questions. What was not asked for
    goes into the state page. A table has four rows at most, those that decide.
@@ -43,8 +43,8 @@ A status answer has this form (the figures are made up):
 >
 > Same four cards at 185 W, by turns, twice, at 14:20. Nothing serves at the moment; the next launch is at five.
 
-As long as nothing has run whole, the sum of what the parts promise stands in the table's place, in seconds of a usual task
-("expect less"). What was closed is named too, with its number.
+As long as nothing has run whole, the sum of what the parts promise stands in the table's place, in seconds of a usual
+task ("expect less"). What was closed is named too, with its number.
 
 ## Where things stand
 
