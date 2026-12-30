@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -73,6 +74,17 @@ class Bench(unittest.TestCase):
     def run_it(self, server: Stub, *more: str) -> subprocess.CompletedProcess[str]:
         self.addCleanup(server.stop)
         return subprocess.run([sys.executable, BENCH, "run", "--url", server.url, "--out", str(self.out / "b"), *SHORT, *more], capture_output=True, text=True, timeout=120)
+
+    def test_a_server_that_does_not_answer_is_no_failed_figure(self) -> None:
+        """Nothing listens there: it is still loading, or it ended. A free port of this machine, as the system gives it."""
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            url = f"http://127.0.0.1:{s.getsockname()[1]}"
+        for more in ([], ["--model", "m"]):                 # with a name for the model the first question comes later
+            r = subprocess.run([sys.executable, BENCH, "run", "--url", url, "--out", str(self.out / "b"), *SHORT, *more], capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+            self.assertRegex(r.stdout, rf"INCONCLUSIVE: no server answers at {url}")
+            self.assertNotIn("Traceback", r.stderr)
 
     def results(self) -> dict[str, float]:
         return json.loads((self.out / "b/results.json").read_text())

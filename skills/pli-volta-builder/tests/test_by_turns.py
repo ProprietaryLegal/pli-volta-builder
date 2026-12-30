@@ -67,6 +67,14 @@ class ByTurns(unittest.TestCase):
         text = self.turns(0, rate(90, 103, 106, 104), rate(80, 99, 101, 100), "--more-is-better", figures=r"wrote ([\d.]+) tokens/s")
         self.assertIn("SHOWN SLOWER", self.verdict(text, "figure"))
 
+    def test_a_least_time_is_no_limit_for_tokens_a_second(self) -> None:
+        """A card that allows 200 tokens a second and gives 111 is at 55 %, not faster than it can be; the floor is a least time, so the two do not go together."""
+        said = self.says(2, "judge", "--more-is-better", "--old", "100,101,102", "--new", "110,111,112", "--floor", "200")
+        self.assertIn("--floor is a least time", said)
+        self.assertNotIn("SHOWN", said)
+        self.assertIn("--floor is a least time", self.says(2, "run", "--old", "echo wrote 100", "--new", "echo wrote  110", "--figures", r"wrote +(\d+)", "--more-is-better", "--floor", "figure=200"))
+        self.assertFalse(list(self.home.glob("by-turns-*")), "nothing was run")
+
     def test_what_breaks_off_is_no_figure(self) -> None:
         text = self.turns(1, ["round a 2 ms", "round a 1.0 ms", "round a 1.1 ms", "round a 1.2 ms"], ["round a 2 ms", "round a 0.8 ms", "break", "round a 0.7 ms"])
         self.assertIn("BROKEN OFF: lap 2, new", text)

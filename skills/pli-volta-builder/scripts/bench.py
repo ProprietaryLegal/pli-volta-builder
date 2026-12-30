@@ -25,7 +25,7 @@ the file that --quiet-file names. If the file goes away the bench stops. Without
 Only numbers and short digests of the answers are kept, no text. All prompts are public text (the sources of Python's library).
 results.json has the figures by name (read_128000_read_per_s) and what a page must say beside them: bench_date, bench_words, turn_context,
 chat_context, answer_tokens, passes.
-Exit: 0 measured, 1 some figures failed and are missing, 2 usage, 3 there is not one figure, 75 the machine is not quiet.
+Exit: 0 measured, 1 some figures failed and are missing, 2 usage, 3 there is not one figure or no server answers, 75 the machine is not quiet.
 """
 from __future__ import annotations
 
@@ -289,7 +289,11 @@ def main(argv: list[str]) -> int:
     a = p.parse_args(argv[1:])
     if unknown := set(a.kinds) - set(ASK):
         p.error(f"kinds are {', '.join(ASK)}; not {min(unknown)}")
-    return Bench(a).run()
+    try:
+        return Bench(a).run()
+    except (ConnectionError, ServerError) as e:         # before the first figure; what goes wrong at one of them is told with it
+        print(f"INCONCLUSIVE: no server answers at {a.url} ({e}). Is it still loading?")
+        return 3
 
 
 if __name__ == "__main__":

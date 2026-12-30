@@ -71,6 +71,16 @@ class Places(unittest.TestCase):
         self.assertRegex(said, r"(?m)^WRONG +card\.md: \"8,731\" still stands there$")
         self.assertRegex(said, r"(?m)^ok +README\.md")
 
+    def test_a_figure_inside_a_longer_one_is_another_figure(self) -> None:
+        (self.home / "card.md").write_text("It reads 19,189 tokens a second, a turn takes 9,189.5 ms, and the old card gave 18,731.\n")
+        said = self.do("card.md | must hold | {{read_128000_read_per_s:,.0f}}", "card.md | must not hold | 8,731", want=1)
+        self.assertRegex(said, r'(?m)^WRONG +card\.md: "9,189" does not stand there$')
+        self.assertRegex(said, r'(?m)^ok +card\.md: "8,731" is gone$')
+        # beside a stop, a bracket, a cell of a table, a word that a tag parted from it
+        (self.home / "card.md").write_text("<html><body><p>Fast.</p><p>9,189</p><table><tr><td>4,200</td><td>9,189</td></tr></table>(9,189), then 9,189.</body></html>")
+        for before in ("4,200 9,189", "Fast. 9,189", "(9,189)", "9,189."):
+            self.do(f"card.md | must hold | {before}", want=0)
+
     def test_what_could_not_be_read_is_not_right(self) -> None:
         with self.server() as at:
             self.assertRegex(self.do(f"{at}/gone.html | must not hold | 8,731", want=3), r"(?m)^NOT READ +\S+gone\.html: .*404")

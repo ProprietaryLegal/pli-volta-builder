@@ -11,7 +11,8 @@
         README.md | must hold | reads {{read_128000_read_per_s:,.0f}} tokens a second
         https://huggingface.co/OWNER/NAME/raw/main/README.md | must hold | {{read_128000_read_per_s:,.0f}}
         * | must not hold | 8,731                     (* is every place of the list)
-      Ends of lines, bold type and the tags of a web page do not count. A figure in a picture nobody can check here: list it in a line that begins with #.
+      Ends of lines, bold type and the tags of a web page do not count, and 9,189 does not stand in 19,189. A figure in a picture nobody can check here:
+      list it in a line that begins with #.
   fill_page.py check FILE_OR_FOLDER ...
       Is a mark still open anywhere, on purpose or not? Run it before every push. Templates may have them and are left out. Where there is no page to look at, it says so and ends with 3.
   fill_page.py --self-test
@@ -74,9 +75,10 @@ def check(places: list[str]) -> tuple[int, str]:
 
 
 def plain(text: str) -> str:
-    """The words alone, as a reader sees them."""
+    """The words alone, as a reader sees them: what stands in another cell, paragraph or line is another word."""
     if re.search(r"<(html|body|!doctype)", text, re.IGNORECASE):
-        text = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"(?is)<(script|style)\b.*?</\1>", "", text)))
+        text = re.sub(r"(?i)</?(?:p|div|br|hr|pre|h[1-6]|[uod]l|li|d[td]|table|t[rdh]|section)\b[^>]*>", " ", re.sub(r"(?is)<(script|style)\b.*?</\1>", "", text))
+        text = html.unescape(re.sub(r"<[^>]+>", "", text))
     return " ".join(text.replace("*", "").replace("`", "").split())
 
 
@@ -86,6 +88,12 @@ def read(place: str) -> str:
     ask = urllib.request.Request(place, headers={"User-Agent": "fill_page", "Cache-Control": "no-cache"})
     with urllib.request.urlopen(ask, timeout=30) as r:
         return r.read().decode(errors="replace")
+
+
+def stands(words: str, page: str) -> bool:
+    """A figure counts whole: 9,189 stands neither in 19,189 nor in 9,189.5."""
+    before, after = r"(?<!\d)(?<!\d[.,])" * words[:1].isdigit(), r"(?![.,]?\d)" * words[-1:].isdigit()
+    return re.search(before + re.escape(words) + after, page) is not None
 
 
 def places(rows: str, known: dict[str, object]) -> tuple[int, str]:
@@ -113,7 +121,7 @@ def places(rows: str, known: dict[str, object]) -> tuple[int, str]:
     for where, must, words in asked:
         for p in (named if where == "*" else [where]):
             if p in pages:
-                right = (words in pages[p]) == must
+                right = stands(words, pages[p]) == must
                 said.append(f"{'ok      ' if right else 'WRONG   '} {p}: \"{words}\" {'stands there' if right and must else 'is gone' if right else 'does not stand there' if must else 'still stands there'}")
                 codes.add(0 if right else 1)
     return 1 if 1 in codes else max(codes), "\n".join(said)

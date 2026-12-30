@@ -11,7 +11,8 @@
         --more-is-better   tokens a second and the like; without it less is better (milliseconds)
         --same REGEX       what must be the same in every run, such as the sum over the answers: a chat that repeats itself is quick to guess
         --built OLD NEW    the two files or folders that make the difference. Do they hold the same bytes, nothing is run
-        --floor NAME=MS    the least the card allows for that figure (references/kernel-building.md, "What the card allows"); may come several times
+        --floor NAME=MS    the least time the card allows for that figure (references/kernel-building.md, "What the card allows"); may come several
+                           times, and not with --more-is-better
         --warm N           runs of each that are thrown away (default 1; 0 for a program that warms itself up)
         --out DIR          each run's words, laps.json, and at the end the file END (default: ./by-turns-TIME). Who waits, waits for END
   by_turns.py judge --old 353.1,352.8,353.4 --new 349.2,349.5,349.1 [--floor 214] [--more-is-better]
@@ -185,6 +186,8 @@ def main(argv: list[str]) -> int:
     r.add_argument("--out")
     j.add_argument("--floor", type=float)
     a = p.parse_args(argv)
+    if a.more_is_better and a.floor:
+        p.error("--floor is a least time; it does not go with --more-is-better")
     try:
         if a.mode == "judge":
             said, text = word(floats(a.old), floats(a.new), None if a.floor is None else floats(str(a.floor))[0], a.more_is_better)

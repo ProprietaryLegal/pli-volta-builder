@@ -205,6 +205,32 @@ class Lanes(unittest.TestCase):
         self.assertIn("slower.c", self.git("engine", "show", "--stat", "tried"), "its branch stays")
         self.assertIn("2 % slower in every lap", self.do("list", "--all"))
 
+    def test_what_git_ignores_is_not_thrown_away_unsaid(self) -> None:
+        """A built library or a recording: git status keeps silent about it, and the tree is taken away with it."""
+        (self.home / "engine/.gitignore").write_text("*.so\n")
+        self.git("engine", "add", ".gitignore")
+        self.git("engine", "commit", "-q", "-m", "ignore libraries")
+        self.brief("gate", "LEAVE lib.so")
+        self.do("start", "gate", "--takes-in", "owner/engine#12")
+        self.ended("gate")
+        self.assertRegex(self.do("close", "gate", want=9), r"lib\.so(.|\n)*--drop-ignored")
+        self.assertTrue((self.home / "worktrees/gate/lib.so").exists())
+        self.assertRegex(self.state("gate"), r"^gate +1 +ended ")
+        self.do("close", "gate", "--drop-ignored")
+        self.assertFalse((self.home / "worktrees/gate").exists())
+
+    def test_a_lane_that_tmux_would_not_begin_never_was(self) -> None:
+        """Another campaign on this machine has a lane of that name at work."""
+        self.brief("gate", "DIARY done")
+        subprocess.run([*self.tmux, "new-session", "-d", "-s", "lane-gate", "sleep 600"], check=True)
+        self.assertIn("tmux did not begin", self.do("start", "gate", "--takes-in", "owner/engine#12", want=9))
+        self.assertEqual(self.state("gate"), "", "nothing ran, so nothing died")
+        self.assertIn("gone wrong: 0", self.do("list"))
+        subprocess.run([*self.tmux, "kill-session", "-t", "lane-gate"], check=True)
+        self.do("start", "gate", "--takes-in", "owner/engine#12")
+        self.ended("gate")
+        self.assertRegex(self.state("gate"), r"^gate +1 +ended .+ done")
+
     def test_what_builds_nothing_gets_no_tree_and_a_missing_order_is_no_order(self) -> None:
         self.do("start", "reader", "--builds-nothing", want=9)
         self.brief("reader", "DIARY read")

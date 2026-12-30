@@ -15,9 +15,10 @@
   lanes.py list [--all]
       Every lane that is not closed: its run, how it stands, its last sign of life, the last line of its diary or, where it went wrong, its last
       words; and what is left of the week's allowance, as far as Codex has written it down. --all: the closed ones too
-  lanes.py close NAME [--lost WHY]
+  lanes.py close NAME [--lost WHY] [--drop-ignored]
       Takes the worktree of a lane that has ended away; its branch and its folder stay. Refused while something there is not committed, or not merged
-      into the engine; --lost WHY closes a lane whose work is not wanted
+      into the engine; --lost WHY closes a lane whose work is not wanted. Refused too while files lie there that git ignores (built libraries,
+      recordings): move what you want to keep; --drop-ignored lets the rest go
 
 A lane is a folder beside the settings: BRIEF.md (its order, written by you before the start), PROGRESS.md (its diary; templates/PROGRESS.md is its first
 form), run-1.out, run-2.out ... (all it said), run-1.end (how that run ended). One that builds has a worktree and a branch of its name.
@@ -176,6 +177,7 @@ def begin(x: Lane, order: str, command: tuple[str, ...], level: str) -> None:
     me = [sys.executable, str(Path(__file__).resolve()), "--campaign", str(x.c.file), "follow", x.name, "--", *words]
     r = subprocess.run([*x.settings.tmux, "new-session", "-d", "-s", f"lane-{x.name}", "-c", str(x.cwd), shlex.join(me)], capture_output=True, text=True)
     if r.returncode:
+        x.page("order.md").unlink()         # nothing ran, so there was no run
         raise Refused(f"tmux did not begin: {r.stderr.strip()}")
     until = time.monotonic() + 30
     while not x.page("began").exists():     # tmux says yes also when its command could not start
@@ -323,7 +325,7 @@ def allowance() -> str:
     return ""
 
 
-def close(x: Lane, lost: str) -> None:
+def close(x: Lane, lost: str, drop_ignored: bool) -> None:
     if x.works:
         raise Refused(f"{x.name} still works; `lanes.py say {x.name} ...` may tell it to end")
     if x.tree.exists():
@@ -331,6 +333,8 @@ def close(x: Lane, lost: str) -> None:
             raise Refused(f"not committed in {x.tree}:\n{loose}")
         if (ahead := int(git(x.settings.engine, "rev-list", "--count", f"HEAD..{x.name}"))) and not lost:
             raise Refused(f"its branch has {ahead} commit{'s' * (ahead > 1)} that the engine has not: merge them, or close it with --lost WHY")
+        if (ignored := git(x.tree, "status", "--porcelain", "--ignored")) and not drop_ignored:
+            raise Refused(f"git ignores these in {x.tree}, and they would go with it:\n{ignored}\nMove what you want to keep; --drop-ignored lets the rest go")
         git(x.settings.engine, "worktree", "remove", str(x.tree))
     write_whole(x.folder / "CLOSED", f"{utc()}{f', its work is not in the engine: {lost}' if lost else ''}\n")
     print(f"{x.name} is closed; its branch and {x.folder} stay")
@@ -359,6 +363,7 @@ def main(argv: list[str]) -> int:
     a = sub.add_parser("close")
     a.add_argument("name")
     a.add_argument("--lost", default="")
+    a.add_argument("--drop-ignored", action="store_true")
     sub.add_parser("follow").add_argument("name")
     cut = argv.index("--") if "--" in argv else len(argv)        # what comes after it is the agent's; argparse of some Pythons keeps the -- and of others not
     o = p.parse_args(argv[:cut])
@@ -375,7 +380,7 @@ def main(argv: list[str]) -> int:
         elif o.do == "say":
             say(lane(c, o.name), o.words)
         else:
-            close(lane(c, o.name), o.lost.strip())
+            close(lane(c, o.name), o.lost.strip(), o.drop_ignored)
         return 0
     except (Refused, SettingsError) as e:
         print(f"REFUSED: {e}")
