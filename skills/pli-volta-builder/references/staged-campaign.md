@@ -84,11 +84,12 @@ words has no verdict. Its diary, its report and every word it said lie in the sa
   program stood in this skill; the agent had not read it, and a round took 12.9 ms in place of 4.8 until somebody found
   out why (`lessons.md`).
 - **What several need is made first and once:** the captured inputs, the program that replays a layer or a pass, the
-  build script. Until it is there the others write and test on the processors.
+  build script. Until it is there the others write and test on the processors. With one builder at a time the test of a
+  kernel is made by you, or by an agent that ends before the kernel's begins.
 - **Tell it something:** `lanes.py say NAME "..."`. A running agent finds it as an `OWNER` line in its diary, where it
-  looks before each new step; one that has ended goes on in its thread. One that says
-  "done" and is not gets the missing points this way; one that has turned in circles begins afresh (`lanes.py start` again).
-  A finding that others need goes into the common orders the moment it is made.
+  looks before each new step; one that has ended goes on in its thread. One that says "done" and is not gets the missing
+  points this way; one that has turned in circles begins afresh (`lanes.py start` again). A finding that others need
+  goes into the common orders the moment it is made.
 - **See how all stand:** `lanes.py list`, every quarter of an hour. Do not read it off an old run's last line: three
   agents of ours were begun twice that way.
 - **Silent for twelve minutes means it hangs,** until you have seen the opposite. One of ours stood for three and a half
@@ -106,8 +107,8 @@ words has no verdict. Its diary, its report and every word it said lie in the sa
   work or another generation's card for everything but times. Whole-model runs come in blocks, for each holds every card.
 - **A long job runs in rounds:** `lanes.py start --hours 8` (`kernel-building.md`, "A long job").
 - **Stop measuring the old build.** Before its server goes down take from it what comparisons need: greedy answers
-  (`server_checks.py --keep`), its settings, its log. A recorded pass takes a start under the recorder: once, and the owner
-  is told.
+  (`server_checks.py --keep`), its settings, its log. A recorded pass takes a start under the recorder: once, and the
+  owner is told.
 - **The owner session does not build.** It reads diaries, merges, keeps the list, answers agents within minutes and the
   owner at once.
 
@@ -129,9 +130,9 @@ In this order; each step is cheap and catches what would spoil the next.
    words it compared.
 6. **Time alone, by turns** (`by_turns.py`): a whole replayed layer or a step of the prompt, not the kernel alone, with
    rows like the server's.
-7. **Time in the pass.** The same by turns with the whole round or the whole read, and everything that is merged switched on
-   in both. This is the last word: what is faster
-   alone and slower there stays out (`kernel-building.md`, "Alone faster, in the round slower").
+7. **Time in the pass.** The same by turns with the whole round or the whole read, and everything that is merged
+   switched on in both. This is the last word: what is faster alone and slower there stays out (`kernel-building.md`,
+   "Alone faster, in the round slower").
 8. **The off path** is unchanged, and the switch says in the server's log, at its first real work, that it ran
    (`FAST_GATE ran: 6 rows`). A switch that does nothing passes every test for the same answers.
 9. **Card memory,** read from the card with and without it, on every board, **after everything that the server loads
@@ -189,7 +190,7 @@ and the list, so that merging goes on.
      nothing, so no test of answers finds it.
    - Ask the way your users' program asks. Ours speaks `/v1/messages`, with tools and in a chat that grows, and two
      switches had never run in any check: two chats side by side over six turns, every turn asked three times, the
-     second and the third answer equal.
+     second and the third answer equal. Where users' words are drawn and not greedy, `--keep` once more with `--drawn`.
    - At every length: a kernel for few rows and one for many meet somewhere. Add a few lengths around each limit of
      your kernels to `--sizes`.
 3. **Room, early and not last:** fill every place to its longest chat, with memory and heat watched on every card, and

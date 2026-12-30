@@ -82,7 +82,8 @@ class Handler(BaseHTTPRequestHandler):
         if s.faults.get("dead"):
             return self.answer(500, "text/plain", "engine dead")
         last = d["messages"][-1]["content"][-300:]
-        words = [f"w{((sum(last.encode()) + s.faults.get('shift', 0)) * (i + 1)) % 997} " for i in range(d["max_tokens"])]
+        drawn = d.get("seed", 0) if d.get("temperature") and not s.faults.get("always_greedy") else 0
+        words = [f"w{((sum(last.encode()) + s.faults.get('shift', 0) + drawn) * (i + 1)) % 997} " for i in range(d["max_tokens"])]
         if "response_format" in d:
             words = ['{"title": "a', ' b", "year', '": 1999}'] if not s.faults.get("bad_json") else ['{"title": ']
         if boat := re.search(r"My boat is called (\S+)\. ", prompt):   # server_checks.py asks this name back

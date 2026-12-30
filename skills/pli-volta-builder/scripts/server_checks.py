@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """server_checks.py : does the server behave, apart from being right and fast? Before a build serves, on the test port.
 
-  server_checks.py --url http://127.0.0.1:8001 [--model NAME] [--callers 4] [--long 60000] [--sizes LIST] [--only NAME,NAME] [--moves] [--keep FILE]
+  server_checks.py --url http://127.0.0.1:8001 [--model NAME] [--callers 4] [--long 60000] [--sizes LIST] [--only NAME,NAME] [--moves]
+                   [--keep FILE [--drawn]]
 
   alone      the same greedy question twice gives the same words
   whole      the streamed answer and the answer in one piece are the same words
@@ -17,7 +18,9 @@
              no other: put a few lengths around each limit of yours on the list (--sizes 20-300:4,340-1400:40,2040-2056:2). What was said
              instead is shown. Read it before you look for a fault: a model may decline to repeat what looks to it like a secret
   keep       with --keep FILE: eight fixed questions and three reads (1,000, 8,000 and --long tokens of public text), greedy, up to 300 tokens
-             each. The answers go into FILE, and `identity_judge.py ONE.json OTHER.json` lays those of two launches side by side
+             each. The answers go into FILE, and `identity_judge.py ONE.json OTHER.json` lays those of two launches side by side.
+             --drawn: the questions alone, at temperature 0.8 with three fixed seeds, for a change in the code that draws a word: a greedy
+             request never goes there. Keep twice from one launch first: if those two differ, drawn answers cannot judge on this server
 
 Each is PASS, FAIL or INCONCLUSIVE (it could not be seen; never a pass). A refused request, an error in the stream or a silence is a FAIL
 with the server's own words, never an answer to compare: a test that only ever saw errors would call two errors "the same".
@@ -190,13 +193,19 @@ class Checks:
 
     def keep(self) -> str:
         """Written only when every answer has come: with one missing it would be no measure."""
-        reads = [self.text.all[k * 100_003:][: int(n * self.text.a_token)] + "\n\nWhat does this text do? Answer in a paragraph." for k, n in enumerate((1000, 8000, self.a.long), 1)]
+        if self.a.drawn:
+            asks = [(q, 0.8, seed) for q in QUESTIONS for seed in (1, 7, 1234)]
+        else:
+            reads = [self.text.all[k * 100_003:][: int(n * self.text.a_token)] + "\n\nWhat does this text do? Answer in a paragraph." for k, n in enumerate((1000, 8000, self.a.long), 1)]
+            asks = [(q, 0, 1) for q in QUESTIONS + reads]
         kept = []
-        for i, q in enumerate(QUESTIONS + reads, 1):
-            r = self.s.ask(user(q), 300)
+        for i, (q, temperature, seed) in enumerate(asks, 1):
+            r = self.s.ask(user(q), 300, temperature=temperature, seed=seed)
             if not r.text.strip():
                 raise Unseen(f"answer {i} is empty")
             kept.append({"id": f"{i}: {q.splitlines()[-1][:40]}", "prompt_sha256": hashlib.sha256(q.encode()).hexdigest(), "text": r.text, "finish_reason": r.finish})
+        if self.a.drawn and len({x["text"] for x in kept}) == len(QUESTIONS):
+            raise Unseen("three seeds, the same words to every question: nothing shows that this server draws")
         self.a.keep.write_text(json.dumps({"prompts": kept}, indent=1) + "\n")
         return f"{len(kept)} answers, {sum(len(x['text']) for x in kept):,} characters, are in {self.a.keep}"
 
@@ -238,8 +247,11 @@ def main(argv: list[str]) -> int:
     p.add_argument("--silent", type=float, default=60, help="nothing for so many seconds is standing still")
     p.add_argument("--moves", action="store_true")
     p.add_argument("--only", default="")
-    p.add_argument("--keep", type=Path, help="a new file for the greedy answers")
+    p.add_argument("--keep", type=Path, help="a new file for the answers")
+    p.add_argument("--drawn", action="store_true", help="with --keep: drawn answers with fixed seeds in place of greedy ones")
     a = p.parse_args(argv)
+    if a.drawn and not a.keep:
+        p.error("--drawn says which answers --keep keeps")
     if a.keep and a.keep.exists():
         p.error(f"--keep: {a.keep} is there already, and what a launch has kept is not written over")
     if a.callers < 2:

@@ -89,6 +89,19 @@ class ServerChecks(unittest.TestCase):
             asked = {x["id"]: x for x in json.loads(Path(d, "moves.json").read_text())["prompts"]}
             self.assertEqual({x["finish_reason"] for x in asked.values()}, {"length"})
 
+    def test_drawn_answers_are_kept_too(self) -> None:
+        """A greedy request never reaches the code that draws a word. A server that is deaf to the seed shows nothing about it."""
+        with tempfile.TemporaryDirectory() as d:
+            code, text = self.run_it("--only", "alone", "--keep", f"{d}/drawn.json", "--drawn")
+            self.assertEqual(code, 0, text)
+            kept = json.loads(Path(d, "drawn.json").read_text())["prompts"]
+            self.assertEqual([len(kept), len({x["id"] for x in kept}), len({x["text"] for x in kept})], [24, 24, 24])
+            code, text = self.run_it("--only", "alone", "--keep", f"{d}/deaf.json", "--drawn", always_greedy=True)
+            self.assertEqual(code, 3, text)
+            self.assertFalse(Path(d, "deaf.json").exists())
+        code, text = self.run_it("--only", "alone", "--drawn")
+        self.assertEqual(code, 2, text)
+
     def test_two_errors_are_not_the_same_answer(self) -> None:
         code, text = self.run_it(dead=True)
         self.assertEqual(code, 1, text)
