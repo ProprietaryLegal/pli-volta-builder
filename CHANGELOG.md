@@ -5,8 +5,8 @@ installed.
 
 ## 0.7.0 (2026-12-30)
 
-**What an engine of our own taught.** In December some eighty agents wrote one for V100s, with this skill at hand. We went
-through what they had used of it, what they had built again by hand, and what nobody had ever opened. What was built again
+**What an engine of our own taught.** We used this skill to build the [V100 Megaspeed Honeypot engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine).
+We went through what we had used of it, what we had built again by hand, and what nobody had ever opened. What was built again
 by hand is a tool now, what nobody used is gone, and what the work taught stands in the pages. The whole is shorter by an
 eighth.
 

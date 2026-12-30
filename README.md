@@ -198,8 +198,8 @@ and cannot commit. Read that part before the first one starts; a user or a conta
 - **Experience:** the order of the stages, the size of the crowd, the hours. It worked in our campaigns; we have not
   compared it with another order.
 - **The tools:** the door, the bench, the judges and `make_broken.py` have carried campaigns of ours, in earlier forms.
-  `whole_pass.py`, `by_turns.py`, `machine_code.py` and `lanes.py` are new in 0.7.0: made from what our agents had written
-  by hand, tried on real recordings, libraries and laps, and not yet through a whole campaign. All are tested without a
+  `whole_pass.py`, `by_turns.py`, `machine_code.py` and `lanes.py` are new in 0.7.0. We tried them on real recordings,
+  libraries and laps. They have yet to go through a whole campaign. All are tested without a
   card (stand-ins for `nvidia-smi`, the kernel's log, the server and the agent). `probes/volta_probe.cu` has run on a V100.
 - **Not covered:** training; image or speech models; kernels for cards newer than Volta (the method carries over, the
   numbers do not); Windows. AMD and other makers' cards: the campaign and its judges only, the door reads `nvidia-smi`.
@@ -219,23 +219,29 @@ it, with its number and its conditions.
 
 ## The builds it comes from
 
-All on Tesla V100 cards, each with its measurements and its kernels' source:
-[our own engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine) in Rust and CUDA; DeepSeek-V4.1-Flash on
-[twelve](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4),
-[eight](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4) and
-[four](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-DeepSeek-V4.1-Flash-1214-NVFP4-RAM-4x32GB-TP4) cards;
-[Muse Glimmer 1.5](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-1-to-V-4-Muse-Glimmer-1.5-30B-NVFP4-1-to-4x32GB)
-on one, two and four;
-[Qwen4-35B-A3B](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-Qwen4-35B-A3B-NVFP4-4x16GB) on four cards of
-16 GB;
-[NemoChonk-Nano 95B](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-NemoChonk-Nano-95B-A7B-MXFP4-4x32GB-TP4)
-on four;
-[Inkling 2 Small](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-Inkling-2-Small-NVFP4-12x32GB-PP3xTP4) on
-twelve. Before them
+Each build has its own measurements for Tesla V100 cards. The
+[V100 Megaspeed Honeypot engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine#run-it), version 3, is written in Rust and CUDA.
+It serves DeepSeek V4.1 Flash 1214 on twelve cards and Muse Glimmer 1.5 on one, two or four.
+Qwen4 and Mistral 5 Nano answer on it while work on their speed continues.
+
+DeepSeek V4.1 Flash 1214 runs on
+[twelve cards (V-12)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4),
+[eight (V-8)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4) and
+[four (V-4)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-DeepSeek-V4.1-Flash-1214-NVFP4-RAM-4x32GB-TP4).
+[Muse Glimmer 1.5 (V-1 to V-4)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-1-to-V-4-Muse-Glimmer-1.5-30B-NVFP4-1-to-4x32GB)
+also runs on 1CatRT.
+[Qwen4-35B-A3B (V-4)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-Qwen4-35B-A3B-NVFP4-4x16GB) runs on four cards of
+16 GB,
+[Mistral 5 Nano, NemoChonk 95B (V-4)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-NemoChonk-Nano-95B-A7B-MXFP4-4x32GB-TP4)
+on four and
+[Inkling 2 Small (V-12)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-Inkling-2-Small-NVFP4-12x32GB-PP3xTP4) on
+twelve. [Swift 1.5](https://github.com/ProprietaryLegal/swift-1.5-v100) runs on four with a stock 1Cat-vLLM wheel.
+
+The earlier builds are
 [Volta sPLIt](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4/tree/volta-split-1017),
-[Volta Max uPLIft](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4) and
-[Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100), where the method began;
-superseded, kept as a record.
+[Volta Max uPLIft](https://github.com/ProprietaryLegal/Volta-Max-uPLIft-FP4-DeepSeek-V4.1-Flash-1017-NVFP4-8xV100-SXM2-PP2xTP4/tree/7ccbffd782da9239582e56ce165b01593d6fe71e) and
+[Volta Full NVFP4](https://github.com/ProprietaryLegal/Volta-Full-NVFP4-DeepSeek-V4.1-Flash-8xV100). These three are
+superseded and kept as a record.
 
 Credits: [CREDITS.md](CREDITS.md). Licence: Apache-2.0 ([LICENSE](LICENSE)).
 

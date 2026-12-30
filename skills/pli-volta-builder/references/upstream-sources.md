@@ -15,8 +15,8 @@ licences below were looked up on 29 December 2026.
 | Source | What it is | Why you read it |
 |---|---|---|
 | [1CatAI/1CatRT](https://github.com/1CatAI/1CatRT) | Rust, with kernels compiled ahead of time, for Volta (sm_70), Turing (sm_75) and more; DeepSeek, GLM, Mistral, Muse, Qwen | First on every list: dozens of pull requests a day, and its issues are the record of what is measured on V100s. Some of the work lies in its authors' forks before it is proposed. **Its licence is its own** (MITNC-1.0: MIT and a second section that says who is excluded and goes with every copy; GitHub shows NOASSERTION): read LICENSE at your commit before you copy a line, and keep both notices |
-| the same repository before December 2026: 1Cat-vLLM (the old link leads to 1CatRT) | a vLLM fork, Apache-2.0 | the base of the older PLI builds. Our engine takes text from its last Apache-2.0 state only (`651a55f5cd`), and ideas and figures from what came later |
-| [our own engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine) (Apache-2.0) | Rust and CUDA, every model by one program; DeepSeek-V4.1 on twelve cards, Muse Glimmer 1.5 on one to four | kernels with their tests, one definition for both sides of a call (`own-engine.md`) |
+| [1Cat-vLLM](https://github.com/1CatAI/1CatRT/tree/release/v1.6), the same repository before December 2026 | a vLLM fork, Apache-2.0 | the base of the older PLI builds. Our engine takes text from its last Apache-2.0 state only (`651a55f5cd`), and ideas and figures from what came later |
+| [V100 Megaspeed Honeypot engine](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-Engine#run-it), version 3 (Apache-2.0) | One program in Rust and CUDA serves DeepSeek V4.1 Flash 1214 on twelve cards and Muse Glimmer 1.5 on one, two or four | kernels with their tests, one definition for both sides of a call (`own-engine.md`) |
 | [kklouzal/TensorFold](https://github.com/kklouzal/TensorFold) (branch `python-0.6`; Apache-2.0) | DeepSeek-V4.1-Flash on V100s | a page of everything its author tried on this model, failures included: evict-first reads of large weights, for example |
 | [chris83-dev/lapilli-v100](https://github.com/chris83-dev/lapilli-v100) (MIT), made from [jesdga95/basalt](https://github.com/jesdga95/basalt) (MIT, for newer cards) | C++ and CUDA, eleven models on one or two V100s | its `docs/v100.md` names each kernel of the parent that was slower on a V100, and why; guesses priced from measured times of a round |
 | [danexpo/chinook](https://github.com/danexpo/chinook) (MIT), [wjsghk7664/VoltaXceed](https://github.com/wjsghk7664/VoltaXceed) (MIT) | C++ for one V100 and a few; the second keeps weights in card, main memory and on disk | fast guesses, and what goes over PCIe when a model does not fit |
@@ -58,17 +58,17 @@ Read each one's quantization config before you plan bytes.
   optimization of our builds with its fate,** the test method, the source research. Read its front page first.
 - Builds, each with its measurements and its kernels' source; what a clone starts by itself stands in its README:
   DeepSeek-V4.1-Flash on
-  [twelve](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4),
-  [eight](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4)
+  [twelve (V-12)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-DeepSeek-V4.1-Flash-1214-NVFP4-12x32GB-PP3xTP4),
+  [eight (V-8)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-8-DeepSeek-V4.1-Flash-1214-EXL3-8x32GB-PP2xTP4)
   (the build of the first staged campaign) and
-  [four cards](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-DeepSeek-V4.1-Flash-1214-NVFP4-RAM-4x32GB-TP4),
-  [Muse Glimmer 1.5](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-1-to-V-4-Muse-Glimmer-1.5-30B-NVFP4-1-to-4x32GB)
+  [four cards (V-4)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-DeepSeek-V4.1-Flash-1214-NVFP4-RAM-4x32GB-TP4),
+  [Muse Glimmer 1.5 on 1CatRT (V-1 to V-4)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-1-to-V-4-Muse-Glimmer-1.5-30B-NVFP4-1-to-4x32GB)
   on one, two and four,
-  [Qwen4-35B-A3B](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-Qwen4-35B-A3B-NVFP4-4x16GB) on four with 16
-  GB, [NemoChonk-Nano 95B](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-NemoChonk-Nano-95B-A7B-MXFP4-4x32GB-TP4)
+  [Qwen4-35B-A3B (V-4)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-Qwen4-35B-A3B-NVFP4-4x16GB) on four with 16
+  GB, [Mistral 5 Nano, NemoChonk 95B (V-4)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-4-NemoChonk-Nano-95B-A7B-MXFP4-4x32GB-TP4)
   on four,
-  [Inkling 2 Small](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-Inkling-2-Small-NVFP4-12x32GB-PP3xTP4) on
-  twelve.
+  [Inkling 2 Small (V-12)](https://github.com/ProprietaryLegal/V100-MegaSpeed-Honeypot-V-12-Inkling-2-Small-NVFP4-12x32GB-PP3xTP4) on
+  twelve. [Swift 1.5](https://github.com/ProprietaryLegal/swift-1.5-v100) runs on four with a stock 1Cat-vLLM wheel.
 - [v100-memory-clock](https://github.com/ProprietaryLegal/v100-memory-clock): the raised memory clock, with tests and the card
   that failed. [pli-custom-quant](https://github.com/ProprietaryLegal/pli-custom-quant): make a model fit.
 

@@ -28,7 +28,7 @@ that others had already · Many agents at once · Right once, wrong later · Bri
 
 ## Where the time went
 
-- **Nobody had looked at a whole pass.** In a new engine agents made one part after another faster for 31 hours. The first
+- **Nobody had looked at a whole pass.** In a new engine we spent 31 hours making one part after another faster. The first
   recording of a prompt pass then showed its products, the largest part of every read, at 52 % of what the tensor cores
   can do; within hours forms with 72 to 76 were found. Record first (`phases/05-time-budget.md`).
 - **A faster part that nobody waits for.** Six products got faster and the pass did not. A delay put in on purpose

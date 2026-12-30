@@ -204,16 +204,16 @@ card, never a program.
 2. A decode partition derived from `--max-model-len` taxes every round (up to 2.59 ms at 32,768; v100-skinny
    `results/partition_fix_20260819.md`).
 3. Asynchronous scheduling on a two-stage V100 pipeline cost about a third of single-stream decode; sync scheduling
-   gave +55 % ([1Cat-vLLM issue #852](https://github.com/1CatAI/1Cat-vLLM/issues/852)).
+   gave +55 % ([1Cat-vLLM issue #852](https://github.com/1CatAI/1CatRT/issues/852)).
 4. Dynamic FP8 small-shape tuning caused output differences ([1Cat-vLLM
-   #1187](https://github.com/1CatAI/1Cat-vLLM/pull/1187)).
+   #1187](https://github.com/1CatAI/1CatRT/pull/1187)).
 5. A block-FP8 dense path wins only up to about 16 rows; dispatch by row count
-   ([#1021](https://github.com/1CatAI/1Cat-vLLM/pull/1021)).
+   ([#1021](https://github.com/1CatAI/1CatRT/pull/1021)).
 6. A draft method corrupted output with its default sampler
-   ([#1269](https://github.com/1CatAI/1Cat-vLLM/issues/1269)).
+   ([#1269](https://github.com/1CatAI/1CatRT/issues/1269)).
 7. Greedy local drafting beat probabilistic drafting by 10 to 25 acceptance points at a sharp sampler setting
    (v100-skinny), but probabilistic drafting won at temperature 1.0 / top-p 1.0 on DeepSeek-V4
-   ([#183](https://github.com/1CatAI/1Cat-vLLM/pull/183)): check the conditions before copying either.
+   ([#183](https://github.com/1CatAI/1CatRT/pull/183)): check the conditions before copying either.
 
 ## Neighbours (PUBLISHED; verify for your exact card)
 
