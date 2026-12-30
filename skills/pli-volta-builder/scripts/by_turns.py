@@ -3,7 +3,7 @@
 
   by_turns.py run --old 'COMMAND' --new 'COMMAND' --figures REGEX [options]
       Runs both, once to warm up, then --laps times (default 4) in changing order: old new | new old | old new | ... It needs the cards for the
-      whole time, so it runs INSIDE the door:   cards.py run --cards fast --timed --seconds 600 -- by_turns.py run ...
+      whole time, so it runs INSIDE the door:   cards.py run --cards fast --timed --seconds 290 -- by_turns.py run ...
       A COMMAND is one program, one replayed layer, one round or a whole server with its timer: anything that prints its figures and ends.
         --figures REGEX    how a figure looks in what the program prints. The group `value` is the number, or the only group; with a group `name`
                            each line is a figure of its own:   'round (?P<name>\\S+) +(?P<value>[\\d.]+) ms'

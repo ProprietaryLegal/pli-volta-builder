@@ -8,7 +8,7 @@ open. Swept <date -u>, up to <commit> of <engine>. Nothing below is built while 
 
 ## The unit: one typical task of the users
 
-From <where: averages of real use, date>. One task = <40,000> tokens read cold, <10> turns that add <1,000> tokens
+From <where: averages of real use, date; or assumed, because nothing is recorded>. One task = <40,000> tokens read cold, <10> turns that add <1,000> tokens
 each on a chat of <60,000>, <6,000> tokens written at <3> tokens a round = <2,000> rounds. Today <60> s: reading
 <12>, first words of the turns <8>, writing <40>.
 
@@ -27,10 +27,11 @@ that closed it, or the reason another reader can check, and what would open it a
 
 ## Sibling builds, row by row
 
-One table for each sibling build: every optimization it has or ever tried. No summary in place of rows.
+One table for each sibling build: every optimization it has or ever tried. No summary in place of rows. Before a row is
+"never tried" here: look in the switches and in the code, not only in this list.
 
-| Theirs | There (serving / failed and why / never tried) | Here (in / carries over: row # / does not, because ...) |
-|---|---|---|
+| Theirs | There (serving / failed and why / never tried), its figure | Here (in / carries over: row # / does not, because ...) | Its size here, from our own layers, rounds and chunks |
+|---|---|---|---|
 
 ## Read by hand: what is not on GitHub, or lies under a pull request
 

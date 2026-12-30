@@ -14,9 +14,9 @@ words. The test of an answer: could the owner, who may not be an engineer, read 
 4. **Read before you answer:** `lanes.py list`, `cards.py status`, the ledger, the list of switches, the ideas, the
    results; not your memory of an hour ago. If only copies are at hand, say of what hour they are.
 5. **As short as the question: aim at 200 words, tables included; 300 is the end.** What the owner has said about form
-   ("no tables, I read this on my phone") goes before all of this. Drafts come out half as long again,
-   so cut once. Longer only for a list that was asked for row by row, or a set of questions. What was not asked for
-   goes into the state page. A table has four rows at most, those that decide.
+   ("no tables, I read this on my phone") goes before all of this. Drafts come out half as long again, so cut once.
+   Longer only for a list that was asked for row by row, or a set of questions. What was not asked for goes into the
+   state page. A table has four rows at most, those that decide, unless every row was asked for.
 6. **Plain words.** "Reading a long text" and "writing" beside prefill and decode, seconds before microseconds, what a
    thing does before what it is called; a switch by its name only in the order for a launch. Say once what a token is
    (about three quarters of a word).
@@ -53,7 +53,7 @@ task ("expect less"). What was closed is named too, with its number.
 |---|---|---|
 | "What is done, what is left, what did we get so far?" | rule 4 | the form above. Then who works on what and until when, and what the parts add up to in seconds of a typical task: promised by part tests, or measured in the whole server |
 | "Which ideas are promising? What waits?" | `IDEAS.md`, by size | a sentence each on what it does for the user, with its size and how sure that is |
-| "Did you try everything the other build has?" "Has it something from here?" | go through the sibling's list **row by row** | a table: the idea in plain words, there, here (in, failed and why, never tried, does not apply and why), its size here on **one scale**, a typical task. Then which to start first. A summary brings the same question back |
+| "Did you try everything the other build has?" "Has it something from here?" | go through the sibling's list **row by row**; before a row is "never tried", look in the switches and the code | a table: the idea in plain words, there, here (in, failed and why, never tried, does not apply and why), its size here on **one scale**: seconds of a usual task, worked out from this build's own layers and rounds. No task on file? Assume one and say which. Then which to start first. A summary brings the same question back |
 | "How well are the cards used? Get everything out of them." | `whole_pass.py` on a pass as served; the busy percentage of `nvidia-smi` only says that something ran | the share of what the card allows, for reading and for writing; the two or three parts that hold it down, with what each could give in seconds; what is started now |
 | "Why does everything stand still? Is a card broken?" | the last lines of the ledger, `CLOSED`, `cards.py healthy` ("When a test ends badly" in `at-the-cards.md`) | broken or not, first. What stopped them: a program's fault or a card's. What stays out until its cause is known. The words that open the door, ready to send: for this once, or for every such case |
 | "Everything is on and now the answers are different. One by one?" | `switches.py halve`; without a tool halve by hand, and what a switch needs stays with it | no, first, and how many launches and hours. **The next launch by name:** which are off, and what equal and different answers will mean. The one that is found goes off and back to its builder with what was seen, the others stay in |

@@ -39,6 +39,7 @@ Launch everything · 6 Bench, publish, hand on · How small it can be · What th
 3. **The unit.** Write down the users' mean task from real use: tokens read cold, turns and their new tokens, tokens
    written, tokens kept a round. Then every idea has one size:
    `seconds a task = (ms per round x rounds + ms per turn x turns + ms per 1,000 tokens read x thousands read) / 1,000`.
+   Microseconds of one layer count once for each layer that has them. Nothing recorded? Assume a task, and say so.
 4. **One engine, one owner.** One worktree is the engine that will be launched; only the owner session merges into it,
    and all agents branch from it.
 5. **One page of common orders** (`templates/ORDERS.md`). A rule that lives in ten briefs is ten different rules by
@@ -132,7 +133,8 @@ In this order; each step is cheap and catches what would spoil the next.
    rows like the server's.
 7. **Time in the pass.** The same by turns with the whole round or the whole read, and everything that is merged
    switched on in both. This is the last word: what is faster alone and slower there stays out (`kernel-building.md`,
-   "Alone faster, in the round slower").
+   "Alone faster, in the round slower"). How small a gain it can show is the old form's own spread, which `by_turns.py`
+   prints; more rounds in a lap make it smaller.
 8. **The off path** is unchanged, and the switch says in the server's log, at its first real work, that it ran
    (`FAST_GATE ran: 6 rows`). A switch that does nothing passes every test for the same answers.
 9. **Card memory,** read from the card with and without it, on every board, **after everything that the server loads
