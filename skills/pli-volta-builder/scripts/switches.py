@@ -35,12 +35,12 @@ line in the server's log at the first real work, the switch's own name and then 
 every switch of the launch into one of three: ran; named, but never at work; silent.
 
 HALVING. Suspects: `same` when the pair's answers differ, `moves` when closeness or scores fail, `all` when the launch does not
-start or stops. It launches half of the suspects, then half of the half that fails; so 32 switches take five launches, and a sixth
-shows that everything else passes together. When it does not, there is a second culprit and the search goes on; what was blamed
-without need is given back at the end. So also two switches that fail only together are found. What a switch needs is on with it,
-what needs a switch that is out is out too. Everything is remembered in STATE.json; no launch is made twice. PASS or FAIL is the
-answer of the check that failed before, the same check every time; a launch that could not decide is made again. The first half of the
-list goes first: put there what hangs together with others, or changes how cards hand work to each other.
+start or stops. It switches half of the suspects on. When that passes they stay on, and half of the others comes to them; when it
+fails, half of them goes. So 32 switches take five launches, for one culprit and for two that fail only together, and a sixth shows
+that everything else passes. When it does not, there is another culprit and the search goes on: two that each fail alone take up to
+twelve. What was blamed without need is given back at the end. What a switch needs is on with it, what needs a switch that is out is
+out too. Everything is remembered in STATE.json, which is the record; no launch is made twice. PASS or FAIL is the answer of the
+check that failed before, the same check every time; a launch that could not decide is made again.
 
 Exit: 0 all right, 1 something is wrong or not seen, 2 usage, 3 INCONCLUSIVE: a list without a switch (`check`, `arms`), or a launch
 in which none was on (`said`).
@@ -48,6 +48,7 @@ in which none was on (`said`).
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -246,26 +247,39 @@ def without(s: Switches, some: frozenset[str]) -> frozenset[str]:
     return frozenset(x.name for x in s.all if x.name not in out)
 
 
+def needs_first(s: Switches, some: tuple[str, ...]) -> tuple[str, ...]:
+    """The same in the order of the list, but what is needed stands before what needs it."""
+    out: list[str] = []
+    for x in some:
+        out += [n for n in (*sorted(with_needs(s, frozenset(s.named(x).needs)), key=lambda n: len(with_needs(s, frozenset({n})))), x) if n in some and n not in out]
+    return tuple(out)
+
+
 def halve(s: Switches, suspects: tuple[str, ...], results: list[tuple[frozenset[str], bool]]) -> Decided:
     """What must stay out so that the rest passes together. Raises NextLaunch while a result is missing.
     results: (switches that were on, whether it passed). A part of what passed is taken to pass, and a whole that holds what failed to fail;
-    only the last word, that the rest passes, always rests on a launch of its own."""
-    fixed = frozenset(x.name for x in s.all) - set(suspects)
-
+    only the last word, that the rest passes, always rests on a launch of its own.
+    What has passed stays on while the others are searched: the culprit is the first switch with which the row before it fails, also when it
+    fails only together with one of them."""
     def passes(on: frozenset[str], itself: bool = False) -> bool:
+        if on in dict(results):
+            return dict(results)[on]
         for was, good in results:
-            if was == on or (not itself and (was >= on if good else was <= on)):
+            if was >= on and good and not itself or was <= on and not good:
                 return good
         raise NextLaunch(on)
 
     out: list[str] = []
     while not passes(rest := without(s, frozenset(out)), itself=True):
-        left = tuple(x for x in suspects if x in rest)
+        left, cleared = needs_first(s, tuple(x for x in suspects if x in rest)), ()
         if not left:
-            return Decided(tuple(suspects), fixed)   # it fails with every suspect out: the suspects are not to blame
+            return Decided(tuple(suspects), rest)   # it fails with every suspect out: the suspects are not to blame
         while len(left) > 1:
             half = left[: (len(left) + 1) // 2]
-            left = left[len(half):] if passes(with_needs(s, frozenset(half) | (fixed & rest))) else half
+            if passes(without(s, frozenset(suspects) - {*cleared, *half})):
+                left, cleared = left[len(half):], cleared + half
+            else:
+                left = half
         out.append(left[0])
     for x in out[:-1]:   # blamed on the way, perhaps for another's fault
         if passes(back := without(s, frozenset(out) - {x}), itself=True):
@@ -284,7 +298,8 @@ def halving(s: Switches, path: Path, word: str) -> int:
         if not state["suspects"]:
             print(f"no switch is in the group {word}")
             return 2
-        print(f"begins with {len(state['suspects'])} suspects. Make sure first that the launch without them passes: else they are not to blame")
+        print(f"begins with {len(state['suspects'])} suspects. Make sure first that the launch without them passes, or, if its answers are the measure, that a second start "
+              "gives them again: else they are not to blame")
     elif not path.exists():
         print("name the suspects first: all, same or moves")
         return 2
@@ -375,17 +390,31 @@ def self_test() -> int:
         for words, want in (("OSError: libcublas.so.12: cannot open shared object file: No such file or directory", "COULD NOT TELL, libcublas.so.12"), ("OSError: /x/a.so: undefined symbol: gate_v2", "CANNOT BE OPENED: OSError")):
             same("a library, or what it leans on", not_opened(words, "/x/a.so")[: len(want)], want)
         # Halving against culprits known beforehand. A launch fails when it holds every switch of one of the sets.
-        names = tuple(x.name for x in s.all)
-        for faults, out, most in (([{"F"}], {"F"}, 4), ([{"D"}], {"D"}, 4), ([{"B", "G"}], {"G"}, 7), ([{"B"}, {"G"}], {"B", "G"}, 9)):
-            results, end = [(frozenset(names), False)], None
-            while end is None and len(results) < 40:
+        def search(s: Switches, faults: list[set[str]]) -> tuple[Decided | None, int]:
+            names, results = tuple(x.name for x in s.all), [(frozenset(x.name for x in s.all), False)]
+            while len(results) < 100:
                 try:
-                    end = halve(s, names, results)
+                    return halve(s, names, results), len(results) - 1
                 except NextLaunch as launch:
                     results.append((launch.on, not any(f <= launch.on for f in faults)))
-            same(f"faults {[sorted(f) for f in faults]}: {len(results) - 1} launches, at most {most}", (set(end.leave_out), len(results) - 1 <= most, not any(f <= end.rest for f in faults)), (out, True, True))
+            return None, 100
+
+        for faults, out, most in (([{"F"}], {"F"}, 4), ([{"D"}], {"D"}, 4), ([{"B", "G"}], {"G"}, 4), ([{"B"}, {"G"}], {"B", "G"}, 8)):
+            end, n = search(s, faults)
+            same(f"faults {[sorted(f) for f in faults]}: {n} launches, at most {most}", end and (set(end.leave_out), n <= most, not any(f <= end.rest for f in faults)), (out, True, True))
+        # Of 32 a half each time makes five launches, and one more shows the rest. Wherever they stand in the list, and for two that fail only together too.
+        row = {**example(folder)["switches"][1], "needs": []}
+        many = [f"S{i:02d}" for i in range(32)]
+        long = parse({"base": {}, "memory": {"room_mib": 100}, "switches": [{**row, "name": n} for n in many]}, folder / "long.json")
+        for words, sets, most in (("one", [[{a}] for a in many], 6), ("two that fail only together", [[{a, b}] for a, b in itertools.combinations(many, 2)], 6), ("two, each enough alone", [[{a}, {b}] for a, b in itertools.combinations(many, 2)], 12)):
+            ends = [(search(long, faults), faults) for faults in sets]
+            same(f"32 switches, {words}: at most {most} launches", (max(n for (_, n), _ in ends), all(end and not any(f <= end.rest for f in faults) for (end, _), faults in ends)), (most, True))
+        # What is needed stands behind what needs it, and is the culprit.
+        turned = parse({"base": {}, "memory": {"room_mib": 100}, "switches": [{**row, "name": n, "needs": ["D"] if n == "A" else []} for n in "ABCDEFGH"]}, folder / "turned.json")
+        end, n = search(turned, [{"D"}])
+        same("the culprit is what another needs", end and (end.leave_out, "A" in end.rest, n <= 4), (("D",), False, True))
         try:
-            halve(s, tuple("ABDEFGH"), [(frozenset(names), False)])
+            halve(s, tuple("ABDEFGH"), [(frozenset("ABCDEFGH"), False)])
         except NextLaunch as launch:
             same("what is not suspect stays on, what is needed comes along", ({"C"} <= launch.on, "E" not in launch.on or "D" in launch.on), (True, True))
         # Nothing to judge is no pass.

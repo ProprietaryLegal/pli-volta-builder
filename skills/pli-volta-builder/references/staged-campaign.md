@@ -197,8 +197,9 @@ and the list, so that merging goes on.
    lay the log's memory lines beside those of the last launch that passed.
 4. **A launch that fails.** First what differs from the last one that passed: the list, and the two logs line by line;
    that took five minutes when our card memory ran out. Differing answers are halved: `switches.py halve` names the next
-   launch. 32 switches need five or six launches for one culprit, and it also finds two that fail only together. The
-   culprit goes off the list and back to its builder with what was seen: which questions, from which token on.
+   launch and keeps the record. 32 switches need six launches, also for two that fail only together; twelve when two spoil
+   it each by itself. The culprit goes off the list and back to its builder with what was seen: which questions, from
+   which token on.
 5. **The `moves` group as a whole:** closeness to the original arithmetic at fixed positions, and scores on public
    question sets against the original model with the same settings (`testing-method.md`, section 4). **The rule is
    written before its data, and it can say no to a finished build.** Then it is neither bent nor repeated until it says

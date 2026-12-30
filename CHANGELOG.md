@@ -42,6 +42,8 @@ seventh.
 - `server_checks.py --keep FILE` keeps the greedy answers of a launch (`--drawn`: drawn ones with fixed seeds), and
   `identity_judge.py` lays those of two launches side by side: the pair that proves a whole list needed a script of your own
   until now.
+- `switches.py halve` leaves on what has passed. A list of 32 is searched in six launches, also for two switches that fail
+  only together, which had taken up to 55; a suspect that a switch outside the suspects needs could cost a hundred.
 - `fill_page.py places` compares every place that shows a figure with the bench's file.
 - The pages for agents (`templates/ORDERS.md`, the briefs, `AGENTS.md`) are short, and hold what an agent must know without
   opening another page.
