@@ -10,7 +10,8 @@
                                      files lie there: judge 'owner/engine#*' no "tests of their own server" --in tests/
   upstream.py check [--about WORDS] [--hours N]
                                      may a builder start? Only when each repository was read within N hours (2) and every row is judged; with --about
-                                     (attention,gemm) every row that has one of these words in its name, its title or the folder of its files
+                                     (attention,gemm) every row that has one of these words in its name, its title or the folder of its files. It names
+                                     the words that no row has: then nobody has worked on it, or they call it otherwise
   upstream.py table                  all of it as a page, and what is not ours, by where its files lie
      --list upstream.json            the list (templates/upstream.json explains it); what was read and judged lies beside it in upstream.rows.json
 
@@ -409,9 +410,9 @@ def check(w: Watch, book: Book, hours: float, words: tuple[str, ...]) -> int:
         print("\n".join(["INCONCLUSIVE: not read, and that is not the same as nothing new", *unread]))
     if late:
         print("\n".join(["read too long ago (upstream.py sweep):", *late]))
-    if words and not any(about(n, r, words) for n, r in rows(w, book, lambda r: bool(r.touches))):
-        print(f"INCONCLUSIVE: no row has {' or '.join(words)} in its name, its title or its folder. Other words? Or nobody has worked on it: then `check` without --about")
-        return 3
+    every = list(rows(w, book, lambda r: bool(r.touches)))
+    if nobodys := [x for x in words if not any(about(n, r, (x,)) for n, r in every)]:
+        print(f"no row of {len(every)} has {' or '.join(nobodys)} in its name, its title or its folder: nobody has worked on it, or they call it otherwise. Commas part the words")
     left = show(w, book, words)
     if waiting := [(n, r) for n, r in rows(w, book, lambda r: r.verdict is not None and not r.open and r.verdict.word == "later") if about(n, r, words)]:
         print("\n".join([f"{len(waiting)} fit and are not in yet; they come before anything of our own:", *(f"{line(n, r)}\n          {r.verdict.why}" for n, r in waiting if r.verdict)]))

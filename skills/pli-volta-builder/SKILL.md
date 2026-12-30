@@ -40,8 +40,8 @@ taken in and tried, (3) measured here, (4) improved.** This binds every session 
   commits, issues with figures and forks of the repositories on the build's list (`templates/upstream.json`).
 - **Judge:** every row gets a verdict with a reason. `in` waits until it is taken in, measured here, **and improved,
   not only copied**; until then it is `later`.
-- **Again before each agent that builds** and before the formal bench. `lanes.py start NAME --builds "rope flash"`
-  refuses until every row with one of these words is judged.
+- **Again before each agent that builds** and before the formal bench. `lanes.py start NAME --builds rope,flash`
+  refuses until every row with one of these words is judged, and names a word that no row has.
 - **Somebody reports a better figure** for this model on these cards? To find out why is the first idea on the list.
 
 ## To every message from the owner

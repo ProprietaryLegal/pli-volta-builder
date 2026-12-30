@@ -83,7 +83,11 @@ class Upstream(unittest.TestCase):
         self.do("upstream.py", "judge", "2261,2289", "later", "the builder of attention takes them in")
         self.assertIn("about attention, rope", self.do("upstream.py", "check", "--about", "attention,rope"))
         self.assertIn("NOT YET", self.do("upstream.py", "check", want=1), "the whole list is another question")
-        self.assertIn("no row", self.do("upstream.py", "check", "--about", "atention", want=3), "nothing found may be a slip of the pen")
+        # An idea that nobody has worked on can be built, and the one who asks is told which words nobody uses: it may be a slip of the pen
+        self.assertIn("no row of 18 has atention in its name, its title or its folder", self.do("upstream.py", "check", "--about", "atention"))
+        said = self.do("upstream.py", "check", "--about", "atention,sampled", want=1)
+        self.assertIn("no row of 18 has atention in", said)
+        self.assertEqual(rows(said), {f"{ENGINE}#2341"})
 
     def test_one_reason_for_many_rows(self) -> None:
         """A star stands for the rest of a name; only what is open gets the verdict."""

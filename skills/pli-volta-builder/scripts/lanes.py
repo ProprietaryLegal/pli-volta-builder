@@ -225,6 +225,7 @@ def others_first(c: Campaign, words: str) -> None:
     r = subprocess.run([sys.executable, str(HERE / "upstream.py"), "check", "--about", words, "--list", str(c.upstream.list), "--hours", str(c.upstream.hours)], capture_output=True, text=True)
     if r.returncode:
         raise Refused(f"nobody builds before what others have about {words} is swept and judged (upstream.py check --about {words}, exit {r.returncode}):\n{(r.stdout + r.stderr).rstrip()}")
+    print("".join(line for line in r.stdout.splitlines(True) if line.startswith("no row of ")), end="")
 
 
 def say(x: Lane, words: str) -> None:

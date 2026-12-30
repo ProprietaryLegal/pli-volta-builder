@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """server_checks.py against a pretended server that behaves, and against one with each fault it must find."""
+import json
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -60,6 +62,32 @@ class ServerChecks(unittest.TestCase):
         code, text = self.run_it("--only", "callers", "--callers", "1", mixes_chats=True)
         self.assertEqual(code, 2, text)
         self.assertNotIn("PASS", text)
+
+    def test_the_answers_of_two_launches_side_by_side(self) -> None:
+        """Kept by one launch, kept by the next, laid beside each other by the judge: word for word the same, or not."""
+        with tempfile.TemporaryDirectory() as d:
+            def keep(name: str, **faults) -> tuple[int, str]:
+                return self.run_it("--only", "alone", "--keep", f"{d}/{name}.json", **faults)
+
+            def judged(a: str, b: str) -> tuple[int, str]:
+                r = subprocess.run([sys.executable, str(Path(CHECKS).with_name("identity_judge.py")), f"{d}/{a}.json", f"{d}/{b}.json"], capture_output=True, text=True, timeout=60)
+                return r.returncode, r.stdout + r.stderr
+
+            for name, faults in (("moves", {}), ("all", {}), ("broken", {"shift": 1})):
+                code, text = keep(name, **faults)
+                self.assertEqual(code, 0, text)
+                self.assertRegex(text, r"PASS +keep: 11 answers, [\d,]+ characters")
+            self.assertEqual(judged("moves", "all")[0], 0)
+            code, text = judged("moves", "broken")
+            self.assertEqual(code, 1, text)
+            self.assertIn("identical 0 of 11", text)
+            code, text = keep("moves")
+            self.assertEqual(code, 2, "what a launch has kept is not written over: " + text)
+            code, text = keep("dead", dead=True)
+            self.assertEqual(code, 1, text)
+            self.assertFalse(Path(d, "dead.json").exists(), "a file with answers missing would be no measure")
+            asked = {x["id"]: x for x in json.loads(Path(d, "moves.json").read_text())["prompts"]}
+            self.assertEqual({x["finish_reason"] for x in asked.values()}, {"length"})
 
     def test_two_errors_are_not_the_same_answer(self) -> None:
         code, text = self.run_it(dead=True)

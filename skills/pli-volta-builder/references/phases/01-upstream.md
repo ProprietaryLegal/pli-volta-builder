@@ -62,9 +62,12 @@ our own is planned. No question about what a card can do is answered from first 
 ## Gate to phase 2, and to every builder
 
 `upstream.py check` ends with 0, and the nearest proven recipe is named. On a list of thousands of rows an agent need not
-wait for all of them: `lanes.py start NAME --builds "attention kv"` asks for the rows with these words
-(`upstream.py check --about`), and refuses until they are judged. Every idea and brief names the nearest work of others, and
-why it is not enough.
+wait for all of them: `lanes.py start NAME --builds attention,kv` asks for the rows with these words
+(`upstream.py check --about`), and refuses until they are judged. A word that no row has is named: try the words others would
+use before you believe that nobody has worked on it. Every idea and brief names the nearest work of others, and why it is not
+enough.
+
+No network where the cards are? Sweep where there is one, and copy `upstream.json` and `upstream.rows.json` over.
 
 ## Common mistakes
 

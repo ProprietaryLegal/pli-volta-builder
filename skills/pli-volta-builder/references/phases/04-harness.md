@@ -9,7 +9,7 @@
 | Piece | What it does | From |
 |---|---|---|
 | Start, stop, health | Your own scripts: start with a settings file on a test port and on the serving port, stop as an operator does, see that every card is empty and no process is left. A time limit measured from real starts; when it is over, that is a failure and no value to raise | write them, `templates/OPERATIONS.md` names them |
-| Accepted answers | Long public prompts of several sizes, greedy, whole answers with ids, log-probabilities, finish reason, digest of the prompt | write it for your engine's API (`logprobs`, `top_logprobs`) |
+| Accepted answers | Long public prompts of several sizes, greedy, whole answers with ids, log-probabilities, finish reason, digest of the prompt | `scripts/server_checks.py --keep`; with log-probabilities, for closeness, a script of yours (`logprobs`, `top_logprobs`) |
 | Equal? Close? | Strict equality of tokens; for what moves rounding, closeness with thresholds written before the data | `scripts/identity_judge.py`, `closeness_judge.py` |
 | Does it behave | Alone and beside others, streamed and whole, forced form, a caller that hangs up, limits, every length of a short prompt | `scripts/server_checks.py` |
 | Speed | Cold reads at the workload's sizes, turns on a grown chat, writing by kind of text, several chats at once | `scripts/bench.py`; old against new `by_turns.py` |

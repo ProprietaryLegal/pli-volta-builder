@@ -150,6 +150,9 @@ class Lanes(unittest.TestCase):
         self.do("start", "gate", "--builds", "sampled round")
         self.ended("gate")
         self.assertRegex(self.state("gate"), r"^gate +1 +ended .+ built")
+        self.brief("books", "DIARY kept")
+        self.assertIn("no row of 18 has bookkeeping in its name, its title or its folder", self.do("start", "books", "--builds", "bookkeeping"), "nobody has it, so it may be built")
+        self.ended("books")
 
     def test_an_order_while_it_works_and_one_after_its_end(self) -> None:
         self.brief("index", "WAIT go", "DIARY laps are done")

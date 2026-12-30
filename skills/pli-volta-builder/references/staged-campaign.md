@@ -86,8 +86,9 @@ words has no verdict. Its diary, its report and every word it said lie in the sa
 - **What several need is made first and once:** the captured inputs, the program that replays a layer or a pass, the
   build script. Until it is there the others write and test on the processors.
 - **Tell it something:** `lanes.py say NAME "..."`. A running agent finds it as an `OWNER` line in its diary, where it
-  looks before each new step; one that has ended goes on in its thread. A finding that others need goes into the common
-  orders the moment it is made.
+  looks before each new step; one that has ended goes on in its thread. One that says
+  "done" and is not gets the missing points this way; one that has turned in circles begins afresh (`lanes.py start` again).
+  A finding that others need goes into the common orders the moment it is made.
 - **See how all stand:** `lanes.py list`, every quarter of an hour. Do not read it off an old run's last line: three
   agents of ours were begun twice that way.
 - **Silent for twelve minutes means it hangs,** until you have seen the opposite. One of ours stood for three and a half
@@ -104,8 +105,9 @@ words has no verdict. Its diary, its report and every word it said lie in the sa
 - **Every free card works.** Not more agents at the cards than cards that are free for them; the others get processor
   work or another generation's card for everything but times. Whole-model runs come in blocks, for each holds every card.
 - **A long job runs in rounds:** `lanes.py start --hours 8` (`kernel-building.md`, "A long job").
-- **Stop measuring the old build.** Before its server goes down take from it what comparisons need: greedy answers to
-  the fixed questions, a recorded pass, its settings, its log.
+- **Stop measuring the old build.** Before its server goes down take from it what comparisons need: greedy answers
+  (`server_checks.py --keep`), its settings, its log. A recorded pass takes a start under the recorder: once, and the owner
+  is told.
 - **The owner session does not build.** It reads diaries, merges, keeps the list, answers agents within minutes and the
   owner at once.
 
@@ -178,11 +180,11 @@ our boards for five minutes. Read the weights ahead (`cat FILES > /dev/null`). S
 and the list, so that merging goes on.
 
 1. **Only the `moves` switches** (`all-on-moves.env` from `switches.py arms`). A short answer and a long read are
-   sensible, `server_checks.py` passes, and its greedy answers to the fixed questions are kept: they are the measure,
-   and the way back.
-2. **Everything on** (`all-on.env`). Its greedy answers must equal those of launch 1 word for word: that proves every
-   `same` switch, together and in the real server. In the same launch:
-   - `server_checks.py` again: several chats that write at once go where a lone one never comes.
+   sensible, and `server_checks.py --keep answers/moves.json` passes. The greedy answers it has kept are the measure, and
+   the way back.
+2. **Everything on** (`all-on.env`), with `--keep answers/all.json`. `identity_judge.py` lays the two files side by side:
+   equal word for word, that proves every `same` switch, together and in the real server. In the same launch:
+   - The other checks of `server_checks.py`: several chats that write at once go where a lone one never comes.
    - `switches.py said`: every switch shows in the log that it did some work. One that is on and never reached harms
      nothing, so no test of answers finds it.
    - Ask the way your users' program asks. Ours speaks `/v1/messages`, with tools and in a chat that grows, and two

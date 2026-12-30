@@ -3,7 +3,8 @@
 
 A capture is a JSON object {"prompts": [record, ...]} (or a bare list of records). A record is
     {"id": str, "prompt_sha256": str, "token_ids": [int, ...], "finish_reason": str (optional)}
-Write one per prompt, greedy decoding, from public prompts only.
+with "text": str in place of the ids where the server does not give them. `server_checks.py --keep FILE` writes one; your own has more prompts,
+greedy decoding, from public prompts only.
 
 Verdicts (exit code):
   PASS (0)          the same set of ids on both sides, each id once, every pair equal: same prompt digest,
@@ -41,6 +42,14 @@ def load(path):
     return items
 
 
+def said(record):
+    """What an answer is made of, and the answer: its tokens, or the letters of its text; ("", None) when it has neither."""
+    ids, text = record.get("token_ids"), record.get("text")
+    if isinstance(ids, list) and all(isinstance(v, int) and not isinstance(v, bool) for v in ids):
+        return "token", ids
+    return ("letter", text) if isinstance(text, str) and ids is None else ("", None)
+
+
 def gaps(name, items):
     """Reasons the capture itself is incomplete, and {id: record}."""
     reasons, by_id = [], {}
@@ -56,11 +65,11 @@ def gaps(name, items):
         by_id[k] = it
         if not isinstance(it.get("prompt_sha256"), str):
             reasons.append(f"{name}: {k!r} has no prompt_sha256")
-        t = it.get("token_ids")
-        if not isinstance(t, list) or not all(isinstance(v, int) and not isinstance(v, bool) for v in t):
-            reasons.append(f"{name}: {k!r} has no integer token_ids")
+        unit, t = said(it)
+        if not unit:
+            reasons.append(f"{name}: {k!r} has neither integer token_ids nor a text")
         elif not t and name == "reference":
-            reasons.append(f"{name}: {k!r} has an answer without a token: there is nothing to be equal to")
+            reasons.append(f"{name}: {k!r} has an answer without a {unit}: there is nothing to be equal to")
     return reasons, by_id
 
 
@@ -76,6 +85,8 @@ def judge(ref_items, arm_items):
     for k in sorted(set(ref) & set(arm), key=str):
         if FINISH in ref[k] and FINISH not in arm[k]:
             reasons.append(f"{k!r}: the reference records a finish reason, the arm does not")
+        if said(ref[k])[0] != said(arm[k])[0]:
+            reasons.append(f"{k!r}: the one has tokens and the other a text")
     if reasons:
         return "INCONCLUSIVE", reasons
     lines, differ = [], 0
@@ -83,17 +94,17 @@ def judge(ref_items, arm_items):
         r, a = ref[k], arm[k]
         if r["prompt_sha256"] != a["prompt_sha256"]:
             return "INCONCLUSIVE", [f"{k!r}: the two captures used different prompts"]
-        rt, at = r["token_ids"], a["token_ids"]
+        (unit, rt), (_, at) = said(r), said(a)
         first = next((i for i, (x, y) in enumerate(zip(rt, at)) if x != y), None)
         if first is None and len(rt) != len(at):
             first = min(len(rt), len(at))
             why = f"length differs ({len(rt)}, {len(at)})"
         elif first is not None:
-            why = f"token differs at position {first}"
+            why = f"{unit} differs at position {first}"
         elif FINISH in r and FINISH in a and r[FINISH] != a[FINISH]:
             first, why = len(rt), f"finish reason differs ({r[FINISH]}, {a[FINISH]})"
         else:
-            lines.append(f"{k}: identical ({len(rt)} tokens)")
+            lines.append(f"{k}: identical ({len(rt)} {unit}s)")
             continue
         differ += 1
         lines.append(f"{k}: DIFFERENT, {why}")
@@ -109,6 +120,8 @@ EXIT = {"PASS": 0, "FAIL": 1, "INCONCLUSIVE": 3}
 def self_test():
     def rec(k, ids, fin="stop", sha="p" ):
         return {"id": k, "prompt_sha256": sha + k, "token_ids": ids, "finish_reason": fin}
+    def text(k, words):
+        return {"id": k, "prompt_sha256": "p" + k, "text": words, "finish_reason": "stop"}
     ref = [rec("a", [1, 2, 3]), rec("b", [4, 5])]
     cases = [
         # same ids, same lengths -> PASS, "identical 2 of 2"
@@ -130,6 +143,11 @@ def self_test():
         # 'b' was answered with nothing on both sides -> INCONCLUSIVE; by the arm alone -> FAIL
         ("no answer", [rec("a", [1]), rec("b", [])], [rec("a", [1]), rec("b", [])], "INCONCLUSIVE"),
         ("no answer in the arm", ref, [rec("a", [1, 2, 3]), rec("b", [])], "FAIL"),
+        # answers kept as text: the same letters -> PASS; one letter less -> FAIL; text beside tokens -> INCONCLUSIVE
+        ("the same text", [text("a", "a mill")], [text("a", "a mill")], "PASS"),
+        ("a text cut short", [text("a", "a mill")], [text("a", "a mil")], "FAIL"),
+        ("an empty text on both sides", [text("a", "")], [text("a", "")], "INCONCLUSIVE"),
+        ("text beside tokens", [text("a", "a mill")], [rec("a", [1, 2])], "INCONCLUSIVE"),
     ]
     bad = 0
     for name, r, a, want in cases:

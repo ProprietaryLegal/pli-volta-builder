@@ -39,6 +39,8 @@ seventh.
 - `cards.py run --cards 8/9/10` takes one of these cards, in this order.
 - `upstream.py check --about WORDS` asks about one kind of work only, and `judge` takes one reason for many rows: with
   thousands of open rows the gate could not be passed.
+- `server_checks.py --keep FILE` keeps the greedy answers of a launch, and `identity_judge.py` lays those of two launches side
+  by side: the pair that proves a whole list needed a script of your own until now.
 - `fill_page.py places` compares every place that shows a figure with the bench's file.
 - The pages for agents (`templates/ORDERS.md`, the briefs, `AGENTS.md`) are short, and hold what an agent must know without
   opening another page.

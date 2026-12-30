@@ -34,7 +34,8 @@ You write one CUDA kernel for Tesla V100 (sm_70). Read `references/kernel-buildi
 
 ## The gap (measured; how to close it is yours)
 
-- The card allows <us>, the longer of <bytes> / 868 GB/s and <multiply-adds> / (512 x 80 x <clock held>).
+- The card allows <us>, the longer of <bytes> / <868 GB/s, or what your card's probe measured> and <multiply-adds> /
+  (512 x 80 x <clock held>).
 - Reachable: <us, and the stripped version that showed it; or UNKNOWN>. Today: <us at each shape, MEASURED how>, that is
   <..> % of what the card allows.
 - What holds it up: <e.g. the decoder waits for its loads>, shown by <a part left out or held up: the figures>.
@@ -54,7 +55,7 @@ case that is missing you name; a test that you think wrong you show wrong with a
 
 ## The job
 
-- <8> hours, in rounds (`lanes.py start <name> --builds "<words>" --hours <8>`): each begins from this page and
+- <8> hours, in rounds (`lanes.py start <name> --builds <word,word> --hours <8>`): each begins from this page and
   `PROGRESS.md`. One change, its test, its time; keep every version that passed.
 - **Stop** at 95 % of what the card allows; or when the rest is explained piece by piece, each piece measured, and two
   other structures have lost; or when the hours are over. Not at the first pass. Say at how many percent, and why.

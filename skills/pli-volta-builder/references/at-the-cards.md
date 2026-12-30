@@ -15,7 +15,7 @@ ledger by hand; a builder ran on after the line said free, and another session's
 
 ```bash
 cd /path/of/the/campaign
-S=/path/of/the/skill/scripts
+S=/path/of/the/skill/scripts                              # on the machine with the cards: install it there too
 python3 $S/cards.py setup campaign.json --state state     # boards from `nvidia-smi topo -m`, every card's health today
 python3 $S/cards.py run -- bash -c 'echo my card: $CARDS'  # the first run through the door
 ```
@@ -98,8 +98,11 @@ A launch that does not go through `cards.py run` (its driver starts the server i
 `cards.py quiet on --nobody --why "launch 2"` lets nothing in and comes back when every card is free; `quiet off` behind
 it, however the launch ends.
 
-Then `server_checks.py --url ...` (does it behave), `identity_judge.py` or `closeness_judge.py` on captures of the two
-arms (is it right). Card memory while you fill every chat, the largest value a card being the one that counts:
+Then `server_checks.py --url ... --keep answers/moves.json`: does it behave, and what does it answer. `identity_judge.py` lays
+the answers of two launches side by side; `closeness_judge.py` wants log-probabilities with them, by a script for your
+engine.
+
+Card memory while you fill every chat, the largest value a card being the one that counts:
 `nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits -lms 500 > memory.csv`.
 
 ## Tests on the processors

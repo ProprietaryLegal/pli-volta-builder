@@ -6,8 +6,8 @@ below; nothing above them changes.
 
 | # | Launch | Settings | Minutes | PASS | FAIL | INCONCLUSIVE | Prediction, and what would refute it |
 |---|---|---|---|---|---|---|---|
-| 1 | the measure | `arms/all-on-moves.env` | <15> | starts; a short answer and a long read make sense; `server_checks.py` passes; greedy answers to <n> prompts are kept | does not start, an error in the log, a check fails | the checks could not run | <...> |
-| 2 | all on | `arms/all-on.env` | <15> | greedy answers equal to 1's word for word at every one of <n> prompts; `server_checks.py` passes, several callers at once among them; every switch names itself at work in the log (`switches.py said`) | one differs; or as in 1 | an answer is missing | equal; <reads 1.12 x, a round 0.93 x of today; refuted under 1.04 x> |
+| 1 | the measure | `arms/all-on-moves.env` | <15> | starts; a short answer and a long read make sense; `server_checks.py --keep answers/moves.json` passes | does not start, an error in the log, a check fails | the checks could not run | <...> |
+| 2 | all on | `arms/all-on.env` | <15> | `server_checks.py --keep answers/all.json` passes; `identity_judge.py` finds it equal to 1's word for word, at your own <n> prompts too; every switch names itself at work in the log (`switches.py said`) | one differs; or as in 1 | an answer is missing | equal; <reads 1.12 x, a round 0.93 x of today; refuted under 1.04 x> |
 | 3 | room | `all-on.env`, <4> chats of <full length> | <25> | highest card under <MiB>, under <C> | over, or an allocation fails | the watcher has gaps | <MiB from the sum of the parts> |
 | 4 | quality of `moves` | `all-on.env`, perhaps with 2 or 3 in one launch | <40> | closeness lines <...>; scores on <public sets, n questions> no lower than the original's by more than <the spread between two runs of one model> | lower | fewer than <n> questions scored | <...> |
 | 5 | stop and start again | `all-on.env` twice | <20> | every card empty and no process left in between; an old chat goes on; the store's chats are read or refused, never misread | <...> | <...> | <...> |
