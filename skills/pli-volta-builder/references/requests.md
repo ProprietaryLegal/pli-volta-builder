@@ -107,7 +107,8 @@ server, a risk to a card); your advice with a *because*:
 - What only they can give besides (a name, a number) is one line at the end, each with your proposal.
 - What has one sensible answer and costs nothing is no question: one line that you do it, and why.
 - The last lines say how to answer and what silence means: "Write 1a 2b 3a. Where I hear nothing by Sunday noon I do
-  what I advise, except 3, which costs money." If your advice hangs on something you cannot see, say so.
+  what I advise, except 3, which costs money." Silence never opens one of the four gates: power, others' servers,
+  publishing and money wait for a word. If your advice hangs on something you cannot see, say so.
 
 ## Several builds, new sessions, publishing
 

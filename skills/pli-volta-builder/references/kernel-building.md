@@ -5,7 +5,7 @@ must pass is made before its first line, by `kernel-tests.md`; the order to an a
 
 KB marks evidence from [KernelBench](https://github.com/Infatoshi/kernelbench.com) (Elliot Arledge), KDA from NVIDIA's
 [Kernel Design Agents](https://github.com/NVlabs/kda) (December 2026): UPSTREAM, on newer cards. MEASURED is ours, on
-V100s.
+V100s, and so is a figure without a mark.
 
 **Contents:** Before a line is written · What the card allows · What holds it up · A product · Long passes, short rounds
 · One load of keys and values for many rows · Alone faster, in the round slower · A long job · The numerics contract ·
@@ -52,14 +52,18 @@ card's memory; the counters showed that memory idle most of the time, and loads 
 end.
 
 ```bash
-sudo ncu --clock-control none --section ComputeWorkloadAnalysis --section MemoryWorkloadAnalysis --section WarpStateStats \
-    --print-details all ./lab        # a lab that launches each program once
+cards.py run --who lab --tag counters --seconds 280 -- bash -c 'sudo -n timeout -k 5 240 env CUDA_DEVICE_ORDER=PCI_BUS_ID \
+    CUDA_VISIBLE_DEVICES=$CARDS "$(command -v ncu)" --clock-control none --section ComputeWorkloadAnalysis \
+    --section MemoryWorkloadAnalysis --section WarpStateStats --print-details all ./lab'      # it launches each program once
 ```
 
 - `nvprof` no longer reads any on a V100 with driver 580; Nsight Compute 2025.1.1, of CUDA 12.8, does (MEASURED). It needs
-  root where `/proc/driver/nvidia/params` says `RmProfilingAdminOnly: 1`.
+  root where `/proc/driver/nvidia/params` says `RmProfilingAdminOnly: 1`, and root is the owner's to allow.
+- sudo forgets which card the door gave and where CUDA lies, so both are named again. The door cannot end a program of
+  root, so `timeout` does.
 - It repeats every launch some dozens of times, one at a time: never a program that waits for another card's.
-- Left alone it locks the card's clock at its base while it counts, and ours ran so. Clocks are the owner's: hence `none`.
+- Left alone it locks the card's clock at its base while it counts, and ours ran so. Clocks are the owner's: hence `none`,
+  which is from the tool's own page; we have not run it on a V100.
 
 **Then ask the card by changing the kernel,** one question a build, for counters do not say what to change: agents that
 were handed some fifty raw ones reached 1.77 times, without any 3.35 (42 kernels,
@@ -317,4 +321,4 @@ Your own spot check is not the test. In this order, each step before the next:
 One row in the build's table of kernels (`templates/KERNEL-ENTRY.md`): switch, source, contract, cases, the three times,
 the gain in a layer and in the pass, its state (in, out with the numbers, candidate). It goes in by stage 3 of
 `staged-campaign.md`. When the test gains a case, run it over every kernel that is already in (KB: 17 of 97 published
-results fell). What works goes back upstream with its numbers.
+results fell). What works goes back upstream with its numbers when the owner says so.

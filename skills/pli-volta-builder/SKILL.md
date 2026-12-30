@@ -98,9 +98,9 @@ Read a phase's page before doing it, and only that one.
 6. **Merge at once, close the agent.** No launch for a single change. Somebody who built none of it reads the whole.
 7. **Launch everything together:** first only what moves the last bit, then everything. Equal answers show that the
    exact changes keep their promise.
-8. **The owner says when it is enough.** Sweep once more, one formal bench on a quiet machine, publish from a fresh
-   clone when the owner says so, wins and failures upstream, the list of what is left with its sizes; server down, all
-   cards to the next build.
+8. **The owner says when it is enough.** Sweep once more; one formal bench on a quiet machine; the list of what is left
+   with its sizes. When the owner says so, publish from a fresh clone and send wins and failures upstream. If another
+   build waits, the server goes down and all cards go to it; else it goes on serving.
 
 **What goes in:** a change that is exact and shown faster in the whole pass (in every lap by more than the old form's
 own spread) goes in **however small**; there is no percentage cutoff. Not shown, worse answers, or card memory the owner
@@ -121,7 +121,8 @@ permission covers it:
 1. **Power, clocks, any hardware setting.** The risk is to cards and power supplies that only the owner can judge.
 2. **Stopping what other people or programs use.** They get notice first. A test port, or a server only the owner
    uses, needs no question once the goal is set.
-3. **Publishing:** a repository, weights, a post. It is the owner's name.
+3. **Publishing:** a repository, weights, a post; a pull request, an issue or a comment in somebody else's repository. It
+   is the owner's name.
 4. **Spending:** a download the owner did not name, hardware, paid services.
 
 Write standing permissions into `BUILD-STATE.md` with date and limits ("tests need no question", "what is exact and
@@ -148,7 +149,8 @@ faster goes in", "tests may go on after a program's own card error"), and do not
    bench: beside an old bench it gives no percentage, not even "roughly".
 9. Tests go through the server's real entry point, with the served profile's values and rows like the users': the same
    word in every row makes all look cheap. Users' requests stay private; what is shared uses public text.
-10. Every change has a switch, off by default, and says in the log that it is on.
+10. Every change has a switch, off by default, and says in the log that it is on (in an engine of one's own a commit does
+    it).
 11. Rank by seconds saved in the users' task. No idle card while an idea is open. What is decided is not measured
     again.
 12. As many helpers as the owner allows and the work needs: the strongest model for kernels, design and review, an

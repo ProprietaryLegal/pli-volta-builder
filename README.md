@@ -181,9 +181,10 @@ The research behind it, the architecture of the card and every optimization of t
 ## What it will not do on its own
 
 Four things wait for your word unless you have ordered them by name or given a standing permission: power, clocks and
-other hardware settings; stopping a server that others use; publishing; spending money or downloading what you did not
-name. On a new card error (an Xid line in the kernel's log) it starts nothing and tells you; you may allow work to go
-on after a program's own mistake on healthy cards. It writes no password, card identifier or private name into a page.
+other hardware settings; stopping a server that others use; publishing, also a pull request or an issue in your name;
+spending money or downloading what you did not name. On a new card error (an Xid line in the kernel's log) it starts
+nothing and tells you; you may allow work to go on after a program's own mistake on healthy cards. It writes no
+password, card identifier or private name into a page.
 
 **Agents that it begins** (`lanes.py`) have nobody to ask, so their command says beforehand what they may do. The words in
 `templates/campaign.json` let them do whatever your user may, because in Codex's narrower sandbox an agent sees no card

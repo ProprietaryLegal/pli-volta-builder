@@ -50,11 +50,10 @@ nothing until the log shows the new path at work (`switches.py said`).
 
 ## 4. Quality of the whole
 
-- **Two builds with the same weights lie apart too: measure that first.** Two of ours with the same experts and other
-  kernels were 0.035 apart (mean KL of the next token), when the whole distance to the full model was 0.052 to 0.055
-  (MEASURED): two thirds of what looked like the price of smaller weights was rounding. So compare on one commit, with that
-  distance beside the result, on many texts, and by answers the model writes: a text it knows by heart jumps by whole nats
-  from rounding alone.
+- **Two builds with the same weights lie apart too: measure that first.** The same weights behind other kernels lay 0.035 apart
+  (mean KL of the next token), when the distance to the full model was about 0.05 (MEASURED): two thirds of what looked like the
+  price of smaller weights was rounding. So compare on one commit, with that distance beside the result, on many texts, and by
+  answers the model writes: a text it knows by heart jumps by whole nats from rounding alone.
 - Scores on public question sets, against the original model with the same settings; the sets, the number of questions and
   the spread between two runs of one model are named.
 - **A rule that says no to a finished build is neither bent nor repeated until it says yes.** One of ours refused a build

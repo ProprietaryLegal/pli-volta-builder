@@ -36,7 +36,10 @@ eighth.
 - **An answer to the owner** has a form: what is done, what is left, tokens a second as they are today beside the new
   (`references/requests.md`).
 - `make_broken.py` tries your test on every broken form and says caught, missed or not tried, and refuses a broken form
-  whose machine code is that of the good one.
+  whose machine code and tables are those of the good one.
+- `bench.py` ends with 3 and one sentence when no server answers, in place of a traceback and the code for failed figures.
+- **Two rules say more.** The gate for publishing names pull requests, issues and comments in other people's repositories
+  too, and a finished server goes on serving when no other build waits for its cards.
 - `cards.py run --cards 8/9/10` takes one of these cards, in this order.
 - `upstream.py check --about WORDS` asks about one kind of work only, and `judge` takes one reason for many rows: with
   thousands of open rows the gate could not be passed.

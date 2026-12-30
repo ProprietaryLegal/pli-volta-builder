@@ -4,6 +4,8 @@ Every expectation is what the head of cards.py promises, checked from outside: e
 The tests wait for events and not for seconds: on a full machine a program can need seconds to start."""
 import json
 import os
+import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -35,6 +37,11 @@ for i in map(int, only):
     say = {"index": i, "pci.bus_id": f"00000000:{16 + i:02X}:00.0", "memory.used": 900 if pids else read("used", i, "0"), "temperature.gpu": read("heat", i, "40"),
            "retired_pages.double_bit.count": read("retired", i, "0"), "retired_pages.pending": "No", "pcie.link.width.current": read("width", i, "16"), "ecc.errors.uncorrected.volatile.device_memory": read("ecc", i, "0")}
     print(", ".join(str(say.get(name, 0)) for name in q[1].split(",")))
+'''
+# What sudo leaves of the environment on an ordinary machine: nothing, and a PATH of its own in which no CUDA lies (here a folder with two programs).
+SUDO = r'''#!/bin/bash
+while [[ $1 == -* ]]; do shift; done
+exec env -i PATH="$(dirname "$0")/roots" HOME=/root "$@"
 '''
 # A pretended test: says it is on its cards, notes when it began and ended, may leave a child behind or write an Xid line. It runs for so many
 # seconds, or until a file of the given name is there.
@@ -411,6 +418,26 @@ class Door(unittest.TestCase):
         self.do(*self.words("own", 0.1, who="x"))
         self.assertEqual((self.story()["else"][2], self.story()["own"][2]), ("1", "0"))
         self.assertEqual(self.do(*self.words("asked", 0.1, who="b", cards="0")).returncode, 9)
+
+    def test_the_command_for_the_counters_as_its_page_has_it(self):
+        """references/kernel-building.md, "What holds it up": the counters need root. The command is run as it stands there, with a sudo that forgets as sudo
+        does. The program must land on the card that the door gave (0 is somebody else's), and end by itself before the door's time is over: the
+        door cannot end what root began."""
+        blocks = [b for b in re.findall(r"```bash\n(.*?)```", (HERE.parent / "references/kernel-building.md").read_text(), re.S) if "ncu" in b]
+        self.assertEqual(len(blocks), 1)
+        (self.f / "bin/roots").mkdir(parents=True)
+        for name in ("env", "timeout"):
+            (self.f / "bin/roots" / name).symlink_to(shutil.which(name))
+        for name, text in (("bin/sudo", SUDO), ("bin/ncu", '#!/bin/bash\necho "on card $CUDA_VISIBLE_DEVICES by $CUDA_DEVICE_ORDER: $*"\n'), ("bin/cards.py", f'#!/bin/bash\nexec "{sys.executable}" "{CARDS}" "$@"\n'), ("lab", "#!/bin/bash\n")):
+            (self.f / name).write_text(text)
+            (self.f / name).chmod(0o755)
+        self.do("give", "0", "main/other")
+        r = subprocess.run(["bash", "-c", blocks[0]], cwd=self.f, env=self.env | {"PATH": f"{self.f / 'bin'}:{os.environ['PATH']}"}, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"(?m)^on card [1-5] by PCI_BUS_ID: .*--clock-control none .*\./lab$")
+        self.assertRegex((self.f / "state/ledger.tsv").read_text(), rf"USING\t{re.search(r'on card (.)', r.stdout)[1]}\t")
+        soft, hard = map(int, re.search(r"timeout -k (\d+) (\d+)", blocks[0]).groups())
+        self.assertLess(soft + hard, int(re.search(r"--seconds (\d+)", blocks[0])[1]))
 
     def test_the_test_goes_on_when_the_shell_is_cut_off(self):
         p = self.start("alone", "go", cards="2")

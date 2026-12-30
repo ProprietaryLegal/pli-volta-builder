@@ -64,6 +64,26 @@ class Pages(unittest.TestCase):
                 self.assertTrue(title.rstrip(".,") in pages.get(Path(file).name, ""), f"{p.name} sends the reader to {file}, {title!r}, and it is not there")
         self.assertGreater(seen, 8)
 
+    def test_no_page_ends_what_belongs_to_others(self) -> None:
+        """Rule 3: end only what you started. One page said of another build's helper that it "is ended"."""
+        for p in PAGES:
+            text = re.sub(r"[*`]", "", " ".join(p.read_text().split()))
+            said = re.findall(r"(?i)[^.]*\b(?:another|other) (?:build|session|agent|program)s?'s? [^.]*\b(?:is|are|gets|must be) (?:ended|killed|stopped)\b[^.]*\.", text)
+            self.assertEqual(said, [], p.name)
+
+    def test_what_goes_out_in_the_owners_name_waits_for_the_owners_word(self) -> None:
+        plain = lambda p: re.sub(r"[*`]", "", " ".join(p.read_text().split()))
+        gate = re.search(r"3\. Publishing: (.*?) 4\. Spending", plain(SKILL / "SKILL.md"))
+        self.assertTrue(gate)
+        for what in ("repository", "weights", "post", "pull request", "issue", "comment"):
+            self.assertIn(what, gate[1])
+        seen = 0
+        for p in PAGES:
+            for said in re.findall(r"[^.]*\b(?:go|goes|send|sends) (?:back )?(?:upstream|to them)\b[^.]*\.|[^.;]*\bsend wins[^.;]*[.;]", plain(p)):
+                seen += 1
+                self.assertIn("owner", said, f"{p.name}: {said}")
+        self.assertGreater(seen, 2)
+
     def test_every_tool_prints_its_page_without_arguments(self) -> None:
         for f in sorted((SKILL / "scripts").glob("*.*")):
             if f.name == "chat.py":     # only imported

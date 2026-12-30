@@ -59,7 +59,8 @@ than what the owner has already.
    (`fill_page.py places LIST results.json`) with what must stand there and what must not: one release of ours changed eight
    places, and two rounds of corrections found the old figure in two of them. Then read the page as a stranger, not logged in.
 10. **A post** only if the owner wants one, drafted from `templates/POST.template.md` in the owner's voice, sent by the owner.
-11. **Wins and failures go upstream** with their figures and conditions, as pull requests or issues; their reviews are answered.
+11. **Wins and failures go upstream when the owner says so,** with their figures and conditions, as pull requests or issues; their
+    reviews are answered.
 
 Fix wording in later commits; do not hold a release for rounds of review. Commits carry the name and address of the account that
 publishes and say what changed. Agents tend to add a line that credits themselves, also in commands they write down for later: it

@@ -52,11 +52,12 @@ So a figure that looks wrong is first laid beside what the other sessions did in
 
 ## The cards move on
 
-When the first build is published, or at the hour the owner names (often: when it is benched): its server comes down, every card
-is seen empty, `cards.py share N` frees each card that was given to its launches, `cards.py healthy` compares with the first
-day, the order in `builds` changes and `longest_s` with it, and the next session is told that it is first now. If the finished
-build must serve again, that is an order of the owner, with a time. A public post that covers two builds waits until both are
-benched.
+If no build waits, the finished one goes on serving. If one does, and nobody but the owner uses the server (else gate 2 in
+`SKILL.md`): once the first build is published, or at the hour the owner names (often: when it is benched), its server comes
+down, every card is seen empty, `cards.py share N` frees each card that was given to its launches, `cards.py healthy` compares
+with the first day, the order in `builds` changes and `longest_s` with it, and the next session is told that it is first now. If
+the finished build must serve again, that is an order of the owner, with a time. A public post that covers two builds waits
+until both are benched.
 
 ## Handing a build to a new session
 

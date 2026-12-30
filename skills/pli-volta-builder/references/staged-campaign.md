@@ -25,7 +25,7 @@ Launch everything · 6 Bench, publish, hand on · How small it can be · What th
 | 3 Prove one change | each is merged, or closed with its numbers | `make_broken.py`, `by_turns.py`, `machine_code.py`; `templates/RULE.md` |
 | 4 Merge, read, rehearse | one list of what is on, read by somebody who built none of it, rehearsed without cards | `switches.py`, `frozen_test.sh` |
 | 5 Launch everything | the pair, the scores, the memory and the behaviour have passed; the package starts as a stranger starts it | `server_checks.py`, `switches.py halve`; `templates/LAUNCHES.md` |
-| 6 Bench, publish, hand on | each figure measured twice on a quiet machine; a stranger can run it; the cards belong to the next build | `bench.py`, `fill_page.py`; `phases/10-publish.md` |
+| 6 Bench, publish, hand on | each figure measured twice on a quiet machine; a stranger can run it; the cards belong to the next build, if one waits | `bench.py`, `fill_page.py`; `phases/10-publish.md` |
 
 ## Stage 0: ground rules (an hour, once)
 
@@ -225,9 +225,10 @@ was true.
 
 `upstream.py sweep` once more; what fits and is quickly proven goes in first. Then one bench, on the finished build,
 once, on a quiet machine (`at-the-cards.md`, "The bench"). If somebody asks for numbers earlier: say that it has not
-been benched, and give what a launch happened to show, with its conditions. Publish by `phases/10-publish.md`. Then stop
-the server, see the cards empty, `cards.py healthy`, `cards.py share CARD` for each card that was given to the launches,
-move the next build to the front of `builds`, write the handover (`many-builds.md`).
+been benched, and give what a launch happened to show, with its conditions. Publish by `phases/10-publish.md`. If
+another build waits, its turn begins as in `many-builds.md` ("The cards move on"): server down, cards seen empty,
+`cards.py healthy`, `cards.py share CARD` for each card that was given to the launches, the next build at the front of
+`builds`. If none waits, the server goes on serving. Then the handover.
 
 ## How small it can be
 

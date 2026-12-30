@@ -130,6 +130,7 @@ your own, compiles and copies too; look, until no other program takes more than 
 ```bash
 cards.py quiet on --why "the formal bench"        # tells what still runs; wait for it
 cards.py run --who launch --cards all --timed --seconds 14400 --tag bench-server -- bash serve.sh &   # your launcher
+until curl -sf http://127.0.0.1:8000/health || ! kill -0 $!; do sleep 5; done     # it answers, or it has ended
 bench.py run --url http://127.0.0.1:8000 --out bench/2026-01-31 --quiet-file state/QUIET --words "8 x V100-SXM2-32GB, 200 W"
 cards.py quiet off
 ```
@@ -182,9 +183,9 @@ about 100,000.
 
 **Before the bench** say which hardware thread belongs to whom:
 `cat /sys/devices/system/cpu/cpu*/topology/thread_siblings_list | sort -u` shows which two are one core. The thread that
-launches a worker's kernels gets a core of its own. Another build's helper that is pinned there is **ended, not left
-idle**. `systemctl list-timers` shows what starts by itself. Just before the first cell nothing but the server takes
-more than a fifth of a thread:
+launches a worker's kernels gets a core of its own. Another build's helper that is pinned there must be gone, not only
+idle: ask the session it belongs to, or the owner, to end it; never end it yourself. `systemctl list-timers` shows what
+starts by itself. Just before the first cell nothing but the server takes more than a fifth of a thread:
 
 ```bash
 top -b -n 2 -d 5 | awk '/^top/ {n++} n == 2 && $1 ~ /^[0-9]+$/ && $9 > 20'
