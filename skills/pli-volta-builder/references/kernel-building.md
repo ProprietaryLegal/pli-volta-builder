@@ -250,9 +250,10 @@ Write it before the code.
 Your own spot check is not the test. In this order, each step before the next:
 
 1. The loops on the processors with buffers of exact size (every new address), and the order of a tensor core's fragments
-   alone (one-hot inputs against a plain loop) before the whole kernel. A fault that makes a wrong address or an endless
-   wait stays here: on a card it is an Xid line and stops everybody. Where card code runs on processors, a wait takes both
-   ends of its time from **one** clock.
+   alone (one-hot inputs against a plain loop) before the whole kernel. `tests/cuda_on_cpu.h` is a start: the little of
+   CUDA that our probe uses, one block after another, so blocks that wait for each other need more. A fault that makes a
+   wrong address or an endless wait stays here: on a card it is an Xid line and stops everybody. Where card code runs on
+   processors, a wait takes both ends of its time from **one** clock.
 2. The card under memcheck with padding, smallest and largest shape, every wait with an end of its own. racecheck and
    synccheck once if blocks wait for each other or share memory.
 3. The test, tried on broken forms (`make_broken.py`). If you believe the test is wrong, say so with a witness; do not
