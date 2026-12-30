@@ -46,8 +46,24 @@ and the next one knows where to go on.
 
 ## What holds it up
 
-Ask the card by changing the kernel, one question a build. Raw profiler counters mislead: agents that were handed some
-fifty of them reached 1.77 times, without any 3.35 (42 kernels, [2606.26453](https://arxiv.org/abs/2606.26453)).
+**First the card's own counters, once, before anything is built again:** how busy its memory and its tensor cores were,
+and what the warps waited for. They tell which limit it is *not*. A kernel of ours was taken for one that waits for the
+card's memory; the counters showed that memory idle most of the time, and loads that came late, barriers and an uneven
+end.
+
+```bash
+sudo ncu --clock-control none --section ComputeWorkloadAnalysis --section MemoryWorkloadAnalysis --section WarpStateStats \
+    --print-details all ./lab        # a lab that launches each program once
+```
+
+- `nvprof` no longer reads any on a V100 with driver 580; Nsight Compute 2025.1.1, of CUDA 12.8, does (MEASURED). It needs
+  root where `/proc/driver/nvidia/params` says `RmProfilingAdminOnly: 1`.
+- It repeats every launch some dozens of times, one at a time: never a program that waits for another card's.
+- Left alone it locks the card's clock at its base while it counts, and ours ran so. Clocks are the owner's: hence `none`.
+
+**Then ask the card by changing the kernel,** one question a build, for counters do not say what to change: agents that
+were handed some fifty raw ones reached 1.77 times, without any 3.35 (42 kernels,
+[2606.26453](https://arxiv.org/abs/2606.26453)).
 
 1. **Leave a part out** (reading weights, decoding, reading activations, multiplying; the answer may be wrong) and time
    the rest.
@@ -102,6 +118,12 @@ evict-first loads where blocks share their rows, 28.
   product, and other ways to feed the loop, they reached 72 to 76.
 - **Every load works several times.** A warp fetches 32 rows by 32 columns and uses each four times over; the sums stay in
   registers from the first step to the last.
+- **Two limits that are nearly equal do not both fill.** L1 and shared memory answer through one port, 128 bytes a clock
+  for the whole SM: a 16-byte load or store of a warp takes it for 4 clocks, a warp product takes its own scheduler's
+  tensor unit for 8. Count both for one step of the loop: 64 products are 512 clocks, their 24 loads and 5 stores 116, and
+  four schedulers want the port at once, 464 of the 512. Only fewer loads a product help there. The probe's loop asks for
+  the port half of the time with the numbers from shared memory alone, and reaches 97 %; as a whole product three quarters
+  of it, and reaches 67, a barrier among the reasons (the port by arithmetic, the shares MEASURED).
 - **Count the blocks an SM** (`whole_pass.py` prints them). With two at once 6.0 blocks an SM reached 67 %, 6.4 only 54,
   7.0 58, 8.0 67: the last round is paid whole. Cut the pass or the tiles so that it comes out even, or put several
   products into one launch.
@@ -122,6 +144,9 @@ A prompt pass and a round of writing are two programs with two limits, and what 
 
 - **The border between the two is measured,** at every row count around it. One set by guess left a prompt of 300 words at
   little more than half its speed.
+- **Deal the rows of a prompt to the cards in small bands by turns,** not in one piece a card, wherever a later row has
+  more to do. A row looks back at all before it: with nothing in front of the piece the last of four cards has 7/16 of
+  that work in place of a quarter, and in every layer the others wait for it (arithmetic; bands are what we use).
 - **Joining a round's launches is all or nothing.** Two joined steps lost, a layer's launches joined lost; a whole round
   in one launch, whose blocks stay and walk a list of steps, won in each of three models. It is days of work, wants
   short code, and asks for every step's weights a window ahead. A fusion is worth the kernels it removes, not the gaps:
@@ -156,7 +181,12 @@ Over 384 tasks replacements 1.6 to 6.6 times faster gave at most 1.25 times end 
 - **Evict-first loads** (`__ldcs`) for what **one** block reads **once** a round: one drafter's weights gained 23 us a
   round; index keys that several blocks read lost 6.6 us a layer. Measure each loop, and keep the half that gains.
 - **What won for one shape** (a cache hint, a wider tile, two blocks an SM) lost for the next, twelve times of twelve in
-  one lane. It is a trial each time, and no rule.
+  one lane. It is a trial each time, and no rule. In our prompt passes lost:
+  - tiles of four by four products a warp for experts that a router chooses: they leave an SM 8 warps in place of 16, too
+    few to hide the wait for memory (every lap slower, MEASURED); and the same tiles in a program that waits for links;
+  - in the long product, loads asked for still earlier, or a loop of four steps. Both were to get round the one counter
+    that the compiler gives to all loads under way at a loop's end, so that who waits for the oldest waits for all. The
+    experts' products did gain from loads a full step ahead.
 - **A queue waits for another card, never a program** (`cuStreamWaitValue32`): a launch of one thread that waited kept a
   launch of 160 blocks off the card, 12.9 ms a round in place of 4.8 (MEASURED). Where a block must wait for a word,
   many on one 128-byte line of host memory slow everything beside them; the loop reads through a volatile pointer, and

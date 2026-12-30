@@ -26,7 +26,8 @@ eighth.
 - **`references/own-engine.md`:** a serving engine of one's own: when it pays, in which order, one definition from which
   both sides of a call are made.
 - In `references/kernel-building.md`: the limit of a product, long passes against short rounds, one load of keys and
-  values for many rows, and why much that wins alone loses in the round.
+  values for many rows, why much that wins alone loses in the round, and the card's own counters before a kernel is built
+  again, with the profiler that still reads a V100.
 
 **Better**
 

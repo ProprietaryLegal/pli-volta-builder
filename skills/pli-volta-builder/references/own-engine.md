@@ -66,6 +66,8 @@ file.
 - **What the start measures decides for the server's whole life.** So it times its rounds with rows like the users',
   goes through the whole list twice, and refuses a card that comes late.
 - **No switches.** One way for each thing; the older one lies in git, and old against new is two frozen copies by turns.
+- **No near-copy behind a new door.** When a change brings a program that does almost what one of yours does, the choice
+  goes behind the old door. One joining of ours came out 654 lines shorter that way.
 - **It runs only from a frozen copy,** named by what it holds. A library that is written over while a server has it open
   is a crash.
 - **A plan for memory that a test can call:** what each card holds, how many chats fit, what is left. A server that
