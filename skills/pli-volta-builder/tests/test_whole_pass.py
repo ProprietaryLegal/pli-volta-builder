@@ -22,20 +22,21 @@ class WholePass(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.home = Path(t.name)
 
-    def recording(self, name: str, launches: list[Launch], shapes: dict[str, tuple[int, int, int, int]] | None = None) -> str:
-        """A recording in the form that nsys writes; its tables are taken from the real one. Shape: blocks, threads a block, registers a thread, shared memory."""
+    def recording(self, name: str, launches: list[Launch], shapes: dict[str, tuple[int, int, int, int]] | None = None, processes: tuple[int, ...] = (4711,)) -> str:
+        """A recording in the form that nsys writes; its tables are taken from the real one. Shape: blocks, threads a block, registers a thread, shared memory.
+        The launches belong to these processes by turns; nsys keeps a process's number in bits 24 to 47 of globalPid."""
         db = sqlite3.connect(self.home / name)
         db.executescript("\n".join(line for line in (HERE / "recorded_pass.sql").read_text().splitlines() if line.startswith("CREATE")))
         names = sorted({n for *_, n in launches})
         db.executemany("insert into StringIds values(?,?)", [(i, f"void {n}<(int)8>(const uint4 *, unsigned int)") for i, n in enumerate(names)])
-        for card, start, end, n in launches:
-            at = (round(start * 1000), round(end * 1000), card)
+        for i, (card, start, end, n) in enumerate(launches):
+            at = (round(start * 1000), round(end * 1000), card, (1 << 48) + (processes[i % len(processes)] << 24))
             if n == "copy":
-                db.execute("insert into CUPTI_ACTIVITY_KIND_MEMCPY(start,end,deviceId,contextId,streamId,bytes,copyKind) values(?,?,?,1,7,4096,1)", at)
+                db.execute("insert into CUPTI_ACTIVITY_KIND_MEMCPY(start,end,deviceId,globalPid,contextId,streamId,bytes,copyKind) values(?,?,?,?,1,7,4096,1)", at)
             else:
-                into = "start,end,deviceId,contextId,streamId,demangledName,shortName,registersPerThread,gridX,gridY,gridZ,blockX,blockY,blockZ,staticSharedMemory,dynamicSharedMemory,localMemoryPerThread,localMemoryTotal,gridId"
+                into = "start,end,deviceId,globalPid,contextId,streamId,demangledName,shortName,registersPerThread,gridX,gridY,gridZ,blockX,blockY,blockZ,staticSharedMemory,dynamicSharedMemory,localMemoryPerThread,localMemoryTotal,gridId"
                 blocks, threads, registers, shared = (shapes or {}).get(n, (160, 256, 64, 0))
-                db.execute(f"insert into CUPTI_ACTIVITY_KIND_KERNEL({into}) values(?,?,?,1,7,?,?,?,?,1,1,?,1,1,?,0,0,0,0)", (*at, names.index(n), names.index(n), registers, blocks, threads, shared))
+                db.execute(f"insert into CUPTI_ACTIVITY_KIND_KERNEL({into}) values(?,?,?,?,1,7,?,?,?,?,1,1,?,1,1,?,0,0,0,0)", (*at, names.index(n), names.index(n), registers, blocks, threads, shared))
         db.commit()
         db.close()
         return name
@@ -105,6 +106,26 @@ class WholePass(unittest.TestCase):
         self.assertEqual(self.row(text, "a<8>")[1:8], ["1", "5.000", "0.000", "6.000", "60", "%", "-1.000"])
         self.assertRegex(text, r"(?m)^a<8>: beside others\. It was on the card for 10\.000 ms and was given 5\.000 of them")
         self.assertIn("a<8>: faster than the card can be", self.limited(rec, 3, a=9982))         # 11.5 ms of reading in 10
+
+    def test_two_processes_that_both_say_card_0(self) -> None:
+        """Seen in a recording of two processes, each shown one card of its own by CUDA_VISIBLE_DEVICES: both are written down as card 0, and nothing in the file
+        says that these are two. Here each runs `layer` for 10 ms, at the same time. On cards of their own that is one launch of 10 ms on each; on one
+        card it is two launches that share 10 ms. Neither may be guessed."""
+        rec = self.recording("a.sqlite", [(0, 0, 10000, "layer"), (0, 0, 10000, "layer")], processes=(4712, 4711))
+        said = self.says(3, rec)
+        for word in ("INCONCLUSIVE", "2 processes", "card 0", "--processes own", "--processes same"):
+            self.assertIn(word, said)
+        own = self.says(0, rec, "--processes", "own")
+        self.assertIn("pass of 10.000 ms on 2 cards", own)
+        self.assertEqual([self.row(own, str(c))[1:] for c in (0, 1)], [["10.000", "0.000", "0.000", "0.000", "1"]] * 2)
+        self.assertEqual(self.row(own, "layer<8>")[1:3], ["1", "10.000"])
+        self.assertIn("card 0 is card 0 of process 4711, card 1 is card 0 of process 4712", own)
+        same = self.says(0, rec, "--processes", "same")
+        self.assertIn("pass of 10.000 ms on 1 card (", same)
+        self.assertEqual(self.row(same, "layer<8>")[1:3], ["2", "10.000"])
+        self.assertIn("INCONCLUSIVE", self.says(3, self.recording("one.sqlite", self.PASS), "--against", rec))
+        # eight cards, a process for each, and each sees them all: nothing to ask
+        self.assertIn("on 8 cards", self.says(0, self.recording("all.sqlite", [(c, 0, 10000, "layer") for c in range(8)], processes=tuple(range(4711, 4719)))))
 
     def test_a_launch_that_does_not_come_out_even(self) -> None:
         """Measured on a V100 with volta_probe's product, two blocks an SM at once: 480 blocks reach 66.7 % of the limit, 512 reach 54.2, 560 reach 58.4. 512 are

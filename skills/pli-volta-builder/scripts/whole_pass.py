@@ -17,13 +17,15 @@
   --pause MS           a pass is a stretch without a pause of so many ms on all cards (default 1);   --pass N: the N-th from the end (default 1)
   --unrecorded MS      how long the same pass takes when nobody records: what the recorder itself costs
   --list CARD          every launch of the pass on that card, in order: begin, nothing before it, time, grid, registers
+  --processes own|same several processes ran on what each of them calls card 0, and a recording does not say whether that is one card. own: each was
+                       shown cards of its own (CUDA_VISIBLE_DEVICES), and they are numbered anew; same: they share it. Asked for only then
 
 How the time is given out, on each card: a moment in which several programs run is shared by them (what waits gets only what nobody else uses); one
 in which only a copy or a memory-set runs is "copies alone"; one in which nothing runs stands before the program that comes next. The table is the
 mean of all cards. So the lines add up to the pass, and a program is not made to look long by what ran beside it. Its share of what the card allows
 ("there") is of the time it was on the card, alone or not. One that ran on some of the cards only, or beside others, is told below the table.
 "6.4 by 2": the program's longest launch has 6.4 blocks for each SM, and two fit there at once. That is 3.2 rounds, and the last one is paid whole.
-Exit: 0 read, 2 usage, 3 INCONCLUSIVE: nothing recorded, or a program that would have been faster than the card can be.
+Exit: 0 read, 2 usage, 3 INCONCLUSIVE: nothing recorded, a program that would have been faster than the card can be, or --processes is missing.
 """
 from __future__ import annotations
 
@@ -111,21 +113,30 @@ def at_once(threads: int, registers: int, shared: int) -> int:
     return max(1, min(4 * min(WARPS // 4, each) // warps, SHARED // shared if shared else WARPS))
 
 
-def read(file: Path) -> list[Event]:
+def read(file: Path, processes: str | None) -> tuple[list[Event], str]:
+    """All that ran; and, where the processes' own cards were numbered anew, a line that says which is which."""
     if not file.is_file():
         raise Wrong(f"there is no file {file}")
     db = sqlite3.connect(f"file:{file}?mode=ro", uri=True)
     try:
         tables = {n for (n,) in db.execute("select name from sqlite_master where type='table'")}
         events: list[Event] = []
+        seats = sorted({seat for t in tables & {f"CUPTI_ACTIVITY_KIND_{kind}" for kind in ("KERNEL", "MEMCPY", "MEMSET")} for seat in db.execute(f"select distinct ifnull(globalPid, 0), deviceId from {t}")})
+        numbers = [card for _, card in seats]
+        twice = [card for card in sorted(set(numbers)) if numbers.count(card) > 1]
+        if twice and processes is None:
+            raise Nothing(f"{numbers.count(twice[0])} processes ran on what each of them calls card {twice[0]}, and a recording does not say whether that is one card. "
+                          "Each was shown cards of its own (CUDA_VISIBLE_DEVICES): --processes own. They share it: --processes same")
+        anew = bool(twice) and processes == "own"
+        at = {seat: i if anew else seat[1] for i, seat in enumerate(seats)}
         if "CUPTI_ACTIVITY_KIND_KERNEL" in tables:
             names = {i: short(v) for i, v in db.execute("select id, value from StringIds where id in (select demangledName from CUPTI_ACTIVITY_KIND_KERNEL)")}
-            for card, start, end, name, blocks, threads, registers, shared in db.execute(
-                    "select deviceId, start, end, demangledName, gridX * gridY * gridZ, blockX * blockY * blockZ, registersPerThread, staticSharedMemory + dynamicSharedMemory from CUPTI_ACTIVITY_KIND_KERNEL"):
-                events.append(Event(card, start, end, names[name], True, f"{blocks} blocks of {threads}, {registers} registers", blocks, at_once(threads, registers, shared)))
+            for process, card, start, end, name, blocks, threads, registers, shared in db.execute(
+                    "select ifnull(globalPid, 0), deviceId, start, end, demangledName, gridX * gridY * gridZ, blockX * blockY * blockZ, registersPerThread, staticSharedMemory + dynamicSharedMemory from CUPTI_ACTIVITY_KIND_KERNEL"):
+                events.append(Event(at[process, card], start, end, names[name], True, f"{blocks} blocks of {threads}, {registers} registers", blocks, at_once(threads, registers, shared)))
         for table, words in (("MEMCPY", "a copy"), ("MEMSET", "a memory-set")):
             if f"CUPTI_ACTIVITY_KIND_{table}" in tables:
-                events += [Event(card, start, end, words, False, f"{size} bytes") for card, start, end, size in db.execute(f"select deviceId, start, end, bytes from CUPTI_ACTIVITY_KIND_{table}")]
+                events += [Event(at[process, card], start, end, words, False, f"{size} bytes") for process, card, start, end, size in db.execute(f"select ifnull(globalPid, 0), deviceId, start, end, bytes from CUPTI_ACTIVITY_KIND_{table}")]
         if not any(e.program for e in events):
             whole = "CUPTI_ACTIVITY_KIND_GRAPH_TRACE" in tables and db.execute("select count(*) from CUPTI_ACTIVITY_KIND_GRAPH_TRACE").fetchone()[0]
             raise Nothing("no program ran in it" + (", only recorded graphs, each seen as one block: record with --cuda-graph-trace=node" if whole else ""))
@@ -133,7 +144,7 @@ def read(file: Path) -> list[Event]:
         raise Nothing(f"{file} is no recording that nsys exported as sqlite ({e})") from e
     finally:
         db.close()
-    return sorted(events, key=lambda e: (e.start, e.end))
+    return sorted(events, key=lambda e: (e.start, e.end)), ", ".join(f"card {i} is card {card} of process {process >> 24 & 0xFFFFFF}" for i, (process, card) in enumerate(seats)) if anew else ""
 
 
 def stretches(events: list[Event], pause: float) -> list[list[Event]]:
@@ -315,12 +326,16 @@ def main(argv: list[str]) -> int:
     p.add_argument("--pass", dest="which", type=int, default=1)
     p.add_argument("--unrecorded", type=float)
     p.add_argument("--list", dest="listed", type=int, metavar="CARD")
+    p.add_argument("--processes", choices=("own", "same"))
     a = p.parse_args(argv)
     if a.pause <= 0 or a.which < 1:
         p.error("--pause is above 0, --pass is 1 or more")
     waits = [w for w in a.waits.split(",") if w]
     try:
-        events, note = the_pass(read(a.recording), a.pause, a.begins, a.which)
+        recorded, which_is_which = read(a.recording, a.processes)
+        events, note = the_pass(recorded, a.pause, a.begins, a.which)
+        if which_is_which:
+            print(which_is_which)
         if a.listed is not None:
             return every_launch(events, a.listed)
         cards, whole = cards_of(events, waits)
@@ -328,7 +343,7 @@ def main(argv: list[str]) -> int:
         for e in (e for e in events if e.program):
             longest[e.name] = max(e, longest.get(e.name, e), key=lambda e: e.ns)
         if a.against:
-            before, _ = the_pass(read(a.against), a.pause, a.begins, a.which)
+            before, _ = the_pass(read(a.against, a.processes)[0], a.pause, a.begins, a.which)
             return compare(cards_of(before, waits), (cards, whole))
         return show(cards, whole, note, waits, a.work, a.unrecorded, longest)
     except Nothing as e:
