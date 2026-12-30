@@ -17,21 +17,21 @@ seventh.
   card, how many blocks an SM gets, and one recording beside another.
 - **`by_turns.py`: old against new.** It runs both in changing order, programs or whole servers, and gives the word:
   shown, not shown, or nothing to decide by.
-- **`machine_code.py`: what the compiler really made.** Registers, stack, length of the text, loads behind a choice; whether
-  two builds are the same or another; whether a layer's programs fit together into 128 KB.
+- **`machine_code.py`: what the compiler really made.** Registers, stack, length of the text, loads behind a choice;
+  whether two builds are the same or another; whether a layer's programs fit together into 128 KB.
 - **`lanes.py`: agents at work.** Begins one on its order (not before what others have about it is judged), tells it
   something while it runs, lists how all stand, closes what has ended and is merged.
 - **`volta_probe.cu product`:** a whole product of two matrices, part after part, as a share of what the tensor cores can
   do. It shows which part of the usual form costs what.
-- **`references/own-engine.md`:** a serving engine of one's own: when it pays, in which order, one definition from which both
-  sides of a call are made.
-- In `references/kernel-building.md`: the limit of a product, long passes against short rounds, one load of keys and values
-  for many rows, and why much that wins alone loses in the round.
+- **`references/own-engine.md`:** a serving engine of one's own: when it pays, in which order, one definition from which
+  both sides of a call are made.
+- In `references/kernel-building.md`: the limit of a product, long passes against short rounds, one load of keys and
+  values for many rows, and why much that wins alone loses in the round.
 
 **Better**
 
-- **`SKILL.md` says which page to open at which moment.** After a compaction it is the only page that comes back; now it says
-  so, and what a summary has to carry.
+- **`SKILL.md` says which page to open at which moment.** After a compaction it is the only page that comes back; now it
+  says so, and what a summary has to carry.
 - **An answer to the owner** has a form: what is done, what is left, tokens a second as they are today beside the new
   (`references/requests.md`).
 - `make_broken.py` tries your test on every broken form and says caught, missed or not tried, and refuses a broken form
@@ -40,15 +40,15 @@ seventh.
 - `upstream.py check --about WORDS` asks about one kind of work only, and `judge` takes one reason for many rows: with
   thousands of open rows the gate could not be passed.
 - `server_checks.py --keep FILE` keeps the greedy answers of a launch (`--drawn`: drawn ones with fixed seeds), and
-  `identity_judge.py` lays those of two launches side by side: the pair that proves a whole list needed a script of your own
-  until now.
+  `identity_judge.py` lays those of two launches side by side: the pair that proves a whole list needed a script of your
+  own until now.
 - `switches.py halve` leaves on what has passed. A list of 32 is searched in six launches, also for two switches that fail
   only together, which had taken up to 55; a suspect that a switch outside the suspects needs could cost a hundred.
-- `fill_page.py places` compares every place that shows a figure with the bench's file; `fill` leaves a mark
-  `{{TONIGHT: what is missing}}` open; and `bench.py` writes into `results.json` what a page has to say beside a figure: date,
-  machine, length of the chats.
-- The pages for agents (`templates/ORDERS.md`, the briefs, `AGENTS.md`) are short, and hold what an agent must know without
-  opening another page.
+- `fill_page.py places` compares every place that shows a figure with the bench's file; `fill` lets a mark called TONIGHT
+  stand, which says what is still missing; and `bench.py` writes into `results.json` what a page has to say beside a
+  figure: date, machine, length of the chats.
+- The pages for agents (`templates/ORDERS.md`, the briefs, `AGENTS.md`) are short, and hold what an agent must know
+  without opening another page.
 
 **Gone:** `speed_band.py`, for `by_turns.py` has taken it over, and nine tools that no campaign had ever used.
 
@@ -63,17 +63,20 @@ seventh.
 | `suite.py` | pytest behind `frozen_test.sh` |
 | `window_driver.sh`, `serving_record.py`, `hill_climb.py` | your own start script, with `by_turns.py run` around it |
 
-`references/decision-table.md` is part of `references/lessons.md`, `references/workload-weighting.md` part of
-`references/phases/05-time-budget.md`. In `campaign.json` the part `lanes` stands in place of `engine`, and an agent's folder is
-`lanes/NAME`, not `builders/NAME`. In the middle of a campaign stay on 0.6.0 (`git checkout f5add0f`) until it is over.
+`templates/state.json` is gone: no tool read it, and `BUILD-STATE.md` says the same. `references/decision-table.md` is
+part of `references/lessons.md`, `references/workload-weighting.md` part of `references/phases/05-time-budget.md`. In
+`campaign.json` the part `lanes` stands in place of `engine`, and an agent's folder is `lanes/NAME`, not
+`builders/NAME`. In the middle of a campaign stay on 0.6.0 (`git checkout f5add0f`) until it is over.
 
 **Repaired**
 
-- `cards.py`: the owner's standing word covers a program's own fault on healthy cards, and nothing more. After any other card
-  error, or with a card that is ill, the door closes now as it does without that word; it had let the other cards go on.
+- `cards.py`: the owner's standing word covers a program's own fault on healthy cards, and nothing more. After any other
+  card error, or with a card that is ill, the door closes now as it does without that word; it had let the other cards
+  go on.
 - The page of `rounds.py` told kernel builders to use Codex's sandbox `workspace-write`. In it an agent sees no card and
   cannot commit.
-- `volta-facts.md`: the 48 KB of shared memory that a program may declare are a limit of the assembler and not of the card.
+- `volta-facts.md`: the 48 KB of shared memory that a program may declare are a limit of the assembler and not of the
+  card.
 
 ## 0.6.0 (2026-12-29)
 

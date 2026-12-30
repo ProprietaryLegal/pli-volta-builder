@@ -61,9 +61,9 @@ on with the work.
 
 ## Start or resume
 
-1. Look for the build's state: `BUILD-STATE.md` and `state.json` in its repository, `HANDOVER.md`, and for a campaign
-   `campaign.json`, `upstream.json`, `switches.json`, `IDEAS.md`, the ledger and `lanes.py list`. Compare them with the
-   machine (what runs, which cards are busy), and go on at the step they name.
+1. Look for the build's state: `BUILD-STATE.md` and `HANDOVER.md` in its repository, and for a campaign `campaign.json`,
+   `upstream.json`, `switches.json`, `IDEAS.md`, the ledger and `lanes.py list`. Compare them with the machine (what
+   runs, which cards are busy), and go on at the step they name.
 2. No state: phase 0, in a repository folder of the build's own, never inside another build's.
 3. Settle who owns the server before the first action on a card. The session that the owner of the hardware tells to
    run things alone launches and stops. Any other plans, writes, tests on processors, and hands over exact commands.

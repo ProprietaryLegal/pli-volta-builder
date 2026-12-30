@@ -65,8 +65,8 @@ our own is planned. No question about what a card can do is answered from first 
 `upstream.py check` ends with 0, and the nearest proven recipe is named. On a list of thousands of rows an agent need
 not wait for all of them: `lanes.py start NAME --builds attention,kv` asks for the rows with these words
 (`upstream.py check --about`), and refuses until they are judged. A word that no row has is named: try the words others
-would use before you believe that nobody has worked on it. An agent that takes in others' work (`--takes-in`) waits for
-nothing. Every idea and brief names the nearest work of others, and why it is not enough.
+would use before you believe that nobody has worked on it. An agent that takes in others' work (`--takes-in`) need not
+wait for the end of the sweep. Every idea and brief names the nearest work of others, and why it is not enough.
 
 No network where the cards are? Sweep where there is one, and copy `upstream.json` and `upstream.rows.json` over. From a
 list that somebody copied by hand make a table with verdicts in Markdown; the tool's own files are written by the tool

@@ -3,6 +3,8 @@
 Updated <date -u>. A new session loads the skill `pli-volta-builder`, reads this first, then the newest entries of the
 diary and of PLAN.md section 9. Keep it to one screen.
 
+Model <name, revision>. Engine <the repository it comes from, commit>. This build's folder <...>, its engine tree <...>.
+
 ## Now
 - Phase <0-10> (<name>). Next step: <one line, with the command or file>.
 - Serves: <nothing / configuration, port, since when, from which commit and settings, by which full check>.
@@ -31,7 +33,7 @@ diary and of PLAN.md section 9. Keep it to one screen.
 - Memory line: <MiB>, the most a card may hold while it serves. UNKNOWN, and what settles each: <...>.
 
 ## Model, layout, workload
-- <name, revision>; <formats>; <stages x cards, cuts, what lies where>.
+- <formats>; <stages x cards, cuts, what lies where>.
 - Prompt p50/p90/max <...>; new tokens a turn p50/p90 <...>; generated a task <...>; how many at once <...>; share of
   turns that go on in an old chat <...>. <measured / assumed>, totals only.
 

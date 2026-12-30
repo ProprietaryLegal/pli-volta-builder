@@ -25,7 +25,7 @@ import stub_gh  # noqa: E402
 
 # Nobody runs these; the repository's tests/test_repository.py looks up every command they name
 READ_BY_PEOPLE = {"AGENTS.md", "BUILD-STATE.md", "CLAUDE.md", "CREDITS.md", "HANDOVER.md", "IDEAS.md", "KERNEL-BRIEF.md", "KERNEL-ENTRY.md", "LAUNCHES.md", "OPERATIONS.md",
-                  "PLAN.md", "REVIEWER-BRIEF.md", "RULE.md", "state.json"}
+                  "PLAN.md", "REVIEWER-BRIEF.md", "RULE.md"}
 RUN_HERE = {"campaign.json", "upstream.json", "switches.json", "PRIVACY.md", "README.template.md", "MODEL-CARD.template.md", "POST.template.md", "PROGRESS.md", "ORDERS.md", "LANE-BRIEF.md"}
 # In the place of Codex, with the words of campaign.json: it keeps its order, builds one small thing on its branch, and writes its diary.
 CODEX = '''#!/usr/bin/env python3

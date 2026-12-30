@@ -25,8 +25,9 @@ Each build has its own owner session, repository, worktrees, state page, and `--
 each other's folders. What they share: the door, the machine, and findings: a trick that worked in one build is told to the others
 the same hour, with its figures, its conditions, and where the code is. The other build proves it again at its own row counts.
 
-An idea that fits a sibling better: give it one agent with a card of its own (`cards.py give N second/name`), branched from the
-*sibling's* engine. It delivers to the sibling's list.
+An idea that fits a sibling better: give it one agent with a card of its own (`cards.py give N second/name`), begun from a second
+settings file: the same `state`, so the same door, and as `lanes.engine` a clone of the *sibling's* engine. At the door it says
+`--build second`. It delivers to the sibling's list.
 
 ## What reaches the others although nobody touched their cards
 
@@ -56,20 +57,14 @@ order of the owner, with a time. A public post that covers two builds waits unti
 
 ## Handing a build to a new session
 
-The old session writes `HANDOVER.md` (`templates/HANDOVER.md`) **before** it stops, and the new one can start from that page alone:
+The old session writes two pages **before** it stops, and the new one can start from them alone: `BUILD-STATE.md`, brought up to
+this hour (what serves, what is measured, the commands), and `HANDOVER.md` (`templates/HANDOVER.md`: the orders, the story, the
+plan). Nothing stands in both.
 
-1. **The orders,** in the owner's words with their dates, and how they are understood. The latest wins. A date that is today or has
-   passed is said as what it means tomorrow.
-2. **Where it stands:** what serves, what is measured (with conditions), what is a riddle, what is built and not joined, what is
-   running this minute (`lanes.py list`).
-3. **What lies ready:** branches, libraries, test data, scripts, each with its path; which of them are wrong or stale.
-4. **Sources to read,** in order, with one line each on why.
-5. **The plan that is expected,** and the first three steps. What brings a working server back, or meets a date the owner gave, comes
-   before work with an open end; what is finished gets its launch before what is half built goes on.
-6. **The shared machine:** who else is on it, what to leave alone, the door, the owner's gates, passwords' *places*, never
-   passwords.
-7. **How the owner wants to be told things.**
+- The latest order wins. A date that is today or has passed is said as what it means on the day the new session starts.
+- In the plan, what brings a working server back or meets a date the owner gave comes before work with an open end, and what is
+  finished gets its launch before what is half built goes on.
+- A password's *place*, never the password; if one lies open in a note, tell the owner.
 
-The new session reads it whole, checks it against the machine (is what it says running really running?), writes its first log entry,
-says in two sentences what it understood, and goes on. It does not ask what the page answers, does not start again, and does not
-measure again what is measured. The old one starts nothing new, answers questions, and tells its agents whom they report to now.
+The new session reads both, checks them against the machine (is what it says running really running?), and goes on. The old one
+starts nothing new, answers questions, and tells its agents whom they report to now.

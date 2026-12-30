@@ -36,6 +36,9 @@ Take the totals from per-task records: add up within each task, then the median 
 item. *Example (made-up figures):* 8,000 tokens a task at 2 a round are 4,000 rounds, 100,000 tokens cold in pieces of 4,096
 are 25, 20 requests. So 1 ms off a round is worth 4.0 s, 80 ms off a piece 2.0, 0.25 s off the front 5.0.
 
+**What helps in some rounds only** (more guesses kept there) is counted in rounds for the same text, for of those rounds there
+will be fewer: four words in place of three in 40 of 100 rounds makes them 90, eleven percent faster and not thirteen.
+
 **Know both ends of a measured time** before it enters: the first byte at a router may be a ping and no word; the first word
 at the client includes the wait for a slot; "prompt tokens" is the whole prompt and not what was computed; a sum of rates
 per request is not what passed in the elapsed time.

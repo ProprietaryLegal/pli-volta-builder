@@ -13,7 +13,8 @@ words. The test of an answer: could the owner, who may not be an engineer, read 
    sentence, a chart in percent and a question back, and had to ask again within the hour.
 4. **Read before you answer:** `lanes.py list`, `cards.py status`, the ledger, the list of switches, the ideas, the
    results; not your memory of an hour ago. If only copies are at hand, say of what hour they are.
-5. **As short as the question: aim at 200 words, tables included; 300 is the end.** Drafts come out half as long again,
+5. **As short as the question: aim at 200 words, tables included; 300 is the end.** What the owner has said about form
+   ("no tables, I read this on my phone") goes before all of this. Drafts come out half as long again,
    so cut once. Longer only for a list that was asked for row by row, or a set of questions. What was not asked for
    goes into the state page. A table has four rows at most, those that decide.
 6. **Plain words.** "Reading a long text" and "writing" beside prefill and decode, seconds before microseconds, what a
@@ -113,7 +114,7 @@ server, a risk to a card); your advice with a *because*:
 | Something like | Do |
 |---|---|
 | "Take over this build and finish it." | read its handover whole, check it against the machine, say in two sentences what you understood, go on to the end including the bench and the pages that were ordered. One message when it is done: the result, the links, what was not checked |
-| "Start a session that takes over the other build and plans everything there." | `templates/HANDOVER.md` with the orders in the owner's own words; the new session collects first, its agents get idle cards |
+| "This session gets too long, I start a fresh one." "Start one that takes over the other build." | "Handing a build to a new session" in `many-builds.md`, `templates/HANDOVER.md`: the orders in the owner's own words, what is true this hour, the first steps. The answer has the one line that the owner pastes into the new session |
 | "First finish this one; idle cards to the next; then the third." | `many-builds.md`: the order into the settings, lend what is idle this minute and say how many cards that is, tell all sessions, repeat it back in three lines; say which session has to be opened |
 | "Push the best stable version to the repository we have; keep the old one in it." | the old state becomes a branch **and** a tag with a line in the README, the history stays, the new version comes on top as a complete package (`phases/10-publish.md`). Never a new repository when they said the old one |
 | "Rename it." "Where are my stars and followers?" | a rename on GitHub keeps stars, followers, forks and old links; say in the same message where they are now, with their number |

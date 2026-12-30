@@ -55,6 +55,8 @@ documentation, December 2026.) Start no `tmux` inside a run: the door ends every
 - An agent has at most `seats` one-card tests at the cards. Before there were seats one held seven of twelve (MEASURED).
 - A run for a board is next in line for it after ten seconds, and what comes free there is kept for it.
 - `cards.py give 5 main/scores` gives one agent a card of its own; `cards.py share 5` takes it back.
+- **A server that stays up** is not a run of the door, for every run ends. The door gives nobody a card with more than
+  `empty_mib` on it; `cards.py give 0 main/server`, for each of its cards, keeps them for it while it is down.
 - Later builds get what nobody of an earlier build waits for: `many-builds.md`.
 
 ## When a test ends badly

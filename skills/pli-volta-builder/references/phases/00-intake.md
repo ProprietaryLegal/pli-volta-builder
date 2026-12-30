@@ -65,9 +65,7 @@ Owner's settings
 
 ## Writes
 
-- `BUILD-STATE.md` from `templates/BUILD-STATE.md` (the human-readable state) and `state.json` (the machine-readable
-  copy: `phase`, `owner`, `serving`, `test_port`, `memory_line_mib`, `cards`, `layout`, `workload`, `quality_bar`,
-  `unknowns`, `next`).
+- `BUILD-STATE.md` from `templates/BUILD-STATE.md`.
 - The build's `AGENTS.md` and `CLAUDE.md` from the templates, with section 0 (front-line facts) started.
 - As soon as more than one session or helper will use the cards: `campaign.json` by `cards.py setup`
   (`../at-the-cards.md`); it also keeps the cards' health of today, with which every later fault is compared.
