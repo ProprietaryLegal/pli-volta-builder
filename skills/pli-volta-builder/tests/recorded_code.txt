@@ -1,6 +1,7 @@
 What cuobjdump and cu++filt of CUDA 12.8 say about small_programs.cu, built with nvcc -O3 -std=c++17 -arch=sm_70 (runs of spaces made one; else as it came).
 And the one line that is another in the same file with `part[threadIdx.x ^ 64]`. Test material of test_machine_code.py; the figures that the test holds it
-against come from elsewhere: from the compiler (-Xptxas=-v) and from the ELF sections (readelf -SW).
+against come from elsewhere: from the compiler (-Xptxas=-v) and from the ELF sections (readelf -SW). The part -elf is from CUDA 12.4, its names given the
+number of the others, and holds only what the tool looks at: these programs look nothing up.
 === -sass
 
 Fatbin elf code:
@@ -320,6 +321,41 @@ host = linux
 compile_size = 64bit
 compressed
 ptxasOptions = -v
+=== -elf
+64bit elf: type=2, abi=7, sm=70, toolkit=124, flags = 0x460546
+.section .symtab
+ index value size info other shndx name
+ 0 0 0 0 0 0 (null)
+ 0x1 0 0 0x3 0 0x4 .nv.callgraph
+ 0x2 0 0 0x3 0 0x5 .nv.rel.action
+64bit elf: type=2, abi=7, sm=70, toolkit=124, flags = 0x460546
+.section .symtab
+ index value size info other shndx name
+ 0 0 0 0 0 0 (null)
+ 0x1 0 0x100 0x2 0x10 0x13 _ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run14stops_the_cardEPKiPi
+ 0x2 0 0 0x3 0 0x13 .text._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run14stops_the_cardEPKiPi
+ 0x3 0 0 0x3 0 0xe .nv.constant0._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run14stops_the_cardEPKiPi
+ 0x4 0 0x180 0x2 0x10 0x14 _ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run12on_the_stackEPKiPi
+ 0x5 0 0 0x3 0 0x14 .text._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run12on_the_stackEPKiPi
+ 0x6 0 0 0x3 0 0xf .nv.constant0._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run12on_the_stackEPKiPi
+ 0x7 0 0x100 0x2 0x10 0x15 _ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run10shared_sumEPKfPf
+ 0x8 0 0 0x3 0 0x15 .text._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run10shared_sumEPKfPf
+ 0x9 0 0 0x3 0 0x18 .nv.shared._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run10shared_sumEPKfPf
+ 0xa 0 0 0x3 0 0x10 .nv.constant0._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run10shared_sumEPKfPf
+ 0xb 0 0x180 0x2 0x10 0x16 _ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run15waits_each_timeEPKfPKiPf
+ 0xc 0 0 0x3 0 0x16 .text._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run15waits_each_timeEPKfPKiPf
+ 0xd 0 0 0x3 0 0x11 .nv.constant0._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run15waits_each_timeEPKfPKiPf
+ 0xe 0 0x200 0x2 0x10 0x17 _ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run10asks_aheadEPKfPf
+ 0xf 0 0 0x3 0 0x17 .text._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run10asks_aheadEPKfPf
+ 0x10 0 0 0x3 0 0x12 .nv.constant0._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run10asks_aheadEPKfPf
+ 0x11 0 0 0x3 0 0x4 .debug_frame
+ 0x12 0 0 0x3 0 0xb .nv.callgraph
+ 0x13 0 0 0x3 0 0xc .nv.rel.action
+.text._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run14stops_the_cardEPKiPi
+.text._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run12on_the_stackEPKiPi
+.text._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run10shared_sumEPKfPf
+.text._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run15waits_each_timeEPKfPKiPf
+.text._ZN35_GLOBAL__N__3cdc14bc_8_small_cu_run10asks_aheadEPKfPf
 === the other line
 /*0080*/ LOP3.LUT R0, R7, 0x200, RZ, 0x3c, !PT ; /* 0x0000020007007812 */
 /*0080*/ LOP3.LUT R0, R7, 0x100, RZ, 0x3c, !PT ; /* 0x0000010007007812 */

@@ -20,8 +20,8 @@ What it says of each: caught (with the words of the test), MISSED: this test can
 now. That is no wrong value, and counts for nothing. The good kernel is tried first and must hold.
 
 It refuses a fault whose old text is not in the file exactly once (the file has moved on, or the fault hits another place too), and a
-broken build whose machine code is that of the good one (machine_code.py reads both): nothing is broken in it, or it was never built, and a test that
-"catches" it catches something else. A build that no toolkit reads brings a command of its own that prints what was built: "code": ["objdump", "-d", "{out}"].
+broken build whose machine code and tables are those of the good one (machine_code.py reads both): nothing is broken in it, or it was never built, and a
+test that "catches" it catches something else. A build that no toolkit reads brings a command of its own that prints what was built: "code": ["objdump", "-d", "{out}"].
 The engine's own script builds your broken forms? Then ask before each test: machine_code.py compare GOOD BROKEN --want other --only THE_PROGRAM.
 
 where: "card" or "cpu". A fault that can form an address outside its buffers, or wait for something that never comes, is "cpu": on a
@@ -70,7 +70,7 @@ def machine_code(d: dict, src: Path, out: Path, home: Path) -> object:
         return None
     run(d["build"], src, out, home)
     if "code" not in d:
-        return {name: p.code for name, p in read(out, "sm_70").items()}
+        return read(out, "sm_70")
     return "\n".join(line for line in run(d["code"], src, out, home).splitlines() if src.name not in line and out.name not in line)
 
 

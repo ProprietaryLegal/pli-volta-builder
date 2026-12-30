@@ -9,7 +9,8 @@
       same    is the library that will be delivered the one that was measured?
       other   is there anything new in this build? Ask it before every test of a broken form, before every comparison of old and new: a copied object
               file, a path that points elsewhere, a source that a network drive shows late, and the test runs on the old program and passes
-      Every instruction counts, names of files and hashes in the names of programs do not. Ends with 1 when it is not what you want
+      Every instruction counts, and every number that the programs look up in a table or a bank of constants; names of files and hashes in the names of
+      programs do not. Ends with 1 when it is not what you want
   machine_code.py layer LIBRARY ... --programs A,B,C [--keeps 128]
       The programs that run one after another, a layer or a round, together: an SM of a V100 keeps 128 KB of text. Beyond that each launch fetches its
       text again (references/volta-facts.md), and a join that wins alone loses in the round. Ends with 1 when they do not fit
@@ -39,6 +40,8 @@ LINE = re.compile(r"^\s*/\*([0-9a-f]{4,})\*/\s*(.*?)\s*;\s*/\* (0x[0-9a-f]{16}) 
 SECOND = re.compile(r"^\s*/\* (0x[0-9a-f]{16}) \*/\s*$")
 FUNCTION = re.compile(r"^\s*Function : (\S+)")
 USAGE = re.compile(r"REG:(\d+) STACK:(\d+) SHARED:(\d+)")
+SECTION = re.compile(r"(?:\.section )?(\.\S+)(?:\s+RELA?)?")
+Tables = tuple[tuple[str, tuple[str, ...]], ...]         # where they lie, and their numbers as 32-bit words
 
 
 class Unread(Exception):
@@ -52,6 +55,7 @@ class Program:
     registers: int
     stack: int
     shared: int
+    tables: Tables
 
     @property
     def kb(self) -> float:
@@ -77,6 +81,39 @@ def call(*command: str, words: str | None = None) -> str:
     if r.returncode:
         raise Unread(f"{Path(command[0]).name} failed on {command[-1]}: {(r.stderr or r.stdout).strip()[:300]}")
     return r.stdout
+
+
+def looked_up(dump: str, code: dict[str, list[tuple[str, str]]]) -> dict[str, Tables]:
+    """What each program looks up beside its instructions: the constants of its own, and of the banks and tables that all programs of its source file share
+    those that its code names. Only what stands in them counts: the names of the sections and tables hold the name of the source file."""
+    out: dict[str, Tables] = {}
+    for elf in re.split(r"(?m)^\d\dbit elf: .*$", dump)[1:]:
+        held: dict[str, list[list[str]]] = {}
+        at: list[list[str]] | None = None
+        for line in elf.splitlines():
+            if m := SECTION.fullmatch(line):
+                rows = held.setdefault(m[1], [])
+                at = rows if re.match(r"\.symtab|\.nv\.constant[1-9]|\.nv\.global\.init|\.rela?\.", m[1]) else None
+            elif at is not None and line.strip():
+                at.append(line.split())
+        numbers = lambda section: tuple(w for row in held.get(section, []) for w in row)
+        symbols = [row for row in held.get(".symtab", []) if len(row) == 7 and row[0].startswith("0x")]         # index, value, size, info, other, section, name
+        init = {row[5] for row in symbols if row[6] == ".nv.global.init"}
+        table = {row[6]: numbers(".nv.global.init")[int(row[1], 16) // 4: (int(row[1], 16) + int(row[2], 16) + 3) // 4] for row in symbols if row[5] in init}
+        for raw in (name[len(".text."):] for name in held if name.startswith(".text.")):
+            text = "\n".join(t for t, _ in code.get(raw, []))
+            mine = [(f"bank {bank} of its own", numbers(f".nv.constant{bank}.{raw}")) for bank in "123456789" if f".nv.constant{bank}.{raw}" in held]
+            points = [("the code", row) for kind in ("rel", "rela") for row in held.get(f".{kind}.text.{raw}", [])]           # a table whose address stands in the code
+            for bank in sorted(set(re.findall(r"\bc\[0x([1-9])\]", text))):
+                if f".nv.constant{bank}" in held:
+                    mine.append((f"bank {bank} of its file", numbers(f".nv.constant{bank}")))
+                places = {int(x, 16) & ~7 for x in re.findall(rf"\bc\[0x{bank}\]\[0x([0-9a-f]+)\]", text)}         # an address takes eight bytes there
+                every = re.search(rf"\bc\[0x{bank}\]\[U?R", text)
+                points += [(f"bank {bank}", row) for kind in ("rel", "rela") for row in held.get(f".{kind}.nv.constant{bank}", []) if every or int(row[0], 16) in places]
+            out[raw] = tuple(mine + [(f"a table in the card's memory (its address stands in {where} at {row[0]})", table[row[1]]) for where, row in points if row[1] in table])
+    if lost := set(code) - set(out):
+        raise Unread(f"cuobjdump names {min(lost)} with -sass and not with -elf")
+    return out
 
 
 def read(library: Path, arch: str) -> dict[str, Program]:
@@ -109,17 +146,15 @@ def read(library: Path, arch: str) -> dict[str, Program]:
         raise Unread(f"cuobjdump and cu++filt do not agree about {library}: {len(raw)} programs, {len(plain)} names, no registers for {len(set(raw) - set(usage))}")
     names = [short(p) for p in plain]
     names = [p if names.count(n) > 1 else n for n, p in zip(names, plain)]              # two of one short name keep their long ones
-    return {n: Program(n, tuple(code[r]), *usage[r]) for n, r in zip(names, raw)}
+    tables = looked_up(call(dump, "-elf", "-arch", arch, str(library)), code)
+    return {n: Program(n, tuple(code[r]), *usage[r], tables[r]) for n, r in zip(names, raw)}
 
 
-def chosen(programs: dict[str, Program], only: str, needed: bool = False) -> dict[str, Program]:
+def chosen(programs: dict[str, Program], only: str) -> dict[str, Program]:
     parts = [p for p in only.split(",") if p]
-    if needed and (none := [p for p in parts if not any(p in n for n in programs)]):
-        raise ValueError(f"{none[0]!r} is in the name of no program")
-    got = {n: p for n, p in programs.items() if not parts or any(x in n for x in parts)}
-    if not got:
-        raise Unread(f"no program whose name holds {only}")
-    return got
+    if none := [p for p in parts if not any(p in n for n in programs)]:
+        raise Unread(f"{none[0]!r} is in the name of no program")
+    return {n: p for n, p in programs.items() if not parts or any(x in n for x in parts)}
 
 
 def show(programs: dict[str, Program], strict: bool) -> int:
@@ -135,20 +170,35 @@ def show(programs: dict[str, Program], strict: bool) -> int:
     return 1 if bad else 0
 
 
+def beside(old: Program, new: Program) -> str:
+    """Where two programs of the same instructions differ."""
+    for (where, a), (_, b) in zip(old.tables, new.tables):
+        if a != b:
+            at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            words = [t[at] if at < len(t) else "(the end)" for t in (a, b)]
+            return f"what it looks up is not: {where}, number {at}, is {words[0]} in the old one, {words[1]} in the new one"
+    if len(old.tables) != len(new.tables):
+        return f"it looks up {len(old.tables)} tables in the old one, {len(new.tables)} in the new one"
+    return ", ".join(f"{what} {a} in the old one, {b} in the new one" for what, a, b in (("registers", old.registers, new.registers), ("stack", old.stack, new.stack), ("shared memory", old.shared, new.shared)) if a != b)
+
+
 def compare(old: dict[str, Program], new: dict[str, Program], want: str) -> int:
     both = [n for n in old if n in new]
     if not both:
         raise Unread("the two have no program in common")
     lines = [f"{n}: only in the {side} one" for side, a, b in (("old", old, new), ("new", new, old)) for n in a if n not in b]
-    changed = [n for n in both if old[n].code != new[n].code]
+    changed = [n for n in both if old[n] != new[n]]
     for n in changed:
         a, b = old[n].code, new[n].code
+        if a == b:
+            lines.append(f"{n}: every instruction is the same, {beside(old[n], new[n])}")
+            continue
         at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
         words = [c[at][0] if at < len(c) else "(the end)" for c in (a, b)]
         lines.append(f"{n}: instruction {at} is `{words[0]}` in the old one, `{words[1]}` in the new one" + (f"; {len(a)} and {len(b)} instructions" if len(a) != len(b) else ""))
     print("\n".join(lines[:40]) + "\n" * bool(lines) + (f"({len(lines) - 40} more)\n" if len(lines) > 40 else ""), end="")
     if not lines:
-        print(f"SAME: {len(both)} programs, every instruction" + (": nothing else was built. A test of this build is a test of the old one" if want == "other" else ""))
+        print(f"SAME: {len(both)} program{'s' * (len(both) != 1)}, every instruction and every number they look up" + (": nothing else was built. A test of this build is a test of the old one" if want == "other" else ""))
     else:
         print(f"OTHER: {len(changed)} of {len(both)} programs")
     return 0 if (want == "other") == bool(lines) else 1
@@ -158,7 +208,10 @@ def layer(libraries: list[dict[str, Program]], names: str, keeps: float) -> int:
     seen: dict[str, Program] = {}
     for lib in libraries:
         seen = lib | seen
-    got = chosen(seen, names, needed=True)
+    try:
+        got = chosen(seen, names)
+    except Unread as e:             # a layer without one of its programs is not the layer that was asked for
+        raise ValueError(str(e)) from e
     kb = sum(p.kb for p in got.values())
     for p in sorted(got.values(), key=lambda p: -p.kb):
         print(f"{p.kb:8.1f} KB  {p.name}")
@@ -220,7 +273,8 @@ def main(argv: list[str]) -> int:
         libraries = [read(f, a.arch) for f in a.libraries]
         if a.mode == "layer":
             return layer(libraries, a.programs, a.keeps)
-        libraries = [chosen(x, a.only) for x in libraries]
+        wanted = chosen({n: p for x in libraries for n, p in x.items()}, a.only)        # one that only the old or only the new library has is no misspelt name
+        libraries = [{n: p for n, p in x.items() if n in wanted} for x in libraries]
         if a.mode == "compare":
             return compare(*libraries, a.want)
         return show(libraries[0], a.strict) if a.mode == "show" else waits(libraries[0], a.near)

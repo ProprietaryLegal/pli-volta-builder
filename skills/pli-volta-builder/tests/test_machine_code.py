@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""machine_code.py on small_programs.cu, built for a V100. `Recorded` needs no toolkit: a stand-in gives the words that cuobjdump gave. `Built` asks a real
-nvcc of CUDA 12. What the tool must say comes from elsewhere: registers, stack and shared memory from the compiler's own words (-Xptxas=-v), the size of
-the text from the ELF sections (readelf), the distances between a load and its use from reading the code."""
+"""machine_code.py on small_programs.cu and look_up.cu, built for a V100. `Recorded` needs no toolkit: a stand-in gives the words that cuobjdump gave.
+`Built` asks a real nvcc of CUDA 12. What the tool must say comes from elsewhere: registers, stack and shared memory from the compiler's own words
+(-Xptxas=-v), the size of the text from the ELF sections (readelf), the distances between a load and its use from reading the code, the bits of a number
+in a table from IEEE 754 (Python's struct)."""
 from __future__ import annotations
 
 import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -18,6 +20,12 @@ HERE = Path(__file__).resolve().parent
 TOOL = str(HERE.parent / "scripts/machine_code.py")
 WORDS = (HERE / "recorded_code.txt").read_text()
 PART = dict(part.split("\n", 1) for part in WORDS.split("\n=== ")[1:])
+TABLES = dict(part.split("\n", 1) for part in (HERE / "recorded_tables.txt").read_text().split("\n=== ")[1:])
+bits = lambda kind, number: f"0x{struct.unpack('<I', struct.pack(kind, number)[:4])[0]:08x}"        # the first 32 of a number, as they lie in memory
+# look_up.cu with one number in a table changed: the text, what it becomes, the program that looks it up, the bits before and after. No instruction is another.
+NUMBERS = {"scale": ("2.0f, 3.0f, 4.0f", "2.0f, 3.5f, 4.0f", "scales", bits("<f", 3.0), bits("<f", 3.5)),
+           "step": ("5.0f, 7.0f", "5.5f, 7.0f", "steps", bits("<f", 5.0), bits("<f", 5.5)),
+           "own": ("3.14159265358979", "3.14159265358978", "own_number", bits("<d", 3.14159265358979), bits("<d", 3.14159265358978))}
 # registers, KB of text, stack, shared bytes
 WANT = {"stops_the_card": ("8", "0.2", "0", "0"), "on_the_stack": ("12", "0.4", "1024", "0"), "shared_sum": ("12", "0.2", "0", "1024"),
         "waits_each_time": ("12", "0.4", "0", "0"), "asks_ahead": ("14", "0.5", "0", "0")}
@@ -61,16 +69,28 @@ class Tool(unittest.TestCase):
         self.assertIn("OTHER", self.says(1, "compare", small, changed, "--want", "same"))
         self.assertIn("nothing else was built", self.says(1, "compare", small, changed, "--want", "other", "--only", "asks_ahead"))
         self.assertIn("no program", self.says(3, "compare", small, changed, "--want", "other", "--only", "asks_behind"))
+        self.assertIn("'asks_behind' is in the name of no program", self.says(3, "compare", small, changed, "--want", "same", "--only", "asks_ahead,asks_behind"))      # the other one is the same, and that is no answer
         text = self.says(0, "waits", small, "--near", "8", "--only", "waits_each_time,asks_ahead")
         self.assertRegex(text, r"asks_ahead: +no load")
         self.assertEqual(re.findall(r"used (\d+) instruction", text), ["2", "2", "4", "5"])     # 0x50 -> 0x70, 0x60 -> 0x80, 0xd0 -> 0x110, 0xe0 -> 0x130
         self.assertEqual(re.findall(r"used (\d+) instruction", self.says(0, "waits", small, "--near", "20", "--only", "asks_ahead")), ["18", "17"])
         self.assertIn("in a loop", self.says(0, "waits", small, "--only", "on_the_stack"))
 
+    def look_at_tables(self) -> None:
+        """What a program looks up belongs to it: a constant of its own, the bank that all programs of its file share, a table in the card's memory."""
+        for name, (_, _, program, before, after) in NUMBERS.items():
+            with self.subTest(name):
+                text = self.says(0, "compare", "look_up.so", f"{name}.so", "--want", "other")
+                self.assertRegex(text, rf"(?m)^{program}: every instruction is the same, .*{before}.*{after}")
+                self.assertIn("OTHER: 1 of 4 programs", text)
+                self.assertIn("OTHER: 1 of 4 programs", self.says(1, "compare", "look_up.so", f"{name}.so", "--want", "same"))
+                self.assertIn("nothing else was built", self.says(1, "compare", "look_up.so", f"{name}.so", "--want", "other", "--only", "plain"))
+        # The same source under another name: that name stands in the names of the tables and of their sections, and changes nothing.
+        self.assertIn("SAME: 4 programs", self.says(0, "compare", "look_up.so", "renamed.so", "--want", "same"))
 
-    def broken(self, want: int, says: str, build: list[str], new: str) -> None:
-        shutil.copy(HERE / "small_programs.cu", self.home / "small.cu")
-        (self.home / "FAULTS.json").write_text(json.dumps({"build": build, "faults": [{"name": "another-place", "file": "small.cu", "what": "sums from another place", "where": "card", "old": "part[threadIdx.x ^ 128]", "new": new}]}))
+    def broken(self, want: int, says: str, build: list[str], new: str, file: str = "small_programs.cu", old: str = "part[threadIdx.x ^ 128]") -> None:
+        shutil.copy(HERE / file, self.home / "small.cu") if (HERE / file).exists() else (self.home / "small.cu").write_text(file)
+        (self.home / "FAULTS.json").write_text(json.dumps({"build": build, "faults": [{"name": "another-place", "file": "small.cu", "what": "sums from another place", "where": "card", "old": old, "new": new}]}))
         r = subprocess.run([sys.executable, str(HERE.parent / "scripts/make_broken.py"), "FAULTS.json", "out"], cwd=self.home, capture_output=True, text=True, timeout=120, env={**os.environ, "PATH": f"{self.path}:{os.environ['PATH']}"})
         self.assertEqual(r.returncode, want, r.stdout + r.stderr)
         self.assertIn(says, r.stdout)
@@ -85,16 +105,31 @@ class Recorded(Tool):
         sass, names = PART["-sass"], dict(line.split(" ", 1) for line in PART["names"].splitlines())
         self.assertEqual(sass.count(old), 1)
         rename = lambda text, file: text.replace("35_GLOBAL__N__3cdc14bc_8_small_cu_run", {"changed": "38_GLOBAL__N__3fb013c0_10_changed_cu_run", "words": "35_GLOBAL__N__92417752_8_words_cu_run"}.get(file, "35_GLOBAL__N__3cdc14bc_8_small_cu_run"))
-        said = {f: {"-sass": rename(sass.replace(old, new) if f == "changed" else sass, f), "-res-usage": rename(PART["-res-usage"], f)} for f in ("small", "changed", "words")}
-        (self.home / "bin/cuobjdump").write_text(f"#!{sys.executable}\nimport sys\nfrom pathlib import Path\nsaid = {said!r}\nf = Path(sys.argv[-1]).stem\nprint(said[f]['-sass' if '-sass' in sys.argv else '-res-usage'] if f in said else 'no such code')\n")
+        said = {f: {"-sass": rename(sass.replace(old, new) if f == "changed" else sass, f), "-res-usage": rename(PART["-res-usage"], f), "-elf": rename(PART["-elf"], f)} for f in ("small", "changed", "words")}
+        look_up = {k: TABLES[k] for k in ("-sass", "-res-usage", "-elf")}
+        names |= dict(line.split(" ", 1) for line in TABLES["names"].splitlines())
+        said |= {"look_up": look_up, "renamed": {k: v.replace("0c77e1de_10_look_up", "fa39a195_10_lt_same") for k, v in look_up.items()}}
+        for name in NUMBERS:
+            one, other = TABLES[name].splitlines()[:2]
+            self.assertEqual(look_up["-elf"].count(one), 1)
+            said[name] = look_up | {"-elf": look_up["-elf"].replace(one, other)}
+        # A library is what its own text names (a "compiler" that copies), or else its file name.
+        (self.home / "bin/cuobjdump").write_text(f"#!{sys.executable}\nimport sys\nfrom pathlib import Path\nsaid = {said!r}\nf = Path(sys.argv[-1])\nf = f.read_text().strip() if f.read_text().strip() in said else f.stem\nprint(next(said[f][w] for w in sys.argv if w in said[f]) if f in said else 'no such code')\n")
         (self.home / "bin/cu++filt").write_text(f"#!{sys.executable}\nimport sys\nnames = {names!r}\nprint('\\n'.join(names.get(n.strip(), n.strip()) for n in sys.stdin))\n")
         for f in ("cuobjdump", "cu++filt"):
             (self.home / "bin" / f).chmod(0o755)
-        for f in ("small.so", "changed.so", "words.so", "empty.so"):
-            (self.home / f).write_text(f)
+        for f in ("small", "changed", "words", "empty", "look_up", "renamed", *NUMBERS):
+            (self.home / f"{f}.so").write_text(f"{f}.so")
 
     def test_what_the_toolkit_said(self) -> None:
         self.look("small.so", "changed.so", "words.so")
+
+    def test_a_number_in_a_table(self) -> None:
+        self.look_at_tables()
+
+    def test_a_broken_form_with_a_wrong_number_in_a_table(self) -> None:
+        self.broken(0, "another-place: sums from another place", ["cp", "{src}", "{out}"], "step", file="look_up", old="look_up")
+        self.broken(1, "its machine code is that of the good kernel", ["cp", "{src}", "{out}"], "renamed", file="look_up", old="look_up")
 
     def test_the_text_of_a_layer(self) -> None:
         """What an SM keeps of a program's text is 128 KB on Volta. Four programs of 1.5 KB fit a card that keeps 2, not one that keeps 1."""
@@ -130,8 +165,22 @@ class Built(Tool):
             subprocess.run(["nvcc", "-O3", "-std=c++17", "-arch=sm_70", "-Wno-deprecated-gpu-targets", "-shared", "-Xcompiler=-fPIC", f"{name}.cu", "-o", f"{name}.so"], cwd=self.home, check=True, capture_output=True)
         self.look("small.so", "changed.so", "words.so")
 
+    def test_a_number_in_a_real_table(self) -> None:
+        source = (HERE / "look_up.cu").read_text()
+        texts = {"look_up": source, "renamed": source, "fewer": re.sub(r"__global__ void own_number.*\n|own_number<<<.*?;", "", source)} | {n: source.replace(x[0], x[1]) for n, x in NUMBERS.items()}
+        self.assertEqual(len(set(texts.values())), len(texts) - 1)
+        for name, text in texts.items():
+            (self.home / f"{name}.cu").write_text(text)
+        builds = [subprocess.Popen(["nvcc", "-O3", "-std=c++17", "-arch=sm_70", "-Wno-deprecated-gpu-targets", "-shared", "-Xcompiler=-fPIC", f"{name}.cu", "-o", f"{name}.so"], cwd=self.home, stderr=subprocess.DEVNULL) for name in texts]
+        self.assertEqual([b.wait() for b in builds], [0] * len(builds))
+        self.look_at_tables()
+        # a program that only one of the two has is told, and is no misspelt name
+        self.assertIn("own_number: only in the old one", self.says(0, "compare", "look_up.so", "fewer.so", "--want", "other", "--only", "plain,own_number"))
+
     def test_real_broken_forms(self) -> None:
         nvcc = ["nvcc", "-O3", "-std=c++17", "-arch=sm_70", "-Wno-deprecated-gpu-targets", "-shared", "-Xcompiler=-fPIC", "{src}", "-o", "{out}"]
+        old, new, *_ = NUMBERS["step"]
+        self.broken(0, "another-place: sums from another place", nvcc, new, file="look_up.cu", old=old)
         self.broken(0, "another-place: sums from another place", nvcc, "part[threadIdx.x ^ 64]")
         self.broken(1, "its machine code is that of the good kernel", nvcc, "part[(threadIdx.x ^ 64) ^ 192]")        # another way to write ^ 128
 
