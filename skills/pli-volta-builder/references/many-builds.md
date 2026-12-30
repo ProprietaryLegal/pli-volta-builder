@@ -16,7 +16,7 @@ longest run (`longest_s`), short for the guests, so that a card comes back soon.
 | third | reads, plans, writes rules and processor tests; uses a card when both others leave one |
 
 The last in line starts today as well. If it has no session yet, tell the owner that it can be opened now, not when the cards are
-free. Six agents of the first build that need six cards leave six to the others: lend them at once. When the first build needs a
+free, and give the line to paste: which skill to load, which build it is, which pages to read first. Six agents of the first build that need six cards leave six to the others: lend them at once. When the first build needs a
 board it gets it within one run's length of a guest; a guest's test is not ended for it, except for a launch the owner waits for.
 
 ## One session a build
@@ -51,8 +51,9 @@ So a figure that looks wrong is first laid beside what the other sessions did in
 
 ## The cards move on
 
-When the first build is published: its server comes down, every card is seen empty, `cards.py healthy` compares with the first day,
-the order in `builds` changes, and the next session is told that it is first now. If the finished build must serve again, that is an
+When the first build is published, or at the hour the owner names (often: when it is benched): its server comes down, every card is
+seen empty, `cards.py share N` frees each card that was given to its launches, `cards.py healthy` compares with the first day, the
+order in `builds` changes and `longest_s` with it, and the next session is told that it is first now. If the finished build must serve again, that is an
 order of the owner, with a time. A public post that covers two builds waits until both are benched.
 
 ## Handing a build to a new session

@@ -226,8 +226,8 @@ was true.
 `upstream.py sweep` once more; what fits and is quickly proven goes in first. Then one bench, on the finished build,
 once, on a quiet machine (`at-the-cards.md`, "The bench"). If somebody asks for numbers earlier: say that it has not
 been benched, and give what a launch happened to show, with its conditions. Publish by `phases/10-publish.md`. Then stop
-the server, see the cards empty, `cards.py healthy`, move the next build to the front of `builds`, write the handover
-(`many-builds.md`).
+the server, see the cards empty, `cards.py healthy`, `cards.py share CARD` for each card that was given to the launches,
+move the next build to the front of `builds`, write the handover (`many-builds.md`).
 
 ## How small it can be
 

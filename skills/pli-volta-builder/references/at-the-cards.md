@@ -21,8 +21,8 @@ python3 $S/cards.py run -- bash -c 'echo my card: $CARDS'  # the first run throu
 ```
 
 Then correct `campaign.json` (`templates/campaign.json` explains each field): `fast` = cards that read memory faster,
-`builds` = who goes first, `longest_s` = the longest one run may take (about 300 for agents; raise it for your own build
-before whole launches), `heat_stop_c`, and `owner_word_on_program_faults`: the owner's words with their date, or `""`.
+`builds` = who goes first, `longest_s` = the longest one run may take, and the time of a run that names no `--seconds`
+(about 300 for agents; raise it for whole launches once your agents' last runs are over), `heat_stop_c`, and `owner_word_on_program_faults`: the owner's words with their date, or `""`.
 The door reads the kernel's log for card errors (`journalctl -k`). If you may not read it, setup says so and no run
 starts: join the group `systemd-journal`, or name a command that may read it in `kernel_log`. `"kernel_log": null` goes
 on without it; then every run says that faults go unseen, and the owner should know that.
@@ -54,7 +54,8 @@ documentation, December 2026.) Start no `tmux` inside a run: the door ends every
   everything that ever happened there. `cards.py watch` says when cards stand idle.
 - An agent has at most `seats` one-card tests at the cards. Before there were seats one held seven of twelve (MEASURED).
 - A run for a board is next in line for it after ten seconds, and what comes free there is kept for it.
-- `cards.py give 5 main/scores` gives one agent a card of its own; `cards.py share 5` takes it back.
+- `cards.py give 5 main/scores` gives one agent a card of its own; `cards.py share 5` takes it back. A run that finds every
+  card it could take given away is refused (exit 9) and does not wait: tell the other builds beforehand.
 - **A server that stays up** is not a run of the door, for every run ends. The door gives nobody a card with more than
   `empty_mib` on it; `cards.py give 0 main/server`, for each of its cards, keeps them for it while it is down.
 - Later builds get what nobody of an earlier build waits for: `many-builds.md`.
@@ -127,7 +128,7 @@ your own, compiles and copies too; look, until no other program takes more than 
 
 ```bash
 cards.py quiet on --why "the formal bench"        # tells what still runs; wait for it
-cards.py run --cards all --timed --seconds 14400 --tag bench-server -- bash serve.sh &         # your launcher
+cards.py run --who launch --cards all --timed --seconds 14400 --tag bench-server -- bash serve.sh &   # your launcher
 bench.py run --url http://127.0.0.1:8000 --out bench/2026-01-31 --quiet-file state/QUIET --words "8 x V100-SXM2-32GB, 200 W"
 cards.py quiet off
 ```
