@@ -17,8 +17,8 @@ words. The test of an answer: could the owner, who may not be an engineer, read 
    so cut once. Longer only for a list that was asked for row by row, or a set of questions. What was not asked for
    goes into the state page. A table has four rows at most, those that decide.
 6. **Plain words.** "Reading a long text" and "writing" beside prefill and decode, seconds before microseconds, what a
-   thing does before what it is called; no names of switches. Say once what a token is (about three quarters of a
-   word).
+   thing does before what it is called; a switch by its name only in the order for a launch. Say once what a token is
+   (about three quarters of a word).
 7. **Every figure with its kind:** measured (on what, when, how often), promised by a part test, estimated, somebody
    else's. Old beside new, never a percentage alone. A figure or a cause that turned out wrong stands right behind the
    answer in the next message.

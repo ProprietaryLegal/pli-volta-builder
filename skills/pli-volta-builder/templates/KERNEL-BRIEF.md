@@ -2,7 +2,7 @@
 
 <This page is `lanes/<name>/BRIEF.md`; `lanes.py start` puts ORDERS.md before it. Fill every <field>: UNKNOWN with the
 command that settles it is an answer, a blank is not. **The other lines stay as they are.** What you fill in stays near
-400 words, for it is read again in every round. This paragraph goes.>
+400 words, what is unknown apart, for it is read again in every round. This paragraph goes.>
 
 You write one CUDA kernel for Tesla V100 (sm_70). Read `references/kernel-building.md` of the skill whole and
 `references/volta-facts.md` up to "Many cards" (that part too if the work crosses cards), then this page; no manuals.

@@ -179,6 +179,7 @@ Each prints its page without arguments: read that, not the code. `bash tests/run
   `references/staged-campaign.md`), but never upstream first, the memory line, rules before data and labelled figures.
 - **Other cards.** Only `volta-facts.md` and `kernel-building.md` are about Volta. For another generation say so, and
   establish the card's facts in phase 1 (the neighbours' table is there).
-- **No access to the cards.** Go as far as a phase allows (0 to 2 and every processor test need none), then write the
-  exact commands, in order, under "To run on the machine" in `BUILD-STATE.md`: who runs them, what each writes, what
+- **No access to the cards, or no network.** Go as far as a phase allows (0 to 2 and every processor test need no card; a
+  brief whose sweep is missing says so first, with the commands, and no kernel is begun before they have run). Then write
+  the exact commands, in order, under "To run on the machine" in `BUILD-STATE.md`: who runs them, what each writes, what
   you will do with it. Never a figure you did not measure, never "delivered" or "stopped" before it is.

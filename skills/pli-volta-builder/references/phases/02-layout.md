@@ -10,17 +10,16 @@
    head, drafter, index and cache structures), bytes = parameters x bits per weight / 8, plus scales (for example
    NVFP4: 4-bit codes plus one FP8 scale per 16 codes plus a per-tensor scale, about 4.5 bits per weight; MXFP4: one
    power-of-two scale per 32 codes, about 4.25). Read the real size from the pack's files when you can: an
-   engine's on-card record may be padded or repacked (one NVFP4 expert record measured 4,874,240 bytes per card on
-   four-way tensor parallelism, MEASURED in the engine code of the twelve-card build).
-2. **Per card.** Under tensor parallelism of t, most weights divide by t; some are replicated (check the engine).
-   Add per card: the KV cache for the context and slot count you plan, CUDA graphs, the allocator's working memory
-   for a prompt chunk, the drafter, communication buffers. Subtract from the physical card size the owner's memory
-   line, not the card size.
-   If weights and planned chats do not fit together, take the per-card byte limits, layer split, target speeds and
-   kernel timings to [pli-custom-quant](https://github.com/ProprietaryLegal/pli-custom-quant).
-   Use public or owner-approved local text to measure a mixed pack.
-   Bring back the manifest, peak memory per card and quality report.
-   For a missing format or a slow kernel write a kernel (`../kernel-building.md`) and replay the layer before settling the layout.
+   engine's on-card record may be packed otherwise (an NVFP4 expert of 5,120 x 2,304 is 4,976,640 bytes a card on four
+   cards by this arithmetic; its record in the engine of a twelve-card build took 4,874,240, MEASURED).
+2. **Per card.** Under tensor parallelism of t, most weights divide by t; some are replicated (check the engine). Add
+   per card: the KV cache for the context and slot count you plan, CUDA graphs, the allocator's working memory for a
+   prompt chunk, the drafter, communication buffers. Subtract from the physical card size the owner's memory line, not
+   the card size. If weights and planned chats do not fit together, take the per-card byte limits, layer split, target
+   speeds and kernel timings to [pli-custom-quant](https://github.com/ProprietaryLegal/pli-custom-quant). Use public or
+   owner-approved local text to measure a mixed pack. Bring back the manifest, peak memory per card and quality report.
+   For a missing format or a slow kernel write a kernel (`../kernel-building.md`) and replay the layer before settling
+   the layout.
 3. **Legal stage cuts.** A pipeline stage can only start where the engine allows (shared caches, index sources,
    cross-layer state). Read the model's code and the upstream layout pull requests; list the legal cut points. The
    last stage usually carries the head and the drafter: it holds fewer layers.

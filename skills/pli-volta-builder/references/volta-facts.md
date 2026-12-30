@@ -158,7 +158,7 @@ row says otherwise. One set of programs on one engine: expect the direction on y
 | What | Figure |
 |---|---|
 | Small kernels launched one after another from the host | 2.1 to 2.3 us apart; 5.4 to 6.0 while anything waits in a second stream; 37 to 42 while other processes load weights over the same host link |
-| The same in a recorded graph | 0.3 us apart, about 3 us for a small node; 8 to 12 under that load |
+| The same in a recorded graph | the gap between two 0.3 us; a small one from its start to its end about 3, under that load 8 to 12 |
 | Small pieces from the host in a round, 24 of 512 bytes | 16.4 us as copies, 4.1 when one launch fetches them all; 100 pieces 65.9 and 14.6 |
 | An empty launch put between two launches of a layer | 4.7 to 5.3 us; repeated and warm 1.95 |
 | In a recorded graph, one chain that parts into two side by side and joins again | gaps of 3.5 and 3.3 us in the main chain, about 6 us a layer; 0.3 to 0.6 between launches of one chain |

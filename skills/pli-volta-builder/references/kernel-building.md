@@ -226,6 +226,12 @@ Write it before the code.
 - **The order of the loads** (`volta-facts.md`, "How memory answers"): the next task and the next inputs first, then
   weights, whole 128-byte lines at once, about 1 MB on its way in the whole card. Unpack before a warp's turn in a chain,
   never inside it: the others wait.
+- **Blocks of one launch that wait for each other** (a stage that needs what all blocks of the one before it wrote): a
+  count in the card's memory, on a line of 128 bytes of its own. Who has done a share adds one with release, who needs
+  them all waits with acquire and with an end on the clock (`volta-facts.md`, "A word from block to block"). The block
+  that is through last sets the counts back to zero, so that a recorded graph can launch it again. All of them must
+  stand on the card at once, two an SM or whatever fits, or the launch never ends. `grid.sync()` does the same for a
+  cooperative launch, which a graph's node can be (PUBLISHED; not tried by us).
 - **Tasks from a queue** (an atomic counter) work on sm_70, when a block asks for its next one only after its own weights
   have come: 88 -> 65 us for a launch of 160 blocks (MEASURED).
 - **The best of many words without multiplying each in full:** a second copy of the matrix in six-bit codes gives every
@@ -263,9 +269,9 @@ Your own spot check is not the test. In this order, each step before the next:
   When the lab is mended, try once more what it had refused.
 - **Against the kernel that serves today,** at the shapes and with the inputs the server really has: not the same word in
   every row. Beside a library's default, or your own first version, everything is fast.
-- **Is the new one really in it?** `machine_code.py compare --want other`, and `by_turns.py run --built OLD NEW` runs nothing
-  when the two are the same; and a comparison by a flag that a recorded
-  graph never reads compares the old with the old (KDA).
+- **Is the new one really in it?** `machine_code.py compare --want other`, and `by_turns.py run --built OLD NEW` runs
+  nothing when the two are the same; and a comparison by a flag that a recorded graph never reads compares the old with
+  the old (KDA).
 - **A list of shapes is timed in turns through the whole list,** not three times over each: one slow moment of 22 ms
   spoiled all three laps of one shape, and the server chose by that figure for its whole life.
 - **Not shown?** Make the lap longer or the piece larger, not the number of tries. Then leave it out and say what would

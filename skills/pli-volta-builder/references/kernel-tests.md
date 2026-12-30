@@ -67,9 +67,10 @@ compared and how many were not zero, and `machine_code.py compare --want other` 
 
 ## Leave it alone
 
-The test is committed before the kernel's first line; its commit stands in the brief. Whoever builds may add cases, not
-change a rule or a reference; if they believe that the test is wrong, they say so with a witness. That binds slips and
-quiet edits, not somebody who wants to cheat: for that there is the unseen case.
+The test is committed before the kernel's first line, with the faults by name; their lines `old` and `new` are filled in
+when the first right form stands, before anything is made faster. Its commit stands in the brief. Whoever builds may add
+cases, not change a rule or a reference; if they believe that the test is wrong, they say so with a witness. That binds
+slips and quiet edits, not somebody who wants to cheat: for that there is the unseen case.
 
 ## Several cards
 
